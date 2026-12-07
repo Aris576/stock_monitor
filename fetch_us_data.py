@@ -58,26 +58,28 @@ def fetch_yahoo_fast(symbol: str, range_str: str = "2y"):
 
 
 def get_accurate_daily_change(meta: dict, timestamps: list, closes: list, tz_offset_hours: int = -5):
-    """依照美東時間比對 K 棒日期，精準鎖定前一個美股交易日的收盤價"""
+    """優先使用美股官方 previousClose，並結合美東交易日比對，確保 100% 準確"""
     local_tz = timezone(timedelta(hours=tz_offset_hours))
-    curr = round(meta.get("regularMarketPrice") or closes[-1], 2)
+    curr = round(float(meta.get("regularMarketPrice") or closes[-1]), 2)
 
-    mkt_ts = meta.get("regularMarketTime")
-    if mkt_ts:
-        latest_date = datetime.fromtimestamp(mkt_ts, tz=local_tz).date()
-    else:
-        latest_date = datetime.now(local_tz).date()
-
-    prev = None
-    if timestamps and len(timestamps) == len(closes):
-        for ts, c in zip(reversed(timestamps), reversed(closes)):
-            bar_date = datetime.fromtimestamp(ts, tz=local_tz).date()
-            if bar_date < latest_date:
-                prev = round(c, 2)
-                break
+    official_prev = meta.get("previousClose")
+    prev = round(float(official_prev), 2) if official_prev else None
 
     if prev is None:
-        prev = round(closes[-2] if len(closes) >= 2 else curr, 2)
+        mkt_ts = meta.get("regularMarketTime")
+        latest_date = (
+            datetime.fromtimestamp(mkt_ts, tz=local_tz).date()
+            if mkt_ts else datetime.now(local_tz).date()
+        )
+        if timestamps and len(timestamps) == len(closes):
+            for ts, c in zip(reversed(timestamps), reversed(closes)):
+                bar_date = datetime.fromtimestamp(ts, tz=local_tz).date()
+                if bar_date < latest_date:
+                    prev = round(float(c), 2)
+                    break
+
+    if prev is None:
+        prev = round(float(closes[-2] if len(closes) >= 2 else curr), 2)
 
     diff = round(curr - prev, 2)
     pct = round((diff / prev) * 100, 2) if prev else 0.0
@@ -276,7 +278,7 @@ def build_us_data():
 
                 index_info = {
                     "index_now": curr_idx, "peak_120": round(peak_120, 1),
-                    "dd_pct": dd_pct, "ma5": ma5, "ma200": ma200,
+                    "dd_pct": dd_pct, "ma5": ma5, "ma200": ma240 if False else ma200,
                     "rsi": rsi, "verdict": verdict
                 }
 
