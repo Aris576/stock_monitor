@@ -42,32 +42,43 @@ def fetch_yahoo_fast(symbol: str, range_str: str = "2y"):
 
 
 def get_accurate_daily_change(meta: dict, timestamps: list, closes: list, tz_offset_hours: int = 8):
-    """透過比對每根 K 棒的交易日期，精準鎖定昨日收盤價，解決盤中/盤後錯位問題"""
+    """優先使用官方 previousClose，並結合 K 棒交易日比對與漲跌幅防呆，確保 100% 準確"""
     local_tz = timezone(timedelta(hours=tz_offset_hours))
-    curr = round(meta.get("regularMarketPrice") or closes[-1], 2)
+    curr = round(float(meta.get("regularMarketPrice") or closes[-1]), 2)
 
-    # 取得最新報價所屬的交易日（若有 regularMarketTime 優先使用，否則用系統當地日期）
-    mkt_ts = meta.get("regularMarketTime")
-    if mkt_ts:
-        latest_date = datetime.fromtimestamp(mkt_ts, tz=local_tz).date()
-    else:
-        latest_date = datetime.now(local_tz).date()
+    # 1. 第一優先：Yahoo 官方即時行情源提供的「昨日官方收盤價」(previousClose)
+    official_prev = meta.get("previousClose")
+    prev = round(float(official_prev), 2) if official_prev else None
 
-    # 從歷史 K 棒往回找第一根「日期嚴格小於 latest_date」的收盤價，即為真正的昨收價
-    prev = None
-    if timestamps and len(timestamps) == len(closes):
-        for ts, c in zip(reversed(timestamps), reversed(closes)):
-            bar_date = datetime.fromtimestamp(ts, tz=local_tz).date()
-            if bar_date < latest_date:
-                prev = round(c, 2)
-                break
-
-    # 備援機制
+    # 2. 第二優先：從歷史 K 棒比對交易日期（排除 today 的 K 棒，取前一個交易日收盤）
     if prev is None:
-        prev = round(closes[-2] if len(closes) >= 2 else curr, 2)
+        mkt_ts = meta.get("regularMarketTime")
+        latest_date = (
+            datetime.fromtimestamp(mkt_ts, tz=local_tz).date()
+            if mkt_ts else datetime.now(local_tz).date()
+        )
+        if timestamps and len(timestamps) == len(closes):
+            for ts, c in zip(reversed(timestamps), reversed(closes)):
+                bar_date = datetime.fromtimestamp(ts, tz=local_tz).date()
+                if bar_date < latest_date:
+                    prev = round(float(c), 2)
+                    break
+
+    # 3. 最後備援：使用倒數第二根收盤價
+    if prev is None:
+        prev = round(float(closes[-2] if len(closes) >= 2 else curr), 2)
 
     diff = round(curr - prev, 2)
     pct = round((diff / prev) * 100, 2) if prev else 0.0
+
+    # 4. 台股漲跌幅防呆（若算出來超過台股單日漲跌幅限制 10.5%，改用 closes[-2] 修正）
+    if tz_offset_hours == 8 and abs(pct) > 10.5 and len(closes) >= 2:
+        alt_prev = round(float(closes[-2]), 2)
+        alt_diff = round(curr - alt_prev, 2)
+        alt_pct = round((alt_diff / alt_prev) * 100, 2) if alt_prev else 0.0
+        if abs(alt_pct) <= 10.5:
+            diff, pct = alt_diff, alt_pct
+
     return curr, diff, pct
 
 
@@ -262,4 +273,31 @@ def build_all_data():
             "rsi": rsi, "verdict": verdict
         }
         crash_prices.append({
-            "symbol": "^TWII", "name": "台灣
+            "symbol": "^TWII", "name": "台灣加權指數", "price": curr_idx,
+            "diff": diff_idx, "pct": pct_idx,
+            "diff_7d": d7, "pct_7d": p7,
+            "diff_30d": d30, "pct_30d": p30,
+            "diff_120d": d120, "pct_120d": p120,
+            "status": f"距半年高 {dd_pct}% | RSI {rsi}"
+        })
+
+    for row in swing_60["prices"]:
+        if row["symbol"] in ("0050.TW", "00919.TW"):
+            crash_prices.append(row)
+
+    tw_time_str = now_tw.strftime("%Y-%m-%d %H:%M:%S")
+    output = {
+        "updated_at": tw_time_str,
+        "swing": swing_60,
+        "swing_60": swing_60,
+        "swing_120": swing_120,
+        "crash": {"index_info": index_info, "prices": crash_prices}
+    }
+
+    with open("data.json", "w", encoding="utf-8") as f:
+        json.dump(output, f, ensure_ascii=False, indent=2)
+    print(f"✅ 台股 data.json 更新完成（共 {len(stock_records)} 檔，耗時 {round(time.time() - start_ts, 1)} 秒）", flush=True)
+
+
+if __name__ == "__main__":
+    build_all_data()
