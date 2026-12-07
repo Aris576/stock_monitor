@@ -51,10 +51,37 @@ def fetch_yahoo_fast(symbol: str, range_str: str = "2y"):
             result_list = data.get("chart", {}).get("result")
             if result_list:
                 r = result_list[0]
-                return r.get("meta", {}), r["indicators"]["quote"][0]
+                return r.get("meta", {}), r.get("timestamp", []), r["indicators"]["quote"][0]
     except Exception as e:
         print(f"⚠️ [{symbol}] 略過: {e}", flush=True)
-    return {}, None
+    return {}, [], None
+
+
+def get_accurate_daily_change(meta: dict, timestamps: list, closes: list, tz_offset_hours: int = -5):
+    """依照美東時間比對 K 棒日期，精準鎖定前一個美股交易日的收盤價"""
+    local_tz = timezone(timedelta(hours=tz_offset_hours))
+    curr = round(meta.get("regularMarketPrice") or closes[-1], 2)
+
+    mkt_ts = meta.get("regularMarketTime")
+    if mkt_ts:
+        latest_date = datetime.fromtimestamp(mkt_ts, tz=local_tz).date()
+    else:
+        latest_date = datetime.now(local_tz).date()
+
+    prev = None
+    if timestamps and len(timestamps) == len(closes):
+        for ts, c in zip(reversed(timestamps), reversed(closes)):
+            bar_date = datetime.fromtimestamp(ts, tz=local_tz).date()
+            if bar_date < latest_date:
+                prev = round(c, 2)
+                break
+
+    if prev is None:
+        prev = round(closes[-2] if len(closes) >= 2 else curr, 2)
+
+    diff = round(curr - prev, 2)
+    pct = round((diff / prev) * 100, 2) if prev else 0.0
+    return curr, diff, pct
 
 
 def calc_period_change(curr: float, closes: list, lookback_days: int):
@@ -180,27 +207,26 @@ def build_us_data():
 
     for sym in US_CANDIDATE_POOL:
         name = US_NAME_MAP.get(sym, sym)
-        meta, quote = fetch_yahoo_fast(sym, "2y")
+        meta, timestamps, quote = fetch_yahoo_fast(sym, "2y")
         if not quote or not quote.get("close"):
             continue
 
         valid = [
-            (h, l, c, v) for h, l, c, v in zip(quote["high"], quote["low"], quote["close"], quote["volume"])
-            if None not in (h, l, c, v) and v > 0
+            (ts, h, l, c, v)
+            for ts, h, l, c, v in zip(timestamps, quote["high"], quote["low"], quote["close"], quote["volume"])
+            if None not in (ts, h, l, c, v) and v > 0
         ]
         if not valid:
             continue
 
-        closes = [d[2] for d in valid]
-        curr = round(meta.get("regularMarketPrice") or closes[-1], 2)
-        prev = round(closes[-2] if len(closes) >= 2 else curr, 2)
-        diff = round(curr - prev, 2)
-        pct = round((diff / prev) * 100, 2) if prev else 0.0
+        valid_ts = [d[0] for d in valid]
+        closes = [d[3] for d in valid]
+        curr, diff, pct = get_accurate_daily_change(meta, valid_ts, closes, tz_offset_hours=-5)
 
         stock_records.append({
             "symbol": sym, "name": name, "curr": curr, "diff": diff, "pct": pct,
-            "closes": closes, "highs": [d[0] for d in valid],
-            "lows": [d[1] for d in valid], "vols": [d[3] for d in valid]
+            "closes": closes, "highs": [d[1] for d in valid],
+            "lows": [d[2] for d in valid], "vols": [d[4] for d in valid]
         })
         time.sleep(0.2)
 
@@ -213,16 +239,18 @@ def build_us_data():
     for idx_sym in ["%5EGSPC", "%5ENDX"]:
         raw_sym = "^GSPC" if "GSPC" in idx_sym else "^NDX"
         name = US_NAME_MAP[raw_sym]
-        meta, quote = fetch_yahoo_fast(idx_sym, "2y")
+        meta, timestamps, quote = fetch_yahoo_fast(idx_sym, "2y")
         if quote and quote.get("close"):
-            valid = [(h, l, c) for h, l, c in zip(quote["high"], quote["low"], quote["close"]) if None not in (h, l, c)]
-            closes = [d[2] for d in valid]
-            highs = [d[0] for d in valid]
+            valid = [
+                (ts, h, l, c)
+                for ts, h, l, c in zip(timestamps, quote["high"], quote["low"], quote["close"])
+                if None not in (ts, h, l, c)
+            ]
+            valid_ts = [d[0] for d in valid]
+            closes = [d[3] for d in valid]
+            highs = [d[1] for d in valid]
 
-            curr_idx = round(meta.get("regularMarketPrice") or closes[-1], 2)
-            prev_idx = round(closes[-2] if len(closes) >= 2 else curr_idx, 2)
-            diff_idx = round(curr_idx - prev_idx, 2)
-            pct_idx = round((diff_idx / prev_idx) * 100, 2) if prev_idx else 0.0
+            curr_idx, diff_idx, pct_idx = get_accurate_daily_change(meta, valid_ts, closes, tz_offset_hours=-5)
             d7, p7 = calc_period_change(curr_idx, closes, 7)
             d30, p30 = calc_period_change(curr_idx, closes, 30)
             d120, p120 = calc_period_change(curr_idx, closes, 120)
