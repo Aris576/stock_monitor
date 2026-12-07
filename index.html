@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>台美股波段與抄底策略控制台（安全防呆版）</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 16px; line-height: 1.5; }
+  .container { max-width: 1120px; margin: 0 auto; }
+
+  .header-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+  h1 { font-size: 1.35rem; color: #38bdf8; margin: 0; }
+  .market-tabs { display: flex; gap: 8px; }
+  .tab-btn { background: #1e293b; color: #94a3b8; border: 1px solid #334155; padding: 8px 18px; border-radius: 8px; font-size: 0.95rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
+  .tab-btn:hover { background: #334155; color: #f8fafc; }
+  .tab-btn.active { background: #0284c7; color: #ffffff; border-color: #38bdf8; }
+
+  .control-box { background: #1e293b; padding: 14px; border-radius: 10px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; border: 1px solid #334155; }
+  select, .btn { padding: 10px 14px; font-size: 0.95rem; border-radius: 8px; border: 1px solid #475569; }
+  select { background: #0f172a; color: #f8fafc; flex: 1; min-width: 240px; }
+  .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn { font-weight: bold; cursor: pointer; border: none; transition: 0.2s; color: white; white-space: nowrap; }
+  .btn-trigger { background: #16a34a; }
+  .btn-trigger:hover:not(:disabled) { background: #15803d; }
+  .btn-trigger:disabled { background: #475569; color: #cbd5e1; cursor: not-allowed; }
+  .btn-refresh { background: #0284c7; }
+  .btn-refresh:hover:not(:disabled) { background: #0369a1; }
+  .btn-refresh:disabled { background: #475569; cursor: not-allowed; }
+  .btn-key { background: #334155; color: #cbd5e1; border: 1px solid #475569; }
+
+  .quota-bar { background: #0f172a; border: 1px solid #334155; padding: 8px 14px; border-radius: 8px; margin-bottom: 10px; font-size: 0.85rem; color: #94a3b8; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .status-bar { background: #0f172a; border: 1px solid #334155; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 0.88rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .strategy-note { background: #1e293b; border-left: 4px solid #fbbf24; padding: 12px 14px; border-radius: 6px; margin-bottom: 18px; font-size: 0.9rem; color: #cbd5e1; }
+
+  .card { background: #1e293b; border-radius: 10px; padding: 16px; margin-bottom: 20px; border: 1px solid #334155; overflow-x: auto; }
+  .card h2 { font-size: 1.05rem; margin-top: 0; color: #7dd3fc; border-bottom: 1px solid #334155; padding-bottom: 8px; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #334155; white-space: nowrap; }
+  th { color: #94a3b8; }
+  .red-text { color: #f87171; font-weight: bold; }
+  .green-text { color: #4ade80; font-weight: bold; }
+  .badge { display: inline-block; background: #334155; padding: 3px 8px; border-radius: 4px; font-size: 0.82rem; }
+  .verdict-box { background: #0f172a; padding: 14px; border-left: 4px solid #38bdf8; border-radius: 6px; font-size: 0.98rem; line-height: 1.65; }
+
+  @media (max-width: 768px) {
+    body { padding: 10px; }
+    h1 { font-size: 1.15rem; width: 100%; text-align: center; }
+    .market-tabs { width: 100%; }
+    .tab-btn { flex: 1; text-align: center; padding: 10px 8px; font-size: 0.95rem; }
+
+    .control-box { padding: 12px; gap: 10px; }
+    select { width: 100%; min-width: 100%; font-size: 0.92rem; }
+    .btn-group { width: 100%; }
+    .btn-trigger { width: 100%; padding: 12px; font-size: 1rem; }
+    .btn-refresh, .btn-key { flex: 1; padding: 10px; text-align: center; }
+
+    .quota-bar, .status-bar { font-size: 0.82rem; flex-direction: column; align-items: flex-start; }
+    .card { padding: 12px; }
+    .card h2 { font-size: 1rem; }
+
+    table, thead, tbody, th, td, tr { display: block; width: 100%; }
+    thead { display: none; }
+    tbody tr {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    tbody tr:last-child { margin-bottom: 0; }
+
+    tbody td.stock-header {
+      border-bottom: 1px solid #1e293b;
+      padding: 0 0 8px 0;
+      margin-bottom: 8px;
+      font-size: 1.05rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    tbody td.stock-header::before { display: none; }
+
+    tbody td {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      border-bottom: 1px dashed #1e293b;
+      font-size: 0.92rem;
+    }
+    tbody td:last-child { border-bottom: none; padding-bottom: 0; }
+    tbody td::before {
+      content: attr(data-label);
+      color: #94a3b8;
+      font-size: 0.85rem;
+      font-weight: normal;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header-bar">
+    <h1>📊 台美股波段與抄底策略控制台</h1>
+    <div class="market-tabs">
+      <button id="tabTW" class="tab-btn active" onclick="switchMarket('TW')">🇹🇼 台股市場</button>
+      <button id="tabUS" class="tab-btn" onclick="switchMarket('US')">🇺🇸 美股市場</button>
+    </div>
+  </div>
+
+  <div class="control-box">
+    <select id="strategySelect" onchange="renderFromCache()">
+      <option value="swing60">1️⃣ 波段高拋低吸（60日季箱體｜3個月・振幅12~25%）</option>
+      <option value="swing120">2️⃣ 中長線大波段（120日半年箱體｜6個月・振幅20~35%+）</option>
+      <option value="crash">3️⃣ 大盤急跌落底偵測（系統性重挫抄底訊號）</option>
+    </select>
+    <div class="btn-group">
+      <button id="triggerBtn" class="btn btn-trigger" onclick="triggerCloudUpdate()">⚡ 雲端更新報價</button>
+      <button id="refreshBtn" class="btn btn-refresh" onclick="handleManualRefresh()">🔄 刷新畫面</button>
+      <button class="btn btn-key" onclick="setGithubToken()">🔑 設定金鑰</button>
+    </div>
+  </div>
+
+  <!-- 帳號防呆額度監控列 -->
+  <div class="quota-bar">
+    <span>🛡️ 帳號防呆保護：單次更新冷卻 <strong>5 分鐘</strong> ｜ 今日雲端觸發額度：<strong id="quotaDisplay" style="color:#4ade80;">0 / 12 次</strong></span>
+    <span id="cooldownHint" style="color:#fbbf24;"></span>
+  </div>
+
+  <div class="status-bar">
+    <span id="statusText">⏳ 正在啟動控制台腳本...</span>
+    <span style="color:#94a3b8;">資料時間：<strong id="updateTime" style="color:#38bdf8;">-</strong></span>
+  </div>
+
+  <div id="strategyNoteArea" class="strategy-note"></div>
+  <div id="strategyResultArea"></div>
+
+  <div class="card" id="livePricesCard" style="display:none;">
+    <h2>💹 <span id="marketTableTitle">台股監控標的價格總表 (TWD)</span></h2>
+    <table>
+      <thead>
+        <tr>
+          <th>代號 / 名稱</th>
+          <th id="priceColHeader">現價 (TWD)</th>
+          <th>當日漲跌(%)</th>
+          <th>7日漲跌(%)</th>
+          <th>30日漲跌(%)</th>
+          <th>半年漲跌(%)</th>
+          <th>策略狀態</th>
+        </tr>
+      </thead>
+      <tbody id="livePricesBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+window.onerror = function(msg, url, line) {
+  const el = document.getElementById("statusText");
+  if (el) el.innerHTML = `❌ 腳本錯誤 (第 ${line} 行)：${msg}`;
+};
+
+const GITHUB_OWNER = window.location.hostname.split(".")[0];
+const GITHUB_REPO  = window.location.pathname.split("/").filter(Boolean)[0] || "tw-stock";
+const WORKFLOW_FILE = "update_all.yml";
+
+// ================= 帳號防呆限流參數（防止 GitHub 風控鎖號） =================
+const SAFE_LIMITS = {
+  TRIGGER_COOLDOWN_SEC: 300, // 雲端抓取冷卻時間：300秒 (5分鐘)
+  MAX_DAILY_TRIGGERS: 12,    // 每日最大允許雲端觸發次數：12次
+  REFRESH_COOLDOWN_SEC: 10,  // 刷新畫面冷卻時間：10秒
+  INITIAL_WAIT_MS: 12000,    // 觸發後先等待 12 秒再開始檢查（避免早期無效輪詢）
+  POLL_INTERVAL_MS: 10000,   // 每次輪詢間隔 10 秒（大幅降低 API 請求頻率）
+  MAX_POLL_ATTEMPTS: 5       // 最多輪詢 5 次（最長等 62 秒）
+};
+
+let currentMarket = "TW";
+let cachedData = { TW: null, US: null };
+let isUpdatingNow = false;
+let lastRefreshTs = 0;
+
+function getTodayKey() {
+  return new Date().toLocaleDateString("zh-TW");
+}
+
+function getRateState() {
+  const today = getTodayKey();
+  let state = { date: today, count: 0, lastTriggerTs: 0 };
+  try {
+    const saved = JSON.parse(localStorage.getItem("gh_safe_rate") || "null");
+    if (saved && saved.date === today) {
+      state = saved;
+    } else if (saved) {
+      // 跨日自動歸零次數，但保留上次觸發時間避免跨午夜連點
+      state.lastTriggerTs = saved.lastTriggerTs || 0;
+    }
+  } catch (e) {}
+  return state;
+}
+
+function saveRateState(state) {
+  localStorage.setItem("gh_safe_rate", JSON.stringify(state));
+}
+
+// 即時更新冷卻按鈕狀態與剩餘額度顯示
+function updateGuardUI() {
+  const state = getRateState();
+  const btn = document.getElementById("triggerBtn");
+  const quotaEl = document.getElementById("quotaDisplay");
+  const hintEl = document.getElementById("cooldownHint");
+
+  const remainingQuota = Math.max(0, SAFE_LIMITS.MAX_DAILY_TRIGGERS - state.count);
+  quotaEl.innerText = `${state.count} / ${SAFE_LIMITS.MAX_DAILY_TRIGGERS} 次`;
+  quotaEl.style.color = remainingQuota <= 2 ? "#f87171" : "#4ade80";
+
+  if (isUpdatingNow) return;
+
+  if (state.count >= SAFE_LIMITS.MAX_DAILY_TRIGGERS) {
+    btn.disabled = true;
+    btn.innerText = "🔒 今日雲端額度已達上限 (12/12)";
+    hintEl.innerText = "為保護帳號安全，今日已停止雲端觸發，明日自動重置";
+    return;
+  }
+
+  const elapsedSec = Math.floor((Date.now() - state.lastTriggerTs) / 1000);
+  const remainSec = SAFE_LIMITS.TRIGGER_COOLDOWN_SEC - elapsedSec;
+
+  if (remainSec > 0) {
+    btn.disabled = true;
+    const min = Math.floor(remainSec / 60);
+    const sec = String(remainSec % 60).padStart(2, "0");
+    btn.innerText = `⏳ 冷卻保護中 (${min}:${sec})`;
+    hintEl.innerText = `距離下次可更新還需 ${min} 分 ${sec} 秒`;
+  } else {
+    btn.disabled = false;
+    btn.innerText = "⚡ 雲端更新報價";
+    hintEl.innerText = "目前可安全執行更新";
+  }
+}
+
+setInterval(updateGuardUI, 1000);
+
+function setGithubToken() {
+  const current = localStorage.getItem("gh_pat") || "";
+  const token = prompt("請貼上你的 GitHub Personal Access Token (ghp_...)：", current);
+  if (token !== null) {
+    localStorage.setItem("gh_pat", token.trim());
+    alert("✅ 金鑰已儲存！");
+  }
+}
+
+function formatLoadedItemsSummary(market, data) {
+  const marketLabel = market === "TW" ? "台股" : "美股";
+  const prices = data?.swing_60?.prices || data?.swing?.prices || [];
+  const totalCount = prices.length;
+  const s60Strict = data?.swing_60?.strict?.length || 0;
+  const s60Relaxed = data?.swing_60?.relaxed?.length || 0;
+  const s120Strict = data?.swing_120?.strict?.length || 0;
+  const s120Relaxed = data?.swing_120?.relaxed?.length || 0;
+  const idxSymbol = market === "TW" ? "^TWII" : "^GSPC";
+  return `${marketLabel} ${totalCount}檔 ｜ 60日(高標${s60Strict}/優選${s60Relaxed}) ｜ 120日(高標${s120Strict}/優選${s120Relaxed}) ｜ ${idxSymbol}`;
+}
+
+async function handleManualRefresh() {
+  const now = Date.now();
+  if (now - lastRefreshTs < SAFE_LIMITS.REFRESH_COOLDOWN_SEC * 1000) {
+    const wait = Math.ceil((SAFE_LIMITS.REFRESH_COOLDOWN_SEC * 1000 - (now - lastRefreshTs)) / 1000);
+    document.getElementById("statusText").innerHTML = `🛡️ 刷新防呆：請等待 ${wait} 秒後再重新讀取，避免過度請求 API。`;
+    return;
+  }
+  lastRefreshTs = now;
+  await fetchLatestJson();
+}
+
+async function fetchLatestJson() {
+  const m = currentMarket;
+  const marketLabel = m === "TW" ? "台股" : "美股";
+  const fileName = m === "TW" ? "data.json" : "us_data.json";
+  const statusEl = document.getElementById("statusText");
+  const token = localStorage.getItem("gh_pat");
+
+  statusEl.innerHTML = `⏳ 正在讀取【${marketLabel} ${fileName}】...`;
+
+  // 優先使用 GitHub Raw（不消耗 API Rate Limit），僅在無快取或剛觸發更新後使用 Contents API
+  const urls = [
+    `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/main/${fileName}?t=${Date.now()}`,
+    `./${fileName}?t=${Date.now()}`
+  ];
+
+  for (const url of urls) {
+    try {
+      const resp = await fetch(url, { cache: "no-store" });
+      if (!resp.ok) continue;
+      const data = await resp.json();
+      cachedData[m] = data;
+      renderFromCache();
+      return data.updated_at;
+    } catch (e) {}
+  }
+
+  if (token) {
+    try {
+      const apiUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${fileName}?ref=main&_=${Date.now()}`;
+      const resp = await fetch(apiUrl, {
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Accept": "application/vnd.github.raw+json"
+        },
+        cache: "no-store"
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        cachedData[m] = data;
+        renderFromCache();
+        return data.updated_at;
+      }
+    } catch (e) {}
+  }
+
+  statusEl.innerHTML = `⚠️ 讀取【${marketLabel} ${fileName}】失敗，請確認專案內已產生該檔案。`;
+  return null;
+}
+
+// 直接透過 Contents API 讀取最新檔案（僅在觸發更新收尾時低頻呼叫）
+async function fetchViaContentsApi(token) {
+  const m = currentMarket;
+  const fileName = m === "TW" ? "data.json" : "us_data.json";
+  try {
+    const apiUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${fileName}?ref=main&_=${Date.now()}`;
+    const resp = await fetch(apiUrl, {
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Accept": "application/vnd.github.raw+json"
+      },
+      cache: "no-store"
+    });
+    if (resp.ok) {
+      const data = await resp.json();
+      cachedData[m] = data;
+      renderFromCache();
+      return data.updated_at;
+    }
+  } catch (e) {}
+  return null;
+}
+
+async function triggerCloudUpdate() {
+  const state = getRateState();
+
+  // 防呆檢查 1：每日上限
+  if (state.count >= SAFE_LIMITS.MAX_DAILY_TRIGGERS) {
+    alert(`🛡️ 安全保護：今日已達最大更新次數上限（${SAFE_LIMITS.MAX_DAILY_TRIGGERS} 次），請明日再試。`);
+    return;
+  }
+
+  // 防呆檢查 2：5 分鐘冷卻鎖
+  const elapsedSec = Math.floor((Date.now() - state.lastTriggerTs) / 1000);
+  if (elapsedSec < SAFE_LIMITS.TRIGGER_COOLDOWN_SEC) {
+    const remain = SAFE_LIMITS.TRIGGER_COOLDOWN_SEC - elapsedSec;
+    alert(`🛡️ 安全保護：距離上次更新僅過了 ${elapsedSec} 秒，請再等待 ${remain} 秒以防止觸發 GitHub 頻率限制。`);
+    return;
+  }
+
+  let token = localStorage.getItem("gh_pat");
+  if (!token) {
+    setGithubToken();
+    token = localStorage.getItem("gh_pat");
+    if (!token) return;
+  }
+
+  // 寫入本次紀錄，立即鎖定冷卻與扣除當日額度
+  state.count += 1;
+  state.lastTriggerTs = Date.now();
+  saveRateState(state);
+  isUpdatingNow = true;
+  updateGuardUI();
+
+  const btn = document.getElementById("triggerBtn");
+  const statusEl = document.getElementById("statusText");
+  const oldUpdatedTime = cachedData[currentMarket]?.updated_at || "";
+
+  btn.disabled = true;
+  btn.innerText = "⏳ 雲端運算中...";
+  statusEl.innerHTML = "🚀 已送出低頻安全更新指令，先等待 12 秒讓雲端主機完成抓取...";
+
+  try {
+    const apiUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/${WORKFLOW_FILE}/dispatches`;
+    const resp = await fetch(apiUrl, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ ref: "main" })
+    });
+
+    if (!resp.ok) {
+      throw new Error(`觸發失敗 (HTTP ${resp.status})，請確認 Token 權限與檔名 ${WORKFLOW_FILE}。`);
+    }
+
+    // 先等待 12 秒再開始低頻檢查，不打 runs/jobs API 以減少 66% 請求量
+    setTimeout(() => {
+      let attempts = 0;
+      const timer = setInterval(async () => {
+        attempts++;
+        statusEl.innerHTML = `🔄 正在檢查最新報價檔案（第 ${attempts}/${SAFE_LIMITS.MAX_POLL_ATTEMPTS} 次低頻確認）...`;
+
+        const latestTime = await fetchViaContentsApi(token);
+
+        if (latestTime && latestTime !== oldUpdatedTime) {
+          clearInterval(timer);
+          isUpdatingNow = false;
+          updateGuardUI();
+        } else if (attempts >= SAFE_LIMITS.MAX_POLL_ATTEMPTS) {
+          clearInterval(timer);
+          isUpdatingNow = false;
+          updateGuardUI();
+          statusEl.innerHTML = `⏱️ 雲端仍在收尾中，請稍候 10 秒再按「🔄 刷新畫面」（無需重複觸發）。`;
+        }
+      }, SAFE_LIMITS.POLL_INTERVAL_MS);
+    }, SAFE_LIMITS.INITIAL_WAIT_MS);
+
+  } catch (err) {
+    isUpdatingNow = false;
+    updateGuardUI();
+    statusEl.innerHTML = `❌ ${err.message}`;
+  }
+}
+
+async function switchMarket(market) {
+  currentMarket = market;
+  document.getElementById("tabTW").classList.toggle("active", market === "TW");
+  document.getElementById("tabUS").classList.toggle("active", market === "US");
+
+  const sel = document.getElementById("strategySelect");
+  if (market === "TW") {
+    sel.options[2].text = "3️⃣ 台股大盤急跌落底偵測（加權指數 ^TWII ＋ 0050 / 00919）";
+    document.getElementById("marketTableTitle").innerText = "台股監控標的價格總表 (TWD)";
+    document.getElementById("priceColHeader").innerText = "現價 (TWD)";
+  } else {
+    sel.options[2].text = "3️⃣ 美股大盤急跌落底偵測（S&P 500 / Nasdaq 100 ＋ SPY / QQQ）";
+    document.getElementById("marketTableTitle").innerText = "美股監控標的價格總表 (USD)";
+    document.getElementById("priceColHeader").innerText = "現價 (USD)";
+  }
+
+  if (cachedData[market]) renderFromCache();
+  else await fetchLatestJson();
+}
+
+function updateStrategyNote(mode) {
+  const noteEl = document.getElementById("strategyNoteArea");
+  if (mode === "swing60") {
+    noteEl.innerHTML = "📌 <strong>60 日（季箱體｜3個月｜振幅 12~25%）：</strong>波段黃金週期，支撐壓力紮實，適合穩健來回操作。";
+  } else if (mode === "swing120") {
+    noteEl.innerHTML = "📌 <strong>120 日（半年箱體｜6個月｜振幅 20~35%+）：</strong>中長線大波段，適合大型權值股或高股息 ETF，進場頻率低但單趟空間最大。";
+  } else {
+    noteEl.innerHTML = "📌 <strong>大盤系統性重挫抄底偵測：</strong>大盤自半年高點回檔 ≥15% 且站回 5 日均線（5MA）止跌時，啟動第三水庫預備金分批進場。";
+  }
+}
+
+function renderFromCache() {
+  const mode = document.getElementById("strategySelect").value;
+  updateStrategyNote(mode);
+
+  const data = cachedData[currentMarket];
+  if (!data) return;
+
+  const summary = formatLoadedItemsSummary(currentMarket, data);
+  document.getElementById("statusText").innerHTML = `✅ 已載入：<strong>${summary}</strong>`;
+
+  const prefix = currentMarket === "US" ? "$" : "";
+  document.getElementById("livePricesCard").style.display = "block";
+  document.getElementById("updateTime").innerText = data.updated_at || "-";
+
+  if (mode === "swing60" || mode === "swing120") {
+    const is120 = mode === "swing120";
+    const s = is120 ? (data.swing_120 || data.swing) : (data.swing_60 || data.swing);
+    const dayLabel = is120 ? "120日半年箱體" : "60日季箱體";
+
+    document.getElementById("strategyResultArea").innerHTML =
+      buildSwingTable(`★ 第一組：高標準核心組 (${dayLabel})`, s.strict, prefix, dayLabel) +
+      buildSwingTable(`☆ 第二組：放寬優選組 (${dayLabel} Top 5)`, s.relaxed, prefix, dayLabel);
+    renderPrices(s.prices, prefix);
+  } else {
+    const c = data.crash;
+    const info = c.index_info;
+    const idxTitle = currentMarket === "TW" ? "加權指數 (^TWII)" : "S&P 500 (^GSPC)";
+    const longMaLabel = currentMarket === "TW" ? `年線(240MA) = <strong>${info.ma240}</strong>` : `年線(200MA) = <strong>${info.ma200}</strong>`;
+
+    document.getElementById("strategyResultArea").innerHTML = `
+      <div class="card">
+        <h2>🛡️ 大盤深度急跌與止跌轉折診斷（${idxTitle}）</h2>
+        <div class="verdict-box">
+          <strong>系統判定：${info.verdict || "尚無數據"}</strong><br>
+          • 目前點位：<strong>${info.index_now}</strong>（半年高 ${info.peak_120}，回檔 <strong>${info.dd_pct}%</strong>）<br>
+          • 防守位階：5MA = <strong>${info.ma5}</strong> ｜ ${longMaLabel} ｜ RSI = <strong>${info.rsi}</strong>
+        </div>
+      </div>`;
+    renderPrices(c.prices, prefix);
+  }
+}
+
+function buildSwingTable(title, list, prefix, dayLabel) {
+  if (!list || !list.length) {
+    return `<div class="card"><h2>${title}</h2><p style="color:#94a3b8; margin:0;">目前無符合此分級條件之標的。</p></div>`;
+  }
+  const rows = list.map(r => `<tr>
+    <td class="stock-header"><span><strong>${r.symbol}</strong> ${r.name}</span><span class="badge">${r.signal}</span></td>
+    <td data-label="目前現價"><strong>${prefix}${r.price}</strong></td>
+    <td data-label="${dayLabel}(振幅)">${prefix}${r.box} (${r.amp}%)</td>
+    <td data-label="分批低吸買區" style="color:#4ade80; font-weight:bold;">${prefix}${r.buy_zone}</td>
+    <td data-label="分批高拋賣區" style="color:#fbbf24; font-weight:bold;">${prefix}${r.sell_zone}</td>
+    <td data-label="破底停損(-5%)" class="red-text">${prefix}${r.stop_loss}</td>
+  </tr>`).join("");
+
+  return `<div class="card"><h2>${title}（共 ${list.length} 檔）</h2>
+    <table>
+      <thead>
+        <tr><th>代號 / 名稱</th><th>現價</th><th>${dayLabel}(振幅)</th><th>分批買區</th><th>分批賣區</th><th>停損(-5%)</th></tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+}
+
+function formatChangeCell(diffVal, pctVal) {
+  if (diffVal == null || pctVal == null) {
+    return { cls: "", text: "—" };
+  }
+  let cls = "";
+  if (diffVal > 0) cls = currentMarket === "TW" ? "red-text" : "green-text";
+  else if (diffVal < 0) cls = currentMarket === "TW" ? "green-text" : "red-text";
+
+  const sign = diffVal > 0 ? "+" : "";
+  return {
+    cls,
+    text: `${sign}${diffVal} (${sign}${pctVal}%)`
+  };
+}
+
+function renderPrices(rows, prefix) {
+  document.getElementById("livePricesBody").innerHTML = rows.map(p => {
+    const dayChg  = formatChangeCell(p.diff, p.pct);
+    const chg7d   = formatChangeCell(p.diff_7d, p.pct_7d);
+    const chg30d  = formatChangeCell(p.diff_30d, p.pct_30d);
+    const chg120d = formatChangeCell(p.diff_120d, p.pct_120d);
+
+    const priceDisplay = typeof p.price === "number" ? `${prefix}${p.price}` : p.price;
+
+    return `<tr>
+      <td class="stock-header"><span><strong>${p.symbol}</strong> ${p.name}</span><span class="badge">${p.status}</span></td>
+      <td data-label="目前現價" class="${dayChg.cls}">${priceDisplay}</td>
+      <td data-label="當日漲跌(%)" class="${dayChg.cls}">${dayChg.text}</td>
+      <td data-label="7日漲跌(%)" class="${chg7d.cls}">${chg7d.text}</td>
+      <td data-label="30日漲跌(%)" class="${chg30d.cls}">${chg30d.text}</td>
+      <td data-label="半年漲跌(%)" class="${chg120d.cls}">${chg120d.text}</td>
+    </tr>`;
+  }).join("");
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => {
+    updateGuardUI();
+    fetchLatestJson();
+  });
+} else {
+  updateGuardUI();
+  fetchLatestJson();
+}
+</script>
+</body>
+</html>
