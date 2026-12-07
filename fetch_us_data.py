@@ -193,7 +193,7 @@ def build_us_data():
 
         closes = [d[2] for d in valid]
         curr = round(meta.get("regularMarketPrice") or closes[-1], 2)
-        prev = round(meta.get("chartPreviousClose") or closes[-2], 2)
+        prev = round(closes[-2] if len(closes) >= 2 else curr, 2)
         diff = round(curr - prev, 2)
         pct = round((diff / prev) * 100, 2) if prev else 0.0
 
@@ -220,7 +220,7 @@ def build_us_data():
             highs = [d[0] for d in valid]
 
             curr_idx = round(meta.get("regularMarketPrice") or closes[-1], 2)
-            prev_idx = round(meta.get("chartPreviousClose") or closes[-2], 2)
+            prev_idx = round(closes[-2] if len(closes) >= 2 else curr_idx, 2)
             diff_idx = round(curr_idx - prev_idx, 2)
             pct_idx = round((diff_idx / prev_idx) * 100, 2) if prev_idx else 0.0
             d7, p7 = calc_period_change(curr_idx, closes, 7)
