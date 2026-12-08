@@ -90,7 +90,6 @@ def calc_period_change(curr: float, closes: list, lookback_days: int):
 
 
 def calc_level_position(curr: float, highs: list, lows: list, lookback_days: int):
-    """計算目前點位在指定交易日區間（120日半年 / 240日一年）的高低點與水位百分比 (0%~100%)"""
     sub_h = highs[-lookback_days:] if len(highs) >= lookback_days else highs
     sub_l = lows[-lookback_days:] if len(lows) >= lookback_days else lows
     hi = max(sub_h)
@@ -169,9 +168,111 @@ def analyze_box_strategy(stock_records: list, box_days: int):
         status_tag = "未入選"
         if avg_vol >= 3000 and curr >= ma_trend * 0.98:
             item = {
-                "symbol": sym, "name": name, "price": curr,
+                "symbol": sym,
+                "name": name,
+                "price": curr,
                 "box": f"{round(box_low, 1)} ~ {round(box_high, 1)}",
                 "amp": round(amp_pct, 1),
                 "buy_zone": f"{buy_2} ~ {buy_1}",
                 "sell_zone": f"{sell_1} ~ {sell_2}",
-                "stop_loss
+                "stop_loss": stop_loss,
+                "signal": sig,
+                "score": ma_spread + ma_slope * 1.5
+            }
+            if strict_cond:
+                status_tag = "★ 高標準組"
+                strict_list.append(item)
+            else:
+                other_candidates.append(item)
+
+        price_rows.append({
+            "symbol": sym, "name": name, "price": curr,
+            "diff": diff, "pct": pct,
+            "diff_7d": d7, "pct_7d": p7,
+            "diff_30d": d30, "pct_30d": p30,
+            "diff_120d": d120, "pct_120d": p120,
+            "status": status_tag
+        })
+
+    other_candidates.sort(key=lambda x: x["score"])
+    relaxed_list = other_candidates[:5]
+    relaxed_syms = {x["symbol"] for x in relaxed_list}
+    for row in price_rows:
+        if row["symbol"] in relaxed_syms:
+            row["status"] = "☆ 放寬優選"
+
+    return {"strict": strict_list, "relaxed": relaxed_list, "prices": price_rows}
+
+
+def calc_etf_dip_targets(rec: dict, index_dd_pct: float, index_rsi: float, right_side_confirmed: bool):
+    curr = rec["curr"]
+    closes = rec["closes"]
+    ma5 = round(sum(closes[-5:]) / 5, 2)
+    recent_low = round(min(rec["lows"][-5:]), 2)
+
+    left_low = round(min(curr * 0.99, recent_low), 2)
+    left_high = round(curr, 2)
+    left_zone = f"{left_low} ~ {left_high}"
+
+    right_low = ma5
+    right_high = round(ma5 * 1.01, 2)
+    right_zone = f"{right_low} ~ {right_high}"
+
+    left_active = (index_dd_pct <= -15.0 and index_rsi <= 25.0)
+    if right_side_confirmed:
+        action = f"🔥 80%主力買入：{right_zone}"
+    elif left_active:
+        action = f"🟢 20%試單買入：{left_zone}"
+    else:
+        action = f"⏳ 20%試單({left_zone}) / 80%站穩({right_zone})"
+
+    return {
+        "left_20_zone": left_zone,
+        "right_80_zone": right_zone,
+        "ma5": ma5,
+        "dip_action": action
+    }
+
+
+def build_all_data():
+    start_ts = time.time()
+    tw_tz = timezone(timedelta(hours=8))
+    now_tw = datetime.now(tw_tz)
+
+    print("🚀 開始抓取台股 Yahoo Finance 報價...", flush=True)
+    stock_records = []
+
+    for sym in CANDIDATE_POOL:
+        name = STOCK_NAME_MAP.get(sym, sym)
+        meta, timestamps, quote = fetch_yahoo_fast(sym, "2y")
+        if not quote or not quote.get("close"):
+            continue
+
+        valid = [
+            (ts, h, l, c, v)
+            for ts, h, l, c, v in zip(timestamps, quote["high"], quote["low"], quote["close"], quote["volume"])
+            if None not in (ts, h, l, c, v) and v > 0
+        ]
+        if not valid:
+            continue
+
+        valid_ts = [d[0] for d in valid]
+        closes = [d[3] for d in valid]
+        curr, diff, pct = get_accurate_daily_change(meta, valid_ts, closes, tz_offset_hours=8)
+
+        stock_records.append({
+            "symbol": sym, "name": name, "curr": curr, "diff": diff, "pct": pct,
+            "closes": closes, "highs": [d[1] for d in valid],
+            "lows": [d[2] for d in valid], "vols": [d[4] for d in valid]
+        })
+        time.sleep(0.2)
+
+    swing_60 = analyze_box_strategy(stock_records, 60)
+    swing_120 = analyze_box_strategy(stock_records, 120)
+
+    crash_prices = []
+    index_info = {}
+    market_level = {}
+    meta, timestamps, quote = fetch_yahoo_fast("%5ETWII", "2y")
+    if quote and quote.get("close"):
+        valid = [
