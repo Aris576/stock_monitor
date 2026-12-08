@@ -87,6 +87,16 @@ def calc_period_change(curr: float, closes: list, lookback_days: int):
     return diff, pct
 
 
+def calc_level_position(curr: float, highs: list, lows: list, lookback_days: int):
+    """計算目前點位在指定交易日區間（120日半年 / 240日一年）的高低點與水位百分比 (0%~100%)"""
+    sub_h = highs[-lookback_days:] if len(highs) >= lookback_days else highs
+    sub_l = lows[-lookback_days:] if len(lows) >= lookback_days else lows
+    hi = max(sub_h)
+    lo = min(sub_l)
+    pos_pct = round(((curr - lo) / (hi - lo)) * 100, 1) if hi > lo else 50.0
+    return round(lo, 1), round(hi, 1), pos_pct
+
+
 def analyze_box_strategy(stock_records: list, box_days: int):
     strict_list, other_candidates, price_rows = [], [], []
 
@@ -191,18 +201,15 @@ def analyze_box_strategy(stock_records: list, box_days: int):
 
 
 def calc_etf_dip_targets(rec: dict, index_dd_pct: float, index_rsi: float, right_side_confirmed: bool):
-    """計算抄底標的 (0050 / 00919) 的 20% 左側試單價與 80% 右側站穩買入價"""
     curr = rec["curr"]
     closes = rec["closes"]
     ma5 = round(sum(closes[-5:]) / 5, 2)
     recent_low = round(min(rec["lows"][-5:]), 2)
 
-    # 20% 左側試單區：近期低點或現價下檔 1% 掛單
     left_low = round(min(curr * 0.99, recent_low), 2)
     left_high = round(curr, 2)
     left_zone = f"{left_low} ~ {left_high}"
 
-    # 80% 右側站穩區：5MA 支撐至 5MA 上方 1% 確認帶
     right_low = ma5
     right_high = round(ma5 * 1.01, 2)
     right_zone = f"{right_low} ~ {right_high}"
@@ -261,6 +268,7 @@ def build_all_data():
 
     crash_prices = []
     index_info = {}
+    market_level = {}
     meta, timestamps, quote = fetch_yahoo_fast("%5ETWII", "2y")
     if quote and quote.get("close"):
         valid = [
@@ -278,7 +286,11 @@ def build_all_data():
         d30, p30 = calc_period_change(curr_idx, closes, 30)
         d120, p120 = calc_period_change(curr_idx, closes, 120)
 
-        peak_120 = max(highs[-120:])
+        # 計算半年(120日)與一年(240日)區間高低點及目前所處水位百分比
+        low_120, high_120, pos_120 = calc_level_position(curr_idx, highs, lows, 120)
+        low_240, high_240, pos_240 = calc_level_position(curr_idx, highs, lows, 240)
+
+        peak_120 = high_120
         dd_pct = round(((curr_idx - peak_120) / peak_120) * 100, 2)
         ma5 = round(sum(closes[-5:]) / 5, 2)
         ma5_prev = round(sum(closes[-6:-1]) / 5, 2)
@@ -289,7 +301,27 @@ def build_all_data():
         losses = sum(-d for d in deltas if d < 0) / 14
         rsi = round(100 - (100 / (1 + (gains / losses))), 1) if losses > 0 else 100.0
 
-        # 雙階段買入條件判定
+        # 產生整體水位與三水庫動態投資建議
+        if pos_240 >= 80.0:
+            zone_label = "🔴 年度相對高檔區（水位 ≥ 80%）"
+            invest_advice = "核心50%採『25%定期定額＋25%等大盤回檔8~10%再分批加碼』；波段30%逢箱頂高拋不追高；預備金20%嚴守-15%或連2日站穩5MA才出手。"
+        elif pos_240 >= 35.0:
+            zone_label = "🟡 年度中軸震盪區（水位 35% ~ 79%）"
+            invest_advice = "處於合理多空平衡帶，維持『50%核心分批建倉＋30%箱體高拋低吸＋20%預備金待命』標準配置即可。"
+        else:
+            zone_label = "🟢 年度低檔超跌區（水位 < 35%）"
+            invest_advice = "進入長線價值甜美區！可加速投入核心加碼金，並依大盤訊號分批啟動預備金（20%左側試單＋80%站穩5MA主力單）。"
+
+        market_level = {
+            "symbol": "^TWII",
+            "name": "台灣加權指數",
+            "curr": curr_idx,
+            "half_year": {"low": low_120, "high": high_120, "pos_pct": pos_120},
+            "one_year": {"low": low_240, "high": high_240, "pos_pct": pos_240},
+            "zone_label": zone_label,
+            "invest_advice": invest_advice
+        }
+
         left_20_trigger = (dd_pct <= -15.0) and (rsi <= 25.0)
         two_days_above_ma5 = (closes[-2] > ma5_prev) and (curr_idx > ma5)
         ma5_turning_up = (ma5 >= ma5_prev)
@@ -297,9 +329,8 @@ def build_all_data():
         is_market_closed = (now_tw.hour > 13) or (now_tw.hour == 13 and now_tw.minute >= 35) or (now_tw.weekday() >= 5)
         right_80_confirmed = (dd_pct <= -15.0) and two_days_above_ma5 and ma5_turning_up and not_breaking_low and is_market_closed
 
-        # 大盤參考買入點位計算
-        idx_left_20_price = round(peak_120 * 0.85, 1)  # 半年高點回檔 15% 門檻點位
-        idx_right_80_zone = f"{ma5} ~ {round(ma5 * 1.008, 1)}"  # 站穩 5MA 確認區間
+        idx_left_20_price = round(peak_120 * 0.85, 1)
+        idx_right_80_zone = f"{ma5} ~ {round(ma5 * 1.008, 1)}"
 
         if dd_pct > -15.0:
             verdict = f"🟢 正常位階（未達 -15% 門檻，保留 100% 預備金｜左側20%警戒線：{idx_left_20_price} 點）"
@@ -314,7 +345,6 @@ def build_all_data():
         else:
             verdict = f"👀 盤中暫符合條件，待 13:30 收盤確認站穩 {idx_right_80_zone} 後再執行 80% 主力買入"
 
-        # 計算 0050 / 00919 具體買入價格
         etf_targets = []
         rec_map = {r["symbol"]: r for r in stock_records}
         for etf_sym in ("0050.TW", "00919.TW"):
@@ -366,6 +396,7 @@ def build_all_data():
     tw_time_str = now_tw.strftime("%Y-%m-%d %H:%M:%S")
     output = {
         "updated_at": tw_time_str,
+        "market_level": market_level,
         "swing": swing_60,
         "swing_60": swing_60,
         "swing_120": swing_120,
