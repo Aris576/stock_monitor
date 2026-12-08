@@ -95,6 +95,15 @@ def calc_period_change(curr: float, closes: list, lookback_days: int):
     return diff, pct
 
 
+def calc_level_position(curr: float, highs: list, lows: list, lookback_days: int):
+    sub_h = highs[-lookback_days:] if len(highs) >= lookback_days else highs
+    sub_l = lows[-lookback_days:] if len(lows) >= lookback_days else lows
+    hi = max(sub_h)
+    lo = min(sub_l)
+    pos_pct = round(((curr - lo) / (hi - lo)) * 100, 1) if hi > lo else 50.0
+    return round(lo, 1), round(hi, 1), pos_pct
+
+
 def analyze_us_box_strategy(stock_records: list, box_days: int):
     strict_list, other_candidates, price_rows = [], [], []
 
@@ -266,6 +275,7 @@ def build_us_data():
 
     crash_prices = []
     index_info = {}
+    market_level = {}
 
     for idx_sym in ["%5EGSPC", "%5ENDX"]:
         raw_sym = "^GSPC" if "GSPC" in idx_sym else "^NDX"
@@ -287,7 +297,10 @@ def build_us_data():
             d30, p30 = calc_period_change(curr_idx, closes, 30)
             d120, p120 = calc_period_change(curr_idx, closes, 120)
 
-            peak_120 = max(highs[-120:])
+            low_120, high_120, pos_120 = calc_level_position(curr_idx, highs, lows, 120)
+            low_200, high_200, pos_200 = calc_level_position(curr_idx, highs, lows, 250)
+
+            peak_120 = high_120
             dd_pct = round(((curr_idx - peak_120) / peak_120) * 100, 2)
             ma5 = round(sum(closes[-5:]) / 5, 2)
             ma5_prev = round(sum(closes[-6:-1]) / 5, 2)
@@ -308,6 +321,26 @@ def build_us_data():
             idx_right_80_zone = f"{ma5} ~ {round(ma5 * 1.008, 1)}"
 
             if raw_sym == "^GSPC":
+                if pos_200 >= 80.0:
+                    zone_label = "🔴 年度相對高檔區（水位 ≥ 80%）"
+                    invest_advice = "美股核心50%採『25%定期定額＋25%等S&P500回檔8~10%再分批加碼』；波段30%嚴守箱頂高拋；預備金20%待命。"
+                elif pos_200 >= 35.0:
+                    zone_label = "🟡 年度中軸震盪區（水位 35% ~ 79%）"
+                    invest_advice = "美股處於多空平衡區，按『50%核心分批建倉＋30%箱體波段＋20%預備金』標準紀律運作。"
+                else:
+                    zone_label = "🟢 年度低檔超跌區（水位 < 35%）"
+                    invest_advice = "美股進入長線低估區！可加速投入 SPY/QQQ 核心加碼金，並依訊號啟動預備金（20%試單＋80%站穩主力單）。"
+
+                market_level = {
+                    "symbol": "^GSPC",
+                    "name": "S&P 500 指數",
+                    "curr": curr_idx,
+                    "half_year": {"low": low_120, "high": high_120, "pos_pct": pos_120},
+                    "one_year": {"low": low_200, "high": high_200, "pos_pct": pos_200},
+                    "zone_label": zone_label,
+                    "invest_advice": invest_advice
+                }
+
                 if dd_pct > -15.0:
                     verdict = f"🟢 正常位階（未達 -15% 門檻，保留 100% 預備金｜左側20%警戒線：{idx_left_20_price} 點）"
                 elif right_80_confirmed:
@@ -371,6 +404,7 @@ def build_us_data():
     tw_time_str = now_tw.strftime("%Y-%m-%d %H:%M:%S")
     output = {
         "updated_at": tw_time_str,
+        "market_level": market_level,
         "swing": swing_60,
         "swing_60": swing_60,
         "swing_120": swing_120,
