@@ -276,3 +276,139 @@ def build_all_data():
     meta, timestamps, quote = fetch_yahoo_fast("%5ETWII", "2y")
     if quote and quote.get("close"):
         valid = [
+            (ts, h, l, c)
+            for ts, h, l, c in zip(timestamps, quote["high"], quote["low"], quote["close"])
+            if None not in (ts, h, l, c)
+        ]
+        valid_ts = [d[0] for d in valid]
+        closes = [d[3] for d in valid]
+        highs = [d[1] for d in valid]
+        lows = [d[2] for d in valid]
+
+        curr_idx, diff_idx, pct_idx = get_accurate_daily_change(meta, valid_ts, closes, tz_offset_hours=8)
+        d7, p7 = calc_period_change(curr_idx, closes, 7)
+        d30, p30 = calc_period_change(curr_idx, closes, 30)
+        d120, p120 = calc_period_change(curr_idx, closes, 120)
+
+        low_120, high_120, pos_120 = calc_level_position(curr_idx, highs, lows, 120)
+        low_240, high_240, pos_240 = calc_level_position(curr_idx, highs, lows, 240)
+
+        peak_120 = high_120
+        dd_pct = round(((curr_idx - peak_120) / peak_120) * 100, 2)
+        ma5 = round(sum(closes[-5:]) / 5, 2)
+        ma5_prev = round(sum(closes[-6:-1]) / 5, 2)
+        ma240 = round(sum(closes[-240:]) / min(len(closes), 240), 2)
+
+        deltas = [closes[i] - closes[i - 1] for i in range(len(closes) - 14, len(closes))]
+        gains = sum(d for d in deltas if d > 0) / 14
+        losses = sum(-d for d in deltas if d < 0) / 14
+        rsi = round(100 - (100 / (1 + (gains / losses))), 1) if losses > 0 else 100.0
+
+        if pos_240 >= 80.0:
+            zone_label = "🔴 年度相對高檔區（水位 ≥ 80%）"
+            invest_advice = "核心50%採『25%定期定額＋25%等大盤回檔8~10%再分批加碼』；波段30%逢箱頂高拋不追高；預備金20%嚴守-15%或連2日站穩5MA才出手。"
+        elif pos_240 >= 35.0:
+            zone_label = "🟡 年度中軸震盪區（水位 35% ~ 79%）"
+            invest_advice = "處於合理多空平衡帶，維持『50%核心分批建倉＋30%箱體高拋低吸＋20%預備金待命』標準配置即可。"
+        else:
+            zone_label = "🟢 年度低檔超跌區（水位 < 35%）"
+            invest_advice = "進入長線價值甜美區！可加速投入核心加碼金，並依大盤訊號分批啟動預備金（20%左側試單＋80%站穩5MA主力單）。"
+
+        market_level = {
+            "symbol": "^TWII",
+            "name": "台灣加權指數",
+            "curr": curr_idx,
+            "half_year": {"low": low_120, "high": high_120, "pos_pct": pos_120},
+            "one_year": {"low": low_240, "high": high_240, "pos_pct": pos_240},
+            "zone_label": zone_label,
+            "invest_advice": invest_advice
+        }
+
+        left_20_trigger = (dd_pct <= -15.0) and (rsi <= 25.0)
+        two_days_above_ma5 = (closes[-2] > ma5_prev) and (curr_idx > ma5)
+        ma5_turning_up = (ma5 >= ma5_prev)
+        not_breaking_low = (lows[-1] >= min(lows[-3:]))
+        is_market_closed = (now_tw.hour > 13) or (now_tw.hour == 13 and now_tw.minute >= 35) or (now_tw.weekday() >= 5)
+        right_80_confirmed = (dd_pct <= -15.0) and two_days_above_ma5 and ma5_turning_up and not_breaking_low and is_market_closed
+
+        idx_left_20_price = round(peak_120 * 0.85, 1)
+        idx_right_80_zone = f"{ma5} ~ {round(ma5 * 1.008, 1)}"
+
+        if dd_pct > -15.0:
+            verdict = f"🟢 正常位階（未達 -15% 門檻，保留 100% 預備金｜左側20%警戒線：{idx_left_20_price} 點）"
+        elif right_80_confirmed:
+            verdict = f"🔥【80% 右側主力單確認！】連續 2 日站穩 5MA 且均線翻揚，買入區間：{idx_right_80_zone}"
+        elif left_20_trigger and not two_days_above_ma5:
+            verdict = f"🟢【20% 左側極端超跌試單觸發！】回檔 {dd_pct}% 且 RSI={rsi}≤25，可先打 20% 試單；剩餘 80% 等站穩 {idx_right_80_zone}"
+        elif not two_days_above_ma5:
+            verdict = f"⚠️ 下跌尋底中（未達 RSI≤25 且未連 2 日站穩 5MA），嚴防假反彈！80% 主力買點需站穩：{idx_right_80_zone}"
+        elif not ma5_turning_up:
+            verdict = f"⏳ 已站上 5MA 但 5 日線仍在下彎，等待均線走平確認（80% 主力參考價：{idx_right_80_zone}）"
+        else:
+            verdict = f"👀 盤中暫符合條件，待 13:30 收盤確認站穩 {idx_right_80_zone} 後再執行 80% 主力買入"
+
+        etf_targets = []
+        rec_map = {r["symbol"]: r for r in stock_records}
+        for etf_sym in ("0050.TW", "00919.TW"):
+            if etf_sym in rec_map:
+                r = rec_map[etf_sym]
+                t_info = calc_etf_dip_targets(r, dd_pct, rsi, right_80_confirmed)
+                etf_targets.append({
+                    "symbol": etf_sym,
+                    "name": r["name"],
+                    "price": r["curr"],
+                    "left_20_zone": t_info["left_20_zone"],
+                    "right_80_zone": t_info["right_80_zone"],
+                    "dip_action": t_info["dip_action"]
+                })
+
+        index_info = {
+            "index_now": curr_idx,
+            "peak_120": round(peak_120, 1),
+            "dd_pct": dd_pct,
+            "ma5": ma5,
+            "ma240": ma240,
+            "rsi": rsi,
+            "left_20_price": idx_left_20_price,
+            "right_80_zone": idx_right_80_zone,
+            "left_20_active": left_20_trigger,
+            "right_80_active": right_80_confirmed,
+            "etf_targets": etf_targets,
+            "verdict": verdict
+        }
+
+        crash_prices.append({
+            "symbol": "^TWII", "name": "台灣加權指數", "price": curr_idx,
+            "diff": diff_idx, "pct": pct_idx,
+            "diff_7d": d7, "pct_7d": p7,
+            "diff_30d": d30, "pct_30d": p30,
+            "diff_120d": d120, "pct_120d": p120,
+            "status": f"20%試單≤{idx_left_20_price} | 80%站穩{idx_right_80_zone}"
+        })
+
+    for row in swing_60["prices"]:
+        if row["symbol"] in ("0050.TW", "00919.TW"):
+            row_copy = dict(row)
+            rec = next((r for r in stock_records if r["symbol"] == row["symbol"]), None)
+            if rec and index_info:
+                t_info = calc_etf_dip_targets(rec, index_info["dd_pct"], index_info["rsi"], index_info["right_80_active"])
+                row_copy["status"] = t_info["dip_action"]
+            crash_prices.append(row_copy)
+
+    tw_time_str = now_tw.strftime("%Y-%m-%d %H:%M:%S")
+    output = {
+        "updated_at": tw_time_str,
+        "market_level": market_level,
+        "swing": swing_60,
+        "swing_60": swing_60,
+        "swing_120": swing_120,
+        "crash": {"index_info": index_info, "prices": crash_prices}
+    }
+
+    with open("data.json", "w", encoding="utf-8") as f:
+        json.dump(output, f, ensure_ascii=False, indent=2)
+    print(f"✅ 台股 data.json 更新完成（共 {len(stock_records)} 檔，耗時 {round(time.time() - start_ts, 1)} 秒）", flush=True)
+
+
+if __name__ == "__main__":
+    build_all_data()
