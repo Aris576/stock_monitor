@@ -40,8 +40,14 @@
   th { color: #94a3b8; }
   .red-text { color: #f87171; font-weight: bold; }
   .green-text { color: #4ade80; font-weight: bold; }
+  .gold-text { color: #fbbf24; font-weight: bold; }
   .badge { display: inline-block; background: #334155; padding: 3px 8px; border-radius: 4px; font-size: 0.82rem; }
-  .verdict-box { background: #0f172a; padding: 14px; border-left: 4px solid #38bdf8; border-radius: 6px; font-size: 0.98rem; line-height: 1.65; }
+  .verdict-box { background: #0f172a; padding: 14px; border-left: 4px solid #38bdf8; border-radius: 6px; font-size: 0.96rem; line-height: 1.75; margin-bottom: 14px; }
+
+  .dip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 10px; }
+  .dip-stage-box { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px; }
+  .dip-stage-box.active-left { border-color: #4ade80; box-shadow: 0 0 0 1px #4ade80; }
+  .dip-stage-box.active-right { border-color: #fbbf24; box-shadow: 0 0 0 1px #fbbf24; }
 
   @media (max-width: 768px) {
     body { padding: 10px; }
@@ -78,6 +84,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
     }
     tbody td.stock-header::before { display: none; }
 
@@ -113,7 +121,7 @@
     <select id="strategySelect" onchange="renderFromCache()">
       <option value="swing60">1️⃣ 波段高拋低吸（60日季箱體｜3個月・振幅12~25%）</option>
       <option value="swing120">2️⃣ 中長線大波段（120日半年箱體｜6個月・振幅20~35%+）</option>
-      <option value="crash">3️⃣ 大盤急跌落底偵測（系統性重挫抄底訊號）</option>
+      <option value="crash">3️⃣ 大盤急跌落底偵測（20%左側試單 ＋ 80%右側站穩主力單）</option>
     </select>
     <div class="btn-group">
       <button id="triggerBtn" class="btn btn-trigger" onclick="triggerCloudUpdate()">⚡ 雲端更新報價</button>
@@ -122,7 +130,6 @@
     </div>
   </div>
 
-  <!-- 帳號防呆額度監控列 -->
   <div class="quota-bar">
     <span>🛡️ 帳號防呆保護：單次更新冷卻 <strong>5 分鐘</strong> ｜ 今日雲端觸發額度：<strong id="quotaDisplay" style="color:#4ade80;">0 / 12 次</strong></span>
     <span id="cooldownHint" style="color:#fbbf24;"></span>
@@ -165,14 +172,13 @@ const GITHUB_OWNER = window.location.hostname.split(".")[0];
 const GITHUB_REPO  = window.location.pathname.split("/").filter(Boolean)[0] || "tw-stock";
 const WORKFLOW_FILE = "update_all.yml";
 
-// ================= 帳號防呆限流參數（防止 GitHub 風控鎖號） =================
 const SAFE_LIMITS = {
-  TRIGGER_COOLDOWN_SEC: 300, // 雲端抓取冷卻時間：300秒 (5分鐘)
-  MAX_DAILY_TRIGGERS: 12,    // 每日最大允許雲端觸發次數：12次
-  REFRESH_COOLDOWN_SEC: 10,  // 刷新畫面冷卻時間：10秒
-  INITIAL_WAIT_MS: 12000,    // 觸發後先等待 12 秒再開始檢查（避免早期無效輪詢）
-  POLL_INTERVAL_MS: 10000,   // 每次輪詢間隔 10 秒（大幅降低 API 請求頻率）
-  MAX_POLL_ATTEMPTS: 5       // 最多輪詢 5 次（最長等 62 秒）
+  TRIGGER_COOLDOWN_SEC: 300,
+  MAX_DAILY_TRIGGERS: 12,
+  REFRESH_COOLDOWN_SEC: 10,
+  INITIAL_WAIT_MS: 12000,
+  POLL_INTERVAL_MS: 10000,
+  MAX_POLL_ATTEMPTS: 5
 };
 
 let currentMarket = "TW";
@@ -192,7 +198,6 @@ function getRateState() {
     if (saved && saved.date === today) {
       state = saved;
     } else if (saved) {
-      // 跨日自動歸零次數，但保留上次觸發時間避免跨午夜連點
       state.lastTriggerTs = saved.lastTriggerTs || 0;
     }
   } catch (e) {}
@@ -203,7 +208,6 @@ function saveRateState(state) {
   localStorage.setItem("gh_safe_rate", JSON.stringify(state));
 }
 
-// 即時更新冷卻按鈕狀態與剩餘額度顯示
 function updateGuardUI() {
   const state = getRateState();
   const btn = document.getElementById("triggerBtn");
@@ -282,7 +286,6 @@ async function fetchLatestJson() {
 
   statusEl.innerHTML = `⏳ 正在讀取【${marketLabel} ${fileName}】...`;
 
-  // 優先使用 GitHub Raw（不消耗 API Rate Limit），僅在無快取或剛觸發更新後使用 Contents API
   const urls = [
     `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/main/${fileName}?t=${Date.now()}`,
     `./${fileName}?t=${Date.now()}`
@@ -322,7 +325,6 @@ async function fetchLatestJson() {
   return null;
 }
 
-// 直接透過 Contents API 讀取最新檔案（僅在觸發更新收尾時低頻呼叫）
 async function fetchViaContentsApi(token) {
   const m = currentMarket;
   const fileName = m === "TW" ? "data.json" : "us_data.json";
@@ -348,13 +350,11 @@ async function fetchViaContentsApi(token) {
 async function triggerCloudUpdate() {
   const state = getRateState();
 
-  // 防呆檢查 1：每日上限
   if (state.count >= SAFE_LIMITS.MAX_DAILY_TRIGGERS) {
     alert(`🛡️ 安全保護：今日已達最大更新次數上限（${SAFE_LIMITS.MAX_DAILY_TRIGGERS} 次），請明日再試。`);
     return;
   }
 
-  // 防呆檢查 2：5 分鐘冷卻鎖
   const elapsedSec = Math.floor((Date.now() - state.lastTriggerTs) / 1000);
   if (elapsedSec < SAFE_LIMITS.TRIGGER_COOLDOWN_SEC) {
     const remain = SAFE_LIMITS.TRIGGER_COOLDOWN_SEC - elapsedSec;
@@ -369,7 +369,6 @@ async function triggerCloudUpdate() {
     if (!token) return;
   }
 
-  // 寫入本次紀錄，立即鎖定冷卻與扣除當日額度
   state.count += 1;
   state.lastTriggerTs = Date.now();
   saveRateState(state);
@@ -400,7 +399,6 @@ async function triggerCloudUpdate() {
       throw new Error(`觸發失敗 (HTTP ${resp.status})，請確認 Token 權限與檔名 ${WORKFLOW_FILE}。`);
     }
 
-    // 先等待 12 秒再開始低頻檢查，不打 runs/jobs API 以減少 66% 請求量
     setTimeout(() => {
       let attempts = 0;
       const timer = setInterval(async () => {
@@ -436,11 +434,11 @@ async function switchMarket(market) {
 
   const sel = document.getElementById("strategySelect");
   if (market === "TW") {
-    sel.options[2].text = "3️⃣ 台股大盤急跌落底偵測（加權指數 ^TWII ＋ 0050 / 00919）";
+    sel.options[2].text = "3️⃣ 台股急跌落底偵測（20%左側試單 ＋ 80%右側站穩主力單｜0050 / 00919）";
     document.getElementById("marketTableTitle").innerText = "台股監控標的價格總表 (TWD)";
     document.getElementById("priceColHeader").innerText = "現價 (TWD)";
   } else {
-    sel.options[2].text = "3️⃣ 美股大盤急跌落底偵測（S&P 500 / Nasdaq 100 ＋ SPY / QQQ）";
+    sel.options[2].text = "3️⃣ 美股急跌落底偵測（20%左側試單 ＋ 80%右側站穩主力單｜SPY / QQQ）";
     document.getElementById("marketTableTitle").innerText = "美股監控標的價格總表 (USD)";
     document.getElementById("priceColHeader").innerText = "現價 (USD)";
   }
@@ -456,7 +454,7 @@ function updateStrategyNote(mode) {
   } else if (mode === "swing120") {
     noteEl.innerHTML = "📌 <strong>120 日（半年箱體｜6個月｜振幅 20~35%+）：</strong>中長線大波段，適合大型權值股或高股息 ETF，進場頻率低但單趟空間最大。";
   } else {
-    noteEl.innerHTML = "📌 <strong>大盤系統性重挫抄底偵測：</strong>大盤自半年高點回檔 ≥15% 且站回 5 日均線（5MA）止跌時，啟動第三水庫預備金分批進場。";
+    noteEl.innerHTML = "📌 <strong>雙階段急跌抄底機制（第三水庫 20% 預備金）：</strong>① <strong>20% 左側極端超跌試單</strong>（回檔 ≥15% 且 RSI ≤25 恐慌極值）；② <strong>80% 右側四重止跌主力單</strong>（連續 2 日站穩 5MA 且 5MA 翻揚、收盤確認後投入）。";
   }
 }
 
@@ -489,14 +487,57 @@ function renderFromCache() {
     const idxTitle = currentMarket === "TW" ? "加權指數 (^TWII)" : "S&P 500 (^GSPC)";
     const longMaLabel = currentMarket === "TW" ? `年線(240MA) = <strong>${info.ma240}</strong>` : `年線(200MA) = <strong>${info.ma200}</strong>`;
 
+    // 組合抄底標的（0050/00919 或 SPY/QQQ/SOXX）具體買入價位表格
+    const targets = info.etf_targets || [];
+    const targetRowsHtml = targets.map(t => `<tr>
+      <td class="stock-header"><span><strong>${t.symbol}</strong> ${t.name}</span><span class="badge">${t.dip_action}</span></td>
+      <td data-label="目前現價"><strong>${prefix}${t.price}</strong></td>
+      <td data-label="20%左側試單買入價" class="green-text">${t.left_20_zone}</td>
+      <td data-label="80%右側站穩買入價" class="gold-text">${t.right_80_zone}</td>
+    </tr>`).join("");
+
+    const etfTableHtml = targets.length ? `
+      <div style="margin-top:16px;">
+        <h3 style="font-size:0.98rem; color:#38bdf8; margin:0 0 10px 0;">🎯 抄底執行標的買入價位表（20% 試單 vs 80% 站穩主力單）</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>抄底標的</th>
+              <th>目前現價</th>
+              <th>🟢 20% 左側極端試單買入價</th>
+              <th>🔥 80% 右側站穩主力買入價</th>
+            </tr>
+          </thead>
+          <tbody>${targetRowsHtml}</tbody>
+        </table>
+      </div>` : "";
+
     document.getElementById("strategyResultArea").innerHTML = `
       <div class="card">
-        <h2>🛡️ 大盤深度急跌與止跌轉折診斷（${idxTitle}）</h2>
+        <h2>🛡️ 大盤深度急跌與雙階段抄底診斷（${idxTitle}）</h2>
         <div class="verdict-box">
           <strong>系統判定：${info.verdict || "尚無數據"}</strong><br>
           • 目前點位：<strong>${info.index_now}</strong>（半年高 ${info.peak_120}，回檔 <strong>${info.dd_pct}%</strong>）<br>
-          • 防守位階：5MA = <strong>${info.ma5}</strong> ｜ ${longMaLabel} ｜ RSI = <strong>${info.rsi}</strong>
+          • 防守位階：5MA = <strong>${info.ma5}</strong> ｜ ${longMaLabel} ｜ 14日 RSI = <strong>${info.rsi}</strong>
         </div>
+
+        <div class="dip-grid">
+          <div class="dip-stage-box ${info.left_20_active ? 'active-left' : ''}">
+            <div style="color:#4ade80; font-weight:bold; margin-bottom:4px;">🟢 第一階段：20% 左側極端超跌試單</div>
+            <div style="font-size:0.88rem; color:#cbd5e1;">
+              • 觸發條件：大盤回檔 ≥ 15% 且 RSI ≤ 25<br>
+              • 大盤觸發線：<strong>≤ ${info.left_20_price || "-"} 點</strong>
+            </div>
+          </div>
+          <div class="dip-stage-box ${info.right_80_active ? 'active-right' : ''}">
+            <div style="color:#fbbf24; font-weight:bold; margin-bottom:4px;">🔥 第二階段：80% 右側四重止跌主力單</div>
+            <div style="font-size:0.88rem; color:#cbd5e1;">
+              • 觸發條件：連續 2 日站穩 5MA ＋ 5MA 翻揚<br>
+              • 大盤站穩買入帶：<strong>${info.right_80_zone || "-"} 點</strong>
+            </div>
+          </div>
+        </div>
+        ${etfTableHtml}
       </div>`;
     renderPrices(c.prices, prefix);
   }
