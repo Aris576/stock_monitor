@@ -29,7 +29,6 @@
   .btn-refresh:disabled { background: #475569; cursor: not-allowed; }
   .btn-key { background: #334155; color: #cbd5e1; border: 1px solid #475569; }
 
-  /* 新增：高拋低吸深度分析按鈕與展開面板樣式 */
   .btn-analyze { background: #0f172a; color: #38bdf8; border: 1px solid #38bdf8; padding: 5px 10px; border-radius: 6px; font-size: 0.82rem; font-weight: bold; cursor: pointer; transition: 0.2s; white-space: nowrap; }
   .btn-analyze:hover, .btn-analyze.active { background: #0284c7; color: #ffffff; }
   .analysis-row td { background: #0b1120 !important; padding: 0 !important; border-bottom: 2px solid #38bdf8 !important; }
@@ -220,6 +219,7 @@
           <th>30日漲跌(%)</th>
           <th>半年漲跌(%)</th>
           <th>策略狀態</th>
+          <th>操作分析</th>
         </tr>
       </thead>
       <tbody id="livePricesBody"></tbody>
@@ -515,9 +515,9 @@ async function switchMarket(market) {
 function updateStrategyNote(mode) {
   const noteEl = document.getElementById("strategyNoteArea");
   if (mode === "swing60") {
-    noteEl.innerHTML = "📌 <strong>60 日（季箱體｜3個月｜振幅 12~25%）：</strong>波段黃金週期，支撐壓力紮實，適合穩健來回操作。點擊任一標的右側 <strong>「🔍 深度分析」</strong> 可查看即時盈虧比與分批資金劇本（純前端運算，不耗 GitHub 額度）。";
+    noteEl.innerHTML = "📌 <strong>60 日（季箱體｜3個月｜振幅 12~25%）：</strong>波段黃金週期，支撐壓力紮實，適合穩健來回操作。點擊任一標的（含底下未入選總表）右側 <strong>「🔍 深度分析」</strong> 可查看即時盈虧比、未入選原因與分批劇本（純前端運算，不耗 GitHub 額度）。";
   } else if (mode === "swing120") {
-    noteEl.innerHTML = "📌 <strong>120 日（半年箱體｜6個月｜振幅 20~35%+）：</strong>中長線大波段，適合大型權值股或高股息 ETF，進場頻率低但單趟空間最大。點擊任一標的右側 <strong>「🔍 深度分析」</strong> 可查看箱體水位與盈虧比。";
+    noteEl.innerHTML = "📌 <strong>120 日（半年箱體｜6個月｜振幅 20~35%+）：</strong>中長線大波段，適合大型權值股或高股息 ETF，進場頻率低但單趟空間最大。點擊任一標的右側 <strong>「🔍 深度分析」</strong> 可查看箱體水位與未入選原因診斷。";
   } else {
     noteEl.innerHTML = "📌 <strong>雙階段急跌抄底機制（第三水庫 20% 預備金）：</strong>① <strong>20% 左側極端超跌試單</strong>（回檔 ≥15% 且 RSI ≤25 恐慌極值）；② <strong>80% 右側四重止跌主力單</strong>（連續 2 日站穩 5MA 且 5MA 翻揚、收盤確認後投入）。";
   }
@@ -580,7 +580,7 @@ function renderFromCache() {
     document.getElementById("strategyResultArea").innerHTML =
       buildSwingTable(`★ 第一組：高標準核心組 (${dayLabel})`, s.strict, prefix, dayLabel, "strict") +
       buildSwingTable(`☆ 第二組：放寬優選組 (${dayLabel} Top 5)`, s.relaxed, prefix, dayLabel, "relaxed");
-    renderPrices(s.prices, prefix);
+    renderPrices(s.prices, prefix, dayLabel);
   } else {
     const c = data.crash;
     const info = c.index_info;
@@ -638,19 +638,29 @@ function renderFromCache() {
         </div>
         ${etfTableHtml}
       </div>`;
-    renderPrices(c.prices, prefix);
+    renderPrices(c.prices, prefix, "60日季箱體");
   }
 }
 
-/* 純前端本地計算高拋低吸深度分析（零 GitHub API 消耗） */
+/* 純前端本地計算高拋低吸深度分析（支援高標準組、放寬優選組，以及底下未入選總表） */
 function generateSwingDeepAnalysis(r, prefix, dayLabel, groupType) {
+  // 若為大盤指數列（沒有箱體欄位），顯示指數說明
+  if (!r.box || !r.buy_zone || !r.sell_zone) {
+    return `
+      <div class="analysis-box">
+        <div class="analysis-script" style="border-left-color:#38bdf8;">
+          🧭 <strong>大盤指標診斷（${r.symbol} ${r.name}）：</strong>${r.reject_reason || r.status || "大盤指數僅作為第三水庫（20% 急跌抄底預備金）觸發依據，不進行個股箱體高拋低吸。"}
+        </div>
+      </div>
+    `;
+  }
+
   const [boxLow, boxHigh] = r.box.split("~").map(s => parseFloat(s.trim()));
   const [buy2, buy1] = r.buy_zone.split("~").map(s => parseFloat(s.trim()));
   const [sellMid, sellTop] = r.sell_zone.split("~").map(s => parseFloat(s.trim()));
   const curr = parseFloat(r.price);
   const stop = parseFloat(r.stop_loss);
 
-  // 1. 箱體位置百分比 (0% = 箱底, 100% = 箱頂)
   const posPct = boxHigh > boxLow ? Math.round(((curr - boxLow) / (boxHigh - boxLow)) * 1000) / 10 : 50;
   const clampedPos = Math.max(0, Math.min(100, posPct));
   let posLabel = "";
@@ -666,7 +676,6 @@ function generateSwingDeepAnalysis(r, prefix, dayLabel, groupType) {
     posColor = "#fbbf24";
   }
 
-  // 2. 潛在報酬 vs 風險（盈虧比 R/R）
   const upsidePct = curr > 0 ? Math.round(((sellTop - curr) / curr) * 1000) / 10 : 0;
   const downsidePct = curr > 0 ? Math.round(((curr - stop) / curr) * 1000) / 10 : 0;
   const rrRatio = downsidePct > 0 ? Math.round((upsidePct / downsidePct) * 100) / 100 : 9.9;
@@ -684,9 +693,12 @@ function generateSwingDeepAnalysis(r, prefix, dayLabel, groupType) {
     rrColor = "#f87171";
   }
 
-  // 3. 第二水庫分批操作劇本
+  const isUnselected = (groupType === "unselected" || r.status === "未入選" || r.status === "資料不足");
+
   let actionScript = "";
-  if (curr <= stop) {
+  if (isUnselected) {
+    actionScript = `🚫 <strong>目前列為「未入選」（不建議用第二水庫做箱體高拋低吸）</strong>：雖然統計上的 ${dayLabel} 參考低吸區在 <strong>${prefix}${buy2} ~ ${prefix}${buy1}</strong>、高拋區在 <strong>${prefix}${sellMid} ~ ${prefix}${sellTop}</strong>，但因為「${r.reject_reason || "均線發散或偏空"}」，目前不屬於標準橫盤震盪結構，建議先觀望或改以第一水庫長線趨勢觀察為主。`;
+  } else if (curr <= stop) {
     actionScript = `🚨 <strong>已跌破箱底停損線（${prefix}${stop}）</strong>：代表原本的橫盤箱體結構已遭破壞，若持有部位應無條件執行停損收回現金，空手者切勿摸底。`;
   } else if (curr <= buy2) {
     actionScript = `🟢🟢 <strong>進入第二批極限低吸區（≤ ${prefix}${buy2}）</strong>：可將該檔波段預算（第一批 50% ＋ 第二批 50%）分批建倉完畢，防守線設於 <strong>${prefix}${stop}</strong>；反彈至中軸 <strong>${prefix}${sellMid}</strong> 先出一半保本，剩餘一半看箱頂 <strong>${prefix}${sellTop}</strong>。`;
@@ -701,17 +713,21 @@ function generateSwingDeepAnalysis(r, prefix, dayLabel, groupType) {
     actionScript = `⏳ <strong>箱體中軸以下震盪整理中</strong>：距離第一批買點（<strong>${prefix}${buy1}</strong>）還差約 <strong>${distToBuy}%</strong> 回檔空間。建議先將買單預掛在 <strong>${prefix}${buy2} ~ ${prefix}${buy1}</strong> 耐心等待，不需在中間價位提前進場。`;
   }
 
-  // 4. 均線與入選組別解析
   const scoreVal = r.score != null ? Math.round(r.score * 10) / 10 : "-";
-  const groupExplain = groupType === "strict"
-    ? `★ <strong>高標準核心組（綜合乖離斜率分：${scoreVal}）</strong>：10/20/60日均線高度糾結且箱體走勢平穩，屬於標準橫盤震盪股，高拋低吸可靠性最高。`
-    : `☆ <strong>放寬優選組（綜合乖離斜率分：${scoreVal}）</strong>：具備足夠成交量且站穩長均線之上，但均線斜率或振幅略大於高標準門檻，建議以「縮減單筆倉位、嚴守箱底買區」方式操作。`;
+  let groupExplain = "";
+  if (r.status === "★ 高標準組" || groupType === "strict") {
+    groupExplain = `★ <strong>高標準核心組（綜合斜率乖離分：${scoreVal}）</strong>：10/20/60日均線高度糾結且箱體走勢平穩，屬於標準橫盤震盪股，高拋低吸可靠性最高。`;
+  } else if (r.status === "☆ 放寬優選" || groupType === "relaxed") {
+    groupExplain = `☆ <strong>放寬優選組（綜合斜率乖離分：${scoreVal}）</strong>：具備足夠成交量且站穩長均線之上，但均線斜率或振幅略大於高標準門檻，建議以「縮減單筆倉位、嚴守箱底買區」方式操作。`;
+  } else {
+    groupExplain = `⚪ <strong>未入選原因診斷（綜合分：${scoreVal}）</strong>：<span style="color:#f87171;">${r.reject_reason || "未達橫盤篩選條件"}</span>。`;
+  }
 
   return `
     <div class="analysis-box">
       <div class="analysis-grid">
         <div class="analysis-metric">
-          <div style="font-size:0.82rem; color:#94a3b8; margin-bottom:4px;">📐 箱體位置水位（${dayLabel}）</div>
+          <div style="font-size:0.82rem; color:#94a3b8; margin-bottom:4px;">📐 參考箱體位置（${dayLabel}｜振幅 ${r.amp}%）</div>
           <div style="font-weight:bold; color:${posColor}; margin-bottom:6px;">${posLabel}（${posPct}%）</div>
           <div class="progress-track" style="margin-bottom:4px;">
             <div class="progress-fill" style="width:${clampedPos}%; background:${posColor};"></div>
@@ -723,21 +739,22 @@ function generateSwingDeepAnalysis(r, prefix, dayLabel, groupType) {
         </div>
 
         <div class="analysis-metric">
-          <div style="font-size:0.82rem; color:#94a3b8; margin-bottom:4px;">⚖️ 即時風險報酬比（盈虧比）</div>
+          <div style="font-size:0.82rem; color:#94a3b8; margin-bottom:4px;">⚖️ 參考風險報酬比（盈虧比）</div>
           <div style="font-weight:bold; color:${rrColor}; margin-bottom:4px;">${rrVerdict}</div>
           <div style="font-size:0.82rem; color:#cbd5e1;">
-            上檔空間：<span class="green-text">+${upsidePct}%</span> ｜ 停損風險：<span class="red-text">-${downsidePct}%</span>
+            參考買區：<strong>${prefix}${r.buy_zone}</strong> ｜ 賣區：<strong>${prefix}${r.sell_zone}</strong><br>
+            上檔空間：<span class="green-text">+${upsidePct}%</span> ｜ 停損(${prefix}${stop})：<span class="red-text">-${downsidePct}%</span>
           </div>
         </div>
 
         <div class="analysis-metric">
-          <div style="font-size:0.82rem; color:#94a3b8; margin-bottom:4px;">🧭 技術結構與篩選分級</div>
+          <div style="font-size:0.82rem; color:#94a3b8; margin-bottom:4px;">🧭 技術結構與篩選診斷</div>
           <div style="font-size:0.83rem; color:#cbd5e1;">${groupExplain}</div>
         </div>
       </div>
 
-      <div class="analysis-script">
-        🎯 <strong>第二水庫實戰操作劇本：</strong>${actionScript}
+      <div class="analysis-script" style="${isUnselected ? 'border-left-color:#94a3b8;' : ''}">
+        🎯 <strong>實戰操作建議：</strong>${actionScript}
       </div>
     </div>
   `;
@@ -798,14 +815,17 @@ function formatChangeCell(diffVal, pctVal) {
   };
 }
 
-function renderPrices(rows, prefix) {
-  document.getElementById("livePricesBody").innerHTML = rows.map(p => {
+function renderPrices(rows, prefix, dayLabel) {
+  document.getElementById("livePricesBody").innerHTML = rows.map((p, idx) => {
     const dayChg  = formatChangeCell(p.diff, p.pct);
     const chg7d   = formatChangeCell(p.diff_7d, p.pct_7d);
     const chg30d  = formatChangeCell(p.diff_30d, p.pct_30d);
     const chg120d = formatChangeCell(p.diff_120d, p.pct_120d);
 
     const priceDisplay = typeof p.price === "number" ? `${prefix}${p.price}` : p.price;
+    const detailRowId = `all_analysis_${idx}_${p.symbol.replace(/[^a-zA-Z0-9]/g, "")}`;
+    const gType = p.status === "★ 高標準組" ? "strict" : (p.status === "☆ 放寬優選" ? "relaxed" : "unselected");
+    const analysisHtml = generateSwingDeepAnalysis(p, prefix, dayLabel || "60日季箱體", gType);
 
     return `<tr>
       <td class="stock-header"><span><strong>${p.symbol}</strong> ${p.name}</span><span class="badge">${p.status}</span></td>
@@ -814,6 +834,10 @@ function renderPrices(rows, prefix) {
       <td data-label="7日漲跌(%)" class="${chg7d.cls}">${chg7d.text}</td>
       <td data-label="30日漲跌(%)" class="${chg30d.cls}">${chg30d.text}</td>
       <td data-label="半年漲跌(%)" class="${chg120d.cls}">${chg120d.text}</td>
+      <td data-label="操作分析"><button class="btn-analyze" onclick="toggleSwingAnalysis('${detailRowId}', this)">🔍 深度分析</button></td>
+    </tr>
+    <tr id="${detailRowId}" class="analysis-row" style="display:none;">
+      <td colspan="8">${analysisHtml}</td>
     </tr>`;
   }).join("");
 }
