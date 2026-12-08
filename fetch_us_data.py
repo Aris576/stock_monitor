@@ -128,7 +128,8 @@ def analyze_us_box_strategy(stock_records: list, box_days: int):
                 "pct_30d": p30,
                 "diff_120d": d120,
                 "pct_120d": p120,
-                "status": "資料不足"
+                "status": "資料不足",
+                "reject_reason": "歷史交易日不足 130 天，無法建立箱體模型"
             })
             continue
 
@@ -172,10 +173,27 @@ def analyze_us_box_strategy(stock_records: list, box_days: int):
 
         if box_days == 60:
             amp_ok = (10.0 <= amp_pct <= 35.0)
-            strict_cond = (ma_spread <= 7.5 and ma_slope <= 4.5 and amp_ok)
+            max_spread, max_slope = 7.5, 4.5
+            amp_range_str = "10%~35%"
         else:
             amp_ok = (20.0 <= amp_pct <= 50.0)
-            strict_cond = (ma_spread <= 10.0 and ma_slope <= 5.5 and amp_ok)
+            max_spread, max_slope = 10.0, 5.5
+            amp_range_str = "20%~50%"
+
+        strict_cond = (ma_spread <= max_spread and ma_slope <= max_slope and amp_ok)
+        score_val = round(ma_spread + ma_slope * 1.5, 2)
+
+        reasons = []
+        if avg_vol_shares < 1_000_000:
+            reasons.append("20日均量低於 100 萬股流動性門檻")
+        if curr < ma_trend * 0.98:
+            reasons.append(f"現價低於 {trend_len}日趨勢均線(${round(ma_trend, 1)})，屬於偏空弱勢格局")
+        if not amp_ok:
+            reasons.append(f"箱體振幅 {round(amp_pct, 1)}% 不在理想區間({amp_range_str})")
+        if ma_spread > max_spread:
+            reasons.append(f"短中期均線發散度 {round(ma_spread, 1)}% > {max_spread}%（處於單邊趨勢而非橫盤）")
+        if ma_slope > max_slope:
+            reasons.append(f"基準均線斜率 {round(ma_slope, 1)}% > {max_slope}%（趨勢傾斜過陡）")
 
         status_tag = "未入選"
         if avg_vol_shares >= 1_000_000 and curr >= ma_trend * 0.98:
@@ -189,7 +207,7 @@ def analyze_us_box_strategy(stock_records: list, box_days: int):
                 "sell_zone": f"{sell_1} ~ {sell_2}",
                 "stop_loss": stop_loss,
                 "signal": sig,
-                "score": ma_spread + ma_slope * 1.5
+                "score": score_val
             }
             if strict_cond:
                 status_tag = "★ 高標準組"
@@ -209,7 +227,15 @@ def analyze_us_box_strategy(stock_records: list, box_days: int):
             "pct_30d": p30,
             "diff_120d": d120,
             "pct_120d": p120,
-            "status": status_tag
+            "status": status_tag,
+            "box": f"{round(box_low, 1)} ~ {round(box_high, 1)}",
+            "amp": round(amp_pct, 1),
+            "buy_zone": f"{buy_2} ~ {buy_1}",
+            "sell_zone": f"{sell_1} ~ {sell_2}",
+            "stop_loss": stop_loss,
+            "signal": sig,
+            "score": score_val,
+            "reject_reason": "；".join(reasons) if reasons else "完全符合高標準橫盤箱體條件"
         })
 
     other_candidates.sort(key=lambda x: x["score"])
@@ -218,6 +244,8 @@ def analyze_us_box_strategy(stock_records: list, box_days: int):
     for row in price_rows:
         if row["symbol"] in relaxed_syms:
             row["status"] = "☆ 放寬優選"
+        elif row["status"] == "未入選" and row.get("reject_reason") == "完全符合高標準橫盤箱體條件":
+            row["reject_reason"] = "基本條件合格，但綜合斜率乖離評分未擠進放寬優選前 5 名"
 
     return {"strict": strict_list, "relaxed": relaxed_list, "prices": price_rows}
 
@@ -415,7 +443,8 @@ def build_us_data():
                 "pct_30d": p30,
                 "diff_120d": d120,
                 "pct_120d": p120,
-                "status": f"20%試單≤{idx_left_20_price} | 80%站穩{idx_right_80_zone}"
+                "status": f"20%試單≤{idx_left_20_price} | 80%站穩{idx_right_80_zone}",
+                "reject_reason": verdict if raw_sym == "^GSPC" else "Nasdaq 100 大盤參考指標"
             })
         time.sleep(0.2)
 
