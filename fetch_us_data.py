@@ -58,7 +58,6 @@ def fetch_yahoo_fast(symbol: str, range_str: str = "2y"):
 
 
 def get_accurate_daily_change(meta: dict, timestamps: list, closes: list, tz_offset_hours: int = -5):
-    """優先使用美股官方 previousClose，並結合美東交易日比對，確保 100% 準確"""
     local_tz = timezone(timedelta(hours=tz_offset_hours))
     curr = round(float(meta.get("regularMarketPrice") or closes[-1]), 2)
 
@@ -199,6 +198,36 @@ def analyze_us_box_strategy(stock_records: list, box_days: int):
     return {"strict": strict_list, "relaxed": relaxed_list, "prices": price_rows}
 
 
+def calc_us_etf_dip_targets(rec: dict, index_dd_pct: float, index_rsi: float, right_side_confirmed: bool):
+    curr = rec["curr"]
+    closes = rec["closes"]
+    ma5 = round(sum(closes[-5:]) / 5, 2)
+    recent_low = round(min(rec["lows"][-5:]), 2)
+
+    left_low = round(min(curr * 0.99, recent_low), 2)
+    left_high = round(curr, 2)
+    left_zone = f"${left_low} ~ ${left_high}"
+
+    right_low = ma5
+    right_high = round(ma5 * 1.01, 2)
+    right_zone = f"${right_low} ~ ${right_high}"
+
+    left_active = (index_dd_pct <= -15.0 and index_rsi <= 25.0)
+    if right_side_confirmed:
+        action = f"🔥 80%主力買入：{right_zone}"
+    elif left_active:
+        action = f"🟢 20%試單買入：{left_zone}"
+    else:
+        action = f"⏳ 20%試單({left_zone}) / 80%站穩({right_zone})"
+
+    return {
+        "left_20_zone": left_zone,
+        "right_80_zone": right_zone,
+        "ma5": ma5,
+        "dip_action": action
+    }
+
+
 def build_us_data():
     start_ts = time.time()
     tw_tz = timezone(timedelta(hours=8))
@@ -251,6 +280,7 @@ def build_us_data():
             valid_ts = [d[0] for d in valid]
             closes = [d[3] for d in valid]
             highs = [d[1] for d in valid]
+            lows = [d[2] for d in valid]
 
             curr_idx, diff_idx, pct_idx = get_accurate_daily_change(meta, valid_ts, closes, tz_offset_hours=-5)
             d7, p7 = calc_period_change(curr_idx, closes, 7)
@@ -260,6 +290,7 @@ def build_us_data():
             peak_120 = max(highs[-120:])
             dd_pct = round(((curr_idx - peak_120) / peak_120) * 100, 2)
             ma5 = round(sum(closes[-5:]) / 5, 2)
+            ma5_prev = round(sum(closes[-6:-1]) / 5, 2)
             ma200 = round(sum(closes[-200:]) / min(len(closes), 200), 2)
 
             deltas = [closes[i] - closes[i - 1] for i in range(len(closes) - 14, len(closes))]
@@ -267,19 +298,55 @@ def build_us_data():
             losses = sum(-d for d in deltas if d < 0) / 14
             rsi = round(100 - (100 / (1 + (gains / losses))), 1) if losses > 0 else 100.0
 
+            left_20_trigger = (dd_pct <= -15.0) and (rsi <= 25.0)
+            two_days_above_ma5 = (closes[-2] > ma5_prev) and (curr_idx > ma5)
+            ma5_turning_up = (ma5 >= ma5_prev)
+            not_breaking_low = (lows[-1] >= min(lows[-3:]))
+            right_80_confirmed = (dd_pct <= -15.0) and two_days_above_ma5 and ma5_turning_up and not_breaking_low
+
+            idx_left_20_price = round(peak_120 * 0.85, 1)
+            idx_right_80_zone = f"{ma5} ~ {round(ma5 * 1.008, 1)}"
+
             if raw_sym == "^GSPC":
-                stop_fall = (curr_idx > ma5) and (dd_pct <= -15.0)
                 if dd_pct > -15.0:
-                    verdict = "🟢 正常位階（S&P 500 未達 15% 大跌門檻，保留全部美股抄底預備金）"
-                elif not stop_fall:
-                    verdict = "⚠️ 進入超跌區但『尚未站回 5MA 止跌』，嚴禁接飛刀！"
+                    verdict = f"🟢 正常位階（未達 -15% 門檻，保留 100% 預備金｜左側20%警戒線：{idx_left_20_price} 點）"
+                elif right_80_confirmed:
+                    verdict = f"🔥【80% 右側主力單確認！】連續 2 日站穩 5MA 且均線翻揚，買入區間：{idx_right_80_zone}"
+                elif left_20_trigger and not two_days_above_ma5:
+                    verdict = f"🟢【20% 左側極端超跌試單觸發！】回檔 {dd_pct}% 且 RSI={rsi}≤25，可先打 20% 試單；剩餘 80% 等站穩 {idx_right_80_zone}"
+                elif not two_days_above_ma5:
+                    verdict = f"⚠️ 下跌尋底中（未達 RSI≤25 且未連 2 日站穩 5MA），嚴防假反彈！80% 主力買點需站穩：{idx_right_80_zone}"
                 else:
-                    verdict = "🔥【美股大盤落底反轉確認！】可啟動分批抄底 SPY / QQQ"
+                    verdict = f"⏳ 已站上 5MA 但 5 日線仍在下彎，等待均線走平確認（80% 主力參考價：{idx_right_80_zone}）"
+
+                etf_targets = []
+                rec_map = {r["symbol"]: r for r in stock_records}
+                for etf_sym in ("SPY", "QQQ", "SOXX"):
+                    if etf_sym in rec_map:
+                        r = rec_map[etf_sym]
+                        t_info = calc_us_etf_dip_targets(r, dd_pct, rsi, right_80_confirmed)
+                        etf_targets.append({
+                            "symbol": etf_sym,
+                            "name": r["name"],
+                            "price": r["curr"],
+                            "left_20_zone": t_info["left_20_zone"],
+                            "right_80_zone": t_info["right_80_zone"],
+                            "dip_action": t_info["dip_action"]
+                        })
 
                 index_info = {
-                    "index_now": curr_idx, "peak_120": round(peak_120, 1),
-                    "dd_pct": dd_pct, "ma5": ma5, "ma200": ma240 if False else ma200,
-                    "rsi": rsi, "verdict": verdict
+                    "index_now": curr_idx,
+                    "peak_120": round(peak_120, 1),
+                    "dd_pct": dd_pct,
+                    "ma5": ma5,
+                    "ma200": ma200,
+                    "rsi": rsi,
+                    "left_20_price": idx_left_20_price,
+                    "right_80_zone": idx_right_80_zone,
+                    "left_20_active": left_20_trigger,
+                    "right_80_active": right_80_confirmed,
+                    "etf_targets": etf_targets,
+                    "verdict": verdict
                 }
 
             crash_prices.append({
@@ -288,13 +355,18 @@ def build_us_data():
                 "diff_7d": d7, "pct_7d": p7,
                 "diff_30d": d30, "pct_30d": p30,
                 "diff_120d": d120, "pct_120d": p120,
-                "status": f"距半年高 {dd_pct}% | RSI {rsi}"
+                "status": f"20%試單≤{idx_left_20_price} | 80%站穩{idx_right_80_zone}"
             })
         time.sleep(0.2)
 
     for row in swing_60["prices"]:
         if row["symbol"] in ("SPY", "QQQ", "SOXX"):
-            crash_prices.append(row)
+            row_copy = dict(row)
+            rec = next((r for r in stock_records if r["symbol"] == row["symbol"]), None)
+            if rec and index_info:
+                t_info = calc_us_etf_dip_targets(rec, index_info["dd_pct"], index_info["rsi"], index_info["right_80_active"])
+                row_copy["status"] = t_info["dip_action"]
+            crash_prices.append(row_copy)
 
     tw_time_str = now_tw.strftime("%Y-%m-%d %H:%M:%S")
     output = {
