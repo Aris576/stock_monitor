@@ -117,11 +117,17 @@ def analyze_us_box_strategy(stock_records: list, box_days: int):
 
         if len(closes) < max(130, box_days + 10):
             price_rows.append({
-                "symbol": sym, "name": name, "price": curr,
-                "diff": diff, "pct": pct,
-                "diff_7d": d7, "pct_7d": p7,
-                "diff_30d": d30, "pct_30d": p30,
-                "diff_120d": d120, "pct_120d": p120,
+                "symbol": sym,
+                "name": name,
+                "price": curr,
+                "diff": diff,
+                "pct": pct,
+                "diff_7d": d7,
+                "pct_7d": p7,
+                "diff_30d": d30,
+                "pct_30d": p30,
+                "diff_120d": d120,
+                "pct_120d": p120,
                 "status": "資料不足"
             })
             continue
@@ -174,12 +180,15 @@ def analyze_us_box_strategy(stock_records: list, box_days: int):
         status_tag = "未入選"
         if avg_vol_shares >= 1_000_000 and curr >= ma_trend * 0.98:
             item = {
-                "symbol": sym, "name": name, "price": curr,
+                "symbol": sym,
+                "name": name,
+                "price": curr,
                 "box": f"{round(box_low, 1)} ~ {round(box_high, 1)}",
                 "amp": round(amp_pct, 1),
                 "buy_zone": f"{buy_2} ~ {buy_1}",
                 "sell_zone": f"{sell_1} ~ {sell_2}",
-                "stop_loss": stop_loss, "signal": sig,
+                "stop_loss": stop_loss,
+                "signal": sig,
                 "score": ma_spread + ma_slope * 1.5
             }
             if strict_cond:
@@ -189,11 +198,17 @@ def analyze_us_box_strategy(stock_records: list, box_days: int):
                 other_candidates.append(item)
 
         price_rows.append({
-            "symbol": sym, "name": name, "price": curr,
-            "diff": diff, "pct": pct,
-            "diff_7d": d7, "pct_7d": p7,
-            "diff_30d": d30, "pct_30d": p30,
-            "diff_120d": d120, "pct_120d": p120,
+            "symbol": sym,
+            "name": name,
+            "price": curr,
+            "diff": diff,
+            "pct": pct,
+            "diff_7d": d7,
+            "pct_7d": p7,
+            "diff_30d": d30,
+            "pct_30d": p30,
+            "diff_120d": d120,
+            "pct_120d": p120,
             "status": status_tag
         })
 
@@ -264,9 +279,15 @@ def build_us_data():
         curr, diff, pct = get_accurate_daily_change(meta, valid_ts, closes, tz_offset_hours=-5)
 
         stock_records.append({
-            "symbol": sym, "name": name, "curr": curr, "diff": diff, "pct": pct,
-            "closes": closes, "highs": [d[1] for d in valid],
-            "lows": [d[2] for d in valid], "vols": [d[4] for d in valid]
+            "symbol": sym,
+            "name": name,
+            "curr": curr,
+            "diff": diff,
+            "pct": pct,
+            "closes": closes,
+            "highs": [d[1] for d in valid],
+            "lows": [d[2] for d in valid],
+            "vols": [d[4] for d in valid]
         })
         time.sleep(0.2)
 
@@ -383,11 +404,17 @@ def build_us_data():
                 }
 
             crash_prices.append({
-                "symbol": raw_sym, "name": name, "price": curr_idx,
-                "diff": diff_idx, "pct": pct_idx,
-                "diff_7d": d7, "pct_7d": p7,
-                "diff_30d": d30, "pct_30d": p30,
-                "diff_120d": d120, "pct_120d": p120,
+                "symbol": raw_sym,
+                "name": name,
+                "price": curr_idx,
+                "diff": diff_idx,
+                "pct": pct_idx,
+                "diff_7d": d7,
+                "pct_7d": p7,
+                "diff_30d": d30,
+                "pct_30d": p30,
+                "diff_120d": d120,
+                "pct_120d": p120,
                 "status": f"20%試單≤{idx_left_20_price} | 80%站穩{idx_right_80_zone}"
             })
         time.sleep(0.2)
