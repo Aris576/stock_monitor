@@ -30,7 +30,20 @@
   .btn-key { background: #334155; color: #cbd5e1; border: 1px solid #475569; }
 
   .quota-bar { background: #0f172a; border: 1px solid #334155; padding: 8px 14px; border-radius: 8px; margin-bottom: 10px; font-size: 0.85rem; color: #94a3b8; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-  .status-bar { background: #0f172a; border: 1px solid #334155; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 0.88rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .status-bar { background: #0f172a; border: 1px solid #334155; padding: 10px 14px; border-radius: 8px; margin-bottom: 10px; font-size: 0.88rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+
+  /* 新增：資料時間下方的「半年 / 一年水位與投資建議」專屬看板 */
+  .level-panel { background: #1e293b; border: 1px solid #38bdf8; border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+  .level-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .level-title { font-size: 0.98rem; font-weight: bold; color: #38bdf8; }
+  .level-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 10px; }
+  .level-box { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; }
+  .level-box-top { display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 6px; }
+  .progress-track { width: 100%; height: 8px; background: #334155; border-radius: 999px; overflow: hidden; margin-bottom: 4px; }
+  .progress-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
+  .level-range-labels { display: flex; justify-content: space-between; font-size: 0.78rem; color: #94a3b8; }
+  .level-advice { background: #0f172a; border-left: 4px solid #4ade80; padding: 8px 12px; border-radius: 6px; font-size: 0.88rem; color: #e2e8f0; }
+
   .strategy-note { background: #1e293b; border-left: 4px solid #fbbf24; padding: 12px 14px; border-radius: 6px; margin-bottom: 18px; font-size: 0.9rem; color: #cbd5e1; }
 
   .card { background: #1e293b; border-radius: 10px; padding: 16px; margin-bottom: 20px; border: 1px solid #334155; overflow-x: auto; }
@@ -138,6 +151,48 @@
   <div class="status-bar">
     <span id="statusText">⏳ 正在啟動控制台腳本...</span>
     <span style="color:#94a3b8;">資料時間：<strong id="updateTime" style="color:#38bdf8;">-</strong></span>
+  </div>
+
+  <!-- 新增：資料時間下方顯示「目前大盤在半年及一年的水位點位與投資建議」 -->
+  <div id="marketLevelPanel" class="level-panel" style="display:none;">
+    <div class="level-header">
+      <span class="level-title" id="levelTitle">🧭 大盤位階定位</span>
+      <span class="badge" id="levelZoneBadge">-</span>
+    </div>
+    <div class="level-metrics">
+      <div class="level-box">
+        <div class="level-box-top">
+          <span style="color:#94a3b8;">半年區間水位 (120日)</span>
+          <strong id="halfYearPosText" style="color:#38bdf8;">-</strong>
+        </div>
+        <div class="progress-track">
+          <div id="halfYearBar" class="progress-fill" style="width:0%; background:#38bdf8;"></div>
+        </div>
+        <div class="level-range-labels">
+          <span id="halfYearLow">低點: -</span>
+          <span id="halfYearCurr">目前: -</span>
+          <span id="halfYearHigh">高點: -</span>
+        </div>
+      </div>
+
+      <div class="level-box">
+        <div class="level-box-top">
+          <span style="color:#94a3b8;">一年區間水位 (240日)</span>
+          <strong id="oneYearPosText" style="color:#fbbf24;">-</strong>
+        </div>
+        <div class="progress-track">
+          <div id="oneYearBar" class="progress-fill" style="width:0%; background:#fbbf24;"></div>
+        </div>
+        <div class="level-range-labels">
+          <span id="oneYearLow">低點: -</span>
+          <span id="oneYearCurr">目前: -</span>
+          <span id="oneYearHigh">高點: -</span>
+        </div>
+      </div>
+    </div>
+    <div class="level-advice">
+      💡 <strong>操作配置建議：</strong><span id="levelAdviceText">-</span>
+    </div>
   </div>
 
   <div id="strategyNoteArea" class="strategy-note"></div>
@@ -458,6 +513,40 @@ function updateStrategyNote(mode) {
   }
 }
 
+// 渲染「資料時間下方的半年與一年水位進度條及操作建議」
+function renderMarketLevelPanel(data) {
+  const panel = document.getElementById("marketLevelPanel");
+  const lvl = data?.market_level;
+  if (!lvl || !lvl.half_year || !lvl.one_year) {
+    panel.style.display = "none";
+    return;
+  }
+
+  panel.style.display = "block";
+  document.getElementById("levelTitle").innerText = `🧭 ${lvl.name} (${lvl.symbol}) 半年與一年水位定位`;
+  document.getElementById("levelZoneBadge").innerText = lvl.zone_label || "-";
+
+  const hy = lvl.half_year;
+  const oy = lvl.one_year;
+  const hyClamp = Math.max(0, Math.min(100, hy.pos_pct));
+  const oyClamp = Math.max(0, Math.min(100, oy.pos_pct));
+
+  document.getElementById("halfYearPosText").innerText = `位於 ${hy.pos_pct}% 水位`;
+  document.getElementById("halfYearBar").style.width = `${hyClamp}%`;
+  document.getElementById("halfYearLow").innerText = `半年低: ${hy.low}`;
+  document.getElementById("halfYearCurr").innerText = `目前: ${lvl.curr}`;
+  document.getElementById("halfYearHigh").innerText = `半年高: ${hy.high}`;
+
+  document.getElementById("oneYearPosText").innerText = `位於 ${oy.pos_pct}% 水位`;
+  document.getElementById("oneYearBar").style.width = `${oyClamp}%`;
+  document.getElementById("oneYearBar").style.background = oy.pos_pct >= 80 ? "#f87171" : (oy.pos_pct < 35 ? "#4ade80" : "#fbbf24");
+  document.getElementById("oneYearLow").innerText = `一年低: ${oy.low}`;
+  document.getElementById("oneYearCurr").innerText = `目前: ${lvl.curr}`;
+  document.getElementById("oneYearHigh").innerText = `一年高: ${oy.high}`;
+
+  document.getElementById("levelAdviceText").innerText = lvl.invest_advice || "-";
+}
+
 function renderFromCache() {
   const mode = document.getElementById("strategySelect").value;
   updateStrategyNote(mode);
@@ -471,6 +560,9 @@ function renderFromCache() {
   const prefix = currentMarket === "US" ? "$" : "";
   document.getElementById("livePricesCard").style.display = "block";
   document.getElementById("updateTime").innerText = data.updated_at || "-";
+
+  // 渲染資料時間下方的半年/一年水位與建議
+  renderMarketLevelPanel(data);
 
   if (mode === "swing60" || mode === "swing120") {
     const is120 = mode === "swing120";
@@ -487,7 +579,6 @@ function renderFromCache() {
     const idxTitle = currentMarket === "TW" ? "加權指數 (^TWII)" : "S&P 500 (^GSPC)";
     const longMaLabel = currentMarket === "TW" ? `年線(240MA) = <strong>${info.ma240}</strong>` : `年線(200MA) = <strong>${info.ma200}</strong>`;
 
-    // 組合抄底標的（0050/00919 或 SPY/QQQ/SOXX）具體買入價位表格
     const targets = info.etf_targets || [];
     const targetRowsHtml = targets.map(t => `<tr>
       <td class="stock-header"><span><strong>${t.symbol}</strong> ${t.name}</span><span class="badge">${t.dip_action}</span></td>
