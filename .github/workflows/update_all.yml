@@ -1,11 +1,7 @@
-name: Auto Update TW & US Stock Data
+name: Manual Update TW & US Stock Data
 
 on:
-  schedule:
-    # 1. 台股收盤後 (台灣時間 14:15 = UTC 06:15) 自動更新 1 次
-    - cron: '15 6 * * 1-5'
-    # 2. 美股收盤後 (台灣時間 05:30 = UTC 21:30) 自動更新 1 次
-    - cron: '30 21 * * 1-5'
+  # 已移除定時排程 (schedule)，僅在網頁點擊「⚡ 雲端更新報價」或手動按 Run workflow 時執行
   workflow_dispatch:
 
 jobs:
@@ -25,17 +21,16 @@ jobs:
 
       - name: Fetch TW & US Stock Data
         run: |
-          ls -la
           if [ -f "fetch_data.py" ]; then
             python fetch_data.py
           else
-            echo "⚠️ 找不到 fetch_data.py，請確認該檔案位於專案根目錄"
+            echo "⚠️ 找不到 fetch_data.py"
           fi
 
           if [ -f "fetch_us_data.py" ]; then
             python fetch_us_data.py
           else
-            echo "⚠️ 找不到 fetch_us_data.py，請確認該檔案位於專案根目錄"
+            echo "⚠️ 找不到 fetch_us_data.py"
           fi
 
       - name: Commit and push JSON files
