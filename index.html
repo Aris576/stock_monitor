@@ -11,15 +11,17 @@
 
   .header-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
   h1 { font-size: 1.35rem; color: #38bdf8; margin: 0; letter-spacing: 0.5px; }
-  .market-tabs { display: flex; gap: 6px; background: #1e293b; padding: 4px; border-radius: 10px; border: 1px solid #334155; }
-  .tab-btn { background: transparent; color: #94a3b8; border: none; padding: 7px 14px; border-radius: 7px; font-size: 0.9rem; font-weight: bold; cursor: pointer; transition: 0.2s; white-space: nowrap; }
+  .market-tabs { display: flex; gap: 5px; background: #1e293b; padding: 4px; border-radius: 10px; border: 1px solid #334155; flex-wrap: wrap; }
+  .tab-btn { background: transparent; color: #94a3b8; border: none; padding: 7px 12px; border-radius: 7px; font-size: 0.88rem; font-weight: bold; cursor: pointer; transition: 0.2s; white-space: nowrap; }
   .tab-btn:hover { color: #f8fafc; }
   .tab-btn.active { background: #0284c7; color: #ffffff; box-shadow: 0 2px 6px rgba(2, 132, 199, 0.4); }
   .tab-btn.active-gold { background: #eab308; color: #0f172a; box-shadow: 0 2px 8px rgba(234, 179, 8, 0.45); }
+  .tab-btn.active-purple { background: #7c3aed; color: #ffffff; box-shadow: 0 2px 8px rgba(124, 58, 237, 0.45); }
 
   .control-box { background: #1e293b; padding: 12px 14px; border-radius: 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; border: 1px solid #334155; }
-  select, .btn { padding: 10px 14px; font-size: 0.92rem; border-radius: 8px; border: 1px solid #475569; }
-  select { background: #0f172a; color: #f8fafc; flex: 1; min-width: 240px; }
+  select, input[type="text"], input[type="number"], .btn { padding: 10px 14px; font-size: 0.92rem; border-radius: 8px; border: 1px solid #475569; }
+  select, input[type="text"], input[type="number"] { background: #0f172a; color: #f8fafc; }
+  select { flex: 1; min-width: 240px; }
   .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
   .btn { font-weight: bold; cursor: pointer; border: none; transition: 0.2s; color: white; white-space: nowrap; }
   .btn-trigger { background: #16a34a; }
@@ -29,6 +31,8 @@
   .btn-refresh:hover:not(:disabled) { background: #0369a1; }
   .btn-refresh:disabled { background: #475569; cursor: not-allowed; }
   .btn-key { background: #334155; color: #cbd5e1; border: 1px solid #475569; }
+  .btn-purple { background: #7c3aed; }
+  .btn-purple:hover:not(:disabled) { background: #6d28d9; }
 
   .meta-strip { background: #0f172a; border: 1px solid #334155; padding: 8px 12px; border-radius: 10px; margin-bottom: 12px; font-size: 0.82rem; color: #94a3b8; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
   .meta-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -69,6 +73,20 @@
   .dip-stage-box { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px; }
   .dip-stage-box.active-left { border-color: #4ade80; box-shadow: 0 0 0 1px #4ade80; }
   .dip-stage-box.active-right { border-color: #fbbf24; box-shadow: 0 0 0 1px #fbbf24; }
+
+  /* ================= 單一個股深度診斷專屬樣式 ================= */
+  .sg-control-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .sg-box { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 12px 14px; }
+  .sg-label { font-size: 0.8rem; color: #94a3b8; margin-bottom: 6px; display: block; font-weight: 600; }
+  .sg-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .sg-hero { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border: 1px solid rgba(124, 58, 237, 0.55); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .sg-hero-top { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .sg-price-big { font-size: 1.65rem; font-weight: 800; letter-spacing: 0.5px; }
+  .sg-perf-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .sg-perf-item { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 8px 10px; }
+  .sg-dual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .sg-calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 10px; }
+  .sg-calc-card { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; }
 
   /* ================= 幣安 APP 風格「名人持倉及水位」專屬樣式 ================= */
   .bn-banner { background: linear-gradient(135deg, #1e2329 0%, #161a1e 100%); border: 1px solid rgba(252, 213, 53, 0.45); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
@@ -112,14 +130,18 @@
     body { padding: 10px; }
     .header-bar { gap: 8px; margin-bottom: 10px; }
     h1 { font-size: 1.15rem; width: 100%; text-align: center; }
-    .market-tabs { width: 100%; }
-    .tab-btn { flex: 1; text-align: center; padding: 9px 6px; font-size: 0.88rem; }
+    .market-tabs { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); }
+    .tab-btn { text-align: center; padding: 8px 4px; font-size: 0.8rem; }
 
     .control-box { padding: 10px; gap: 8px; }
     select { width: 100%; min-width: 100%; font-size: 0.9rem; padding: 9px 10px; }
     .btn-group { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .btn-trigger { grid-column: 1 / -1; padding: 11px; font-size: 0.96rem; }
     .btn-refresh, .btn-key { padding: 9px; text-align: center; font-size: 0.88rem; }
+
+    .sg-control-grid { grid-template-columns: 1fr; }
+    .sg-perf-grid { grid-template-columns: repeat(2, 1fr); }
+    .sg-dual-grid { grid-template-columns: 1fr; }
 
     .meta-strip { flex-direction: column; align-items: flex-start; gap: 4px; font-size: 0.78rem; padding: 8px 10px; }
     .level-panel { padding: 12px; }
@@ -216,13 +238,14 @@
   <div class="header-bar">
     <h1>📊 台美股波段與抄底策略控制台</h1>
     <div class="market-tabs">
-      <button id="tabTW" class="tab-btn active" onclick="switchMarket('TW')">🇹🇼 台股市場</button>
-      <button id="tabUS" class="tab-btn" onclick="switchMarket('US')">🇺🇸 美股市場</button>
+      <button id="tabTW" class="tab-btn active" onclick="switchMarket('TW')">🇹🇼 台股</button>
+      <button id="tabUS" class="tab-btn" onclick="switchMarket('US')">🇺🇸 美股</button>
+      <button id="tabSINGLE" class="tab-btn" onclick="switchMarket('SINGLE')">🔍 個股診斷</button>
       <button id="tabGURU" class="tab-btn" onclick="switchMarket('GURU')">🏆 名人持倉</button>
     </div>
   </div>
 
-  <!-- 台美股操作控制區 -->
+  <!-- 1 & 2. 台美股操作控制區 -->
   <div id="stockControlSection">
     <div class="control-box">
       <select id="strategySelect" onchange="renderFromCache()">
@@ -312,7 +335,41 @@
     </div>
   </div>
 
-  <!-- 仿幣安 APP 風格「🏆 投資名人與台股/黃金主力持倉及水位」獨立分頁 -->
+  <!-- 3. 單一個股深度診斷分頁（純瀏覽器運算，零 GitHub 點數消耗） -->
+  <div id="singleSection" style="display:none;">
+    <div class="sg-control-grid">
+      <div class="sg-box">
+        <span class="sg-label">📌 選擇監控池標的（或輸入任意台美股代號即時查詢）</span>
+        <div class="sg-row">
+          <select id="singleStockSelect" onchange="onSelectSingleStock()" style="min-width:160px;"></select>
+          <input type="text" id="customTickerInput" placeholder="如 2454 或 PLTR" style="width:135px; text-transform:uppercase;" onkeydown="if(event.key==='Enter') fetchCustomSingleStock()">
+          <button id="customFetchBtn" class="btn btn-purple" onclick="fetchCustomSingleStock()">查詢</button>
+        </div>
+        <div id="singleFetchHint" style="font-size:0.76rem; color:#94a3b8; margin-top:6px;">
+          🛡️ 純瀏覽器端運算，完全不消耗 GitHub Actions 使用點數。
+        </div>
+      </div>
+
+      <div class="sg-box">
+        <span class="sg-label">💰 個人資金與持股試算（即時算出買賣股數與損益）</span>
+        <div class="sg-row">
+          <div style="flex:1; min-width:110px;">
+            <input type="number" id="userBudgetInput" value="100000" min="0" step="1000" placeholder="投入預算" oninput="renderSingleStockReport()" style="width:100%;">
+          </div>
+          <div style="flex:1; min-width:110px;">
+            <input type="number" id="userCostInput" value="" min="0" step="0.1" placeholder="持有均價(選填)" oninput="renderSingleStockReport()" style="width:100%;">
+          </div>
+        </div>
+        <div style="font-size:0.76rem; color:#94a3b8; margin-top:6px;">
+          左欄填「單檔波段預算」，右欄若已買進可填「均價」計算目前損益。
+        </div>
+      </div>
+    </div>
+
+    <div id="singleReportArea"></div>
+  </div>
+
+  <!-- 4. 仿幣安 APP 風格「🏆 投資名人與台股/黃金主力持倉及水位」分頁 -->
   <div id="guruSection" style="display:none;"></div>
 </div>
 
@@ -337,6 +394,8 @@ const SAFE_LIMITS = {
 
 let currentMarket = "TW";
 let cachedData = { TW: null, US: null };
+let customSingleCache = {};
+let selectedSingleKey = "TW:2330.TW";
 let isUpdatingNow = false;
 let lastRefreshTs = 0;
 let currentGuruFilter = "ALL";
@@ -765,17 +824,9 @@ async function handleManualRefresh() {
   await fetchLatestJson();
 }
 
-async function fetchLatestJson() {
-  const m = currentMarket;
-  if (m === "GURU") return null;
-
-  const marketLabel = m === "TW" ? "台股" : "美股";
-  const fileName = m === "TW" ? "data.json" : "us_data.json";
-  const statusEl = document.getElementById("statusText");
+async function fetchMarketJsonSilent(market) {
+  const fileName = market === "TW" ? "data.json" : "us_data.json";
   const token = localStorage.getItem("gh_pat");
-
-  statusEl.innerHTML = `⏳ 讀取【${marketLabel}】數據中...`;
-
   const urls = [
     `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/main/${fileName}?t=${Date.now()}`,
     `./${fileName}?t=${Date.now()}`
@@ -786,9 +837,8 @@ async function fetchLatestJson() {
       const resp = await fetch(url, { cache: "no-store" });
       if (!resp.ok) continue;
       const data = await resp.json();
-      cachedData[m] = data;
-      renderFromCache();
-      return data.updated_at;
+      cachedData[market] = data;
+      return data;
     } catch (e) {}
   }
 
@@ -804,11 +854,27 @@ async function fetchLatestJson() {
       });
       if (resp.ok) {
         const data = await resp.json();
-        cachedData[m] = data;
-        renderFromCache();
-        return data.updated_at;
+        cachedData[market] = data;
+        return data;
       }
     } catch (e) {}
+  }
+  return null;
+}
+
+async function fetchLatestJson() {
+  const m = currentMarket;
+  if (m === "GURU" || m === "SINGLE") return null;
+
+  const marketLabel = m === "TW" ? "台股" : "美股";
+  const fileName = m === "TW" ? "data.json" : "us_data.json";
+  const statusEl = document.getElementById("statusText");
+
+  statusEl.innerHTML = `⏳ 讀取【${marketLabel}】數據中...`;
+  const data = await fetchMarketJsonSilent(m);
+  if (data) {
+    renderFromCache();
+    return data.updated_at;
   }
 
   statusEl.innerHTML = `⚠️ 讀取【${marketLabel} ${fileName}】失敗`;
@@ -917,7 +983,460 @@ async function triggerCloudUpdate() {
   }
 }
 
-/* ================= 仿幣安 APP 風格「名人與台股/黃金主力持倉及水位」渲染引擎 ================= */
+/* ================= 3. 單一個股深度診斷頁面引擎（純前端零點數消耗） ================= */
+async function initSingleStockPage() {
+  if (!cachedData.TW) await fetchMarketJsonSilent("TW");
+  if (!cachedData.US) await fetchMarketJsonSilent("US");
+  populateSingleStockDropdown();
+  renderSingleStockReport();
+}
+
+function populateSingleStockDropdown() {
+  const sel = document.getElementById("singleStockSelect");
+  if (!sel) return;
+
+  const twPrices = cachedData.TW?.swing_60?.prices || cachedData.TW?.swing?.prices || [];
+  const usPrices = cachedData.US?.swing_60?.prices || cachedData.US?.swing?.prices || [];
+  const customKeys = Object.keys(customSingleCache);
+
+  let html = "";
+  if (customKeys.length) {
+    html += `<optgroup label="🔎 自訂查詢標的">`;
+    customKeys.forEach(k => {
+      const item = customSingleCache[k];
+      html += `<option value="${k}">${item.symbol} ${item.name} (${item.market === "TW" ? "台股" : "美股"})</option>`;
+    });
+    html += `</optgroup>`;
+  }
+
+  if (twPrices.length) {
+    html += `<optgroup label="🇹🇼 台股監控池 (${twPrices.length} 檔)">`;
+    twPrices.forEach(p => {
+      html += `<option value="TW:${p.symbol}">${p.symbol} ${p.name} — ${p.price} 元</option>`;
+    });
+    html += `</optgroup>`;
+  }
+
+  if (usPrices.length) {
+    html += `<optgroup label="🇺🇸 美股監控池 (${usPrices.length} 檔)">`;
+    usPrices.forEach(p => {
+      html += `<option value="US:${p.symbol}">${p.symbol} ${p.name} — $${p.price}</option>`;
+    });
+    html += `</optgroup>`;
+  }
+
+  sel.innerHTML = html || `<option value="">尚無資料，請先點擊上方刷新</option>`;
+
+  if (Array.from(sel.options).some(o => o.value === selectedSingleKey)) {
+    sel.value = selectedSingleKey;
+  } else if (sel.options.length > 0) {
+    selectedSingleKey = sel.options[0].value;
+    sel.value = selectedSingleKey;
+  }
+}
+
+function onSelectSingleStock() {
+  const sel = document.getElementById("singleStockSelect");
+  selectedSingleKey = sel.value;
+  const isUS = selectedSingleKey.startsWith("US:");
+  const budgetEl = document.getElementById("userBudgetInput");
+  if (budgetEl) {
+    if (isUS && parseFloat(budgetEl.value) === 100000) budgetEl.value = 3000;
+    if (!isUS && parseFloat(budgetEl.value) === 3000) budgetEl.value = 100000;
+  }
+  renderSingleStockReport();
+}
+
+// 瀏覽器端直接計算任意代號的 60/120 日箱體（完全不觸發 GitHub Actions）
+async function fetchCustomSingleStock() {
+  const rawInput = (document.getElementById("customTickerInput").value || "").trim().toUpperCase();
+  if (!rawInput) return;
+
+  const hintEl = document.getElementById("singleFetchHint");
+  const btn = document.getElementById("customFetchBtn");
+
+  // 1. 先檢查是否已存在於本地監控池快取中
+  const normalizedTw = /^\d{4,6}[A-Z]?$/.test(rawInput) ? `${rawInput}.TW` : rawInput;
+  const twMatch = (cachedData.TW?.swing_60?.prices || []).find(p => p.symbol === normalizedTw || p.symbol === rawInput);
+  if (twMatch) {
+    selectedSingleKey = `TW:${twMatch.symbol}`;
+    populateSingleStockDropdown();
+    renderSingleStockReport();
+    hintEl.innerHTML = `✅ 已從本地快取載入 <strong>${twMatch.symbol} ${twMatch.name}</strong>（0 網路請求）。`;
+    return;
+  }
+  const usMatch = (cachedData.US?.swing_60?.prices || []).find(p => p.symbol === rawInput);
+  if (usMatch) {
+    selectedSingleKey = `US:${usMatch.symbol}`;
+    populateSingleStockDropdown();
+    renderSingleStockReport();
+    hintEl.innerHTML = `✅ 已從本地快取載入 <strong>${usMatch.symbol} ${usMatch.name}</strong>（0 網路請求）。`;
+    return;
+  }
+
+  // 2. 若不在監控池中，透過瀏覽器端公開代理抓取 Yahoo 歷史日線（完全不經 GitHub）
+  const isTwCode = /^\d{4,6}[A-Z]?$/.test(rawInput) || rawInput.endsWith(".TW") || rawInput.endsWith(".TWO");
+  const yahooSym = /^\d{4,6}[A-Z]?$/.test(rawInput) ? `${rawInput}.TW` : rawInput;
+  const market = isTwCode ? "TW" : "US";
+
+  btn.disabled = true;
+  btn.innerText = "查詢中...";
+  hintEl.innerHTML = `⏳ 正在透過瀏覽器端即時抓取 <strong>${yahooSym}</strong>（不消耗 GitHub 點數）...`;
+
+  try {
+    const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?range=1y&interval=1d`;
+    const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`;
+    const resp = await fetch(proxyUrl, { cache: "no-store" });
+    if (!resp.ok) throw new Error("無法取得報價");
+
+    const json = await resp.json();
+    const res = json?.chart?.result?.[0];
+    if (!res || !res.indicators?.quote?.[0]?.close) throw new Error("查無此股票代號");
+
+    const meta = res.meta || {};
+    const q = res.indicators.quote[0];
+    const valid = [];
+    for (let i = 0; i < q.close.length; i++) {
+      if (q.high[i] != null && q.low[i] != null && q.close[i] != null) {
+        valid.push({ h: q.high[i], l: q.low[i], c: q.close[i] });
+      }
+    }
+    if (valid.length < 65) throw new Error("歷史交易日不足 65 天");
+
+    const closes = valid.map(x => x.c);
+    const highs = valid.map(x => x.h);
+    const lows = valid.map(x => x.l);
+    const curr = Math.round((meta.regularMarketPrice || closes[closes.length - 1]) * 100) / 100;
+    const prev = Math.round((meta.previousClose || closes[closes.length - 2] || curr) * 100) / 100;
+    const diff = Math.round((curr - prev) * 100) / 100;
+    const pct = prev ? Math.round((diff / prev) * 10000) / 100 : 0;
+
+    const calcChg = (days) => {
+      const base = closes.length > days ? closes[closes.length - 1 - days] : closes[0];
+      const d = Math.round((curr - base) * 100) / 100;
+      const p = base ? Math.round((d / base) * 10000) / 100 : 0;
+      return { d, p };
+    };
+    const c7 = calcChg(7), c30 = calcChg(30), c120 = calcChg(120);
+
+    const buildBoxObj = (days) => {
+      const subH = highs.slice(-days).sort((a, b) => b - a);
+      const subL = lows.slice(-days).sort((a, b) => a - b);
+      const trim = days === 60 ? 2 : 3;
+      const bHigh = subH[Math.min(trim, subH.length - 1)];
+      const bLow = subL[Math.min(trim, subL.length - 1)];
+      const bMid = (bHigh + bLow) / 2;
+      const amp = Math.round(((bHigh - bLow) / bLow) * 1000) / 10;
+      const buy1 = Math.round(bLow * 1.02 * 100) / 100;
+      const buy2 = Math.round(bLow * 1.008 * 100) / 100;
+      const sell1 = Math.round(bMid * 100) / 100;
+      const sell2 = Math.round(bHigh * 0.985 * 100) / 100;
+      const stop = Math.round(bLow * 0.95 * 100) / 100;
+
+      let sig = "⏳ 箱體震盪中";
+      if (curr <= stop) sig = "🚨 破底停損";
+      else if (curr <= buy2) sig = "🟢🟢 第二批低吸區";
+      else if (curr <= buy1) sig = "🟢 第一批低吸區";
+      else if (curr >= sell2) sig = "🔴🔴 箱頂高拋區";
+      else if (curr >= sell1) sig = "🟠 中軸高拋區";
+
+      return {
+        symbol: yahooSym,
+        name: meta.shortName || yahooSym,
+        price: curr,
+        diff, pct,
+        diff_7d: c7.d, pct_7d: c7.p,
+        diff_30d: c30.d, pct_30d: c30.p,
+        diff_120d: c120.d, pct_120d: c120.p,
+        status: "🔎 即時自訂查詢",
+        box: `${Math.round(bLow * 10) / 10} ~ ${Math.round(bHigh * 10) / 10}`,
+        amp,
+        buy_zone: `${buy2} ~ ${buy1}`,
+        sell_zone: `${sell1} ~ ${sell2}`,
+        stop_loss: stop,
+        signal: sig,
+        score: null,
+        reject_reason: "瀏覽器端即時抓取運算（未經 GitHub 排程篩選）"
+      };
+    };
+
+    const key = `CUSTOM:${yahooSym}`;
+    customSingleCache[key] = {
+      market,
+      symbol: yahooSym,
+      name: meta.shortName || yahooSym,
+      row60: buildBoxObj(60),
+      row120: buildBoxObj(Math.min(120, valid.length))
+    };
+
+    selectedSingleKey = key;
+    if (market === "US") document.getElementById("userBudgetInput").value = 3000;
+    else document.getElementById("userBudgetInput").value = 100000;
+
+    populateSingleStockDropdown();
+    renderSingleStockReport();
+    hintEl.innerHTML = `✅ 已即時抓回 <strong>${yahooSym}</strong> 報價並完成分析（零 GitHub 消耗）。`;
+  } catch (err) {
+    hintEl.innerHTML = `⚠️ 查詢失敗：${err.message}（台股請輸入如 2454，美股如 PLTR）。`;
+  } finally {
+    btn.disabled = false;
+    btn.innerText = "查詢";
+  }
+}
+
+function getSingleStockPair(key) {
+  if (!key) return null;
+  if (key.startsWith("CUSTOM:")) {
+    return customSingleCache[key] || null;
+  }
+  const [mkt, sym] = key.split(":");
+  const data = cachedData[mkt];
+  if (!data) return null;
+
+  const list60 = data.swing_60?.prices || data.swing?.prices || [];
+  const list120 = data.swing_120?.prices || list60;
+  const row60 = list60.find(p => p.symbol === sym);
+  const row120 = list120.find(p => p.symbol === sym) || row60;
+  if (!row60) return null;
+
+  return {
+    market: mkt,
+    symbol: row60.symbol,
+    name: row60.name,
+    row60,
+    row120
+  };
+}
+
+function formatPerfBadge(diffVal, pctVal, market) {
+  if (diffVal == null || pctVal == null) return { cls: "", text: "—" };
+  let cls = "";
+  if (diffVal > 0) cls = market === "TW" ? "red-text" : "green-text";
+  else if (diffVal < 0) cls = market === "TW" ? "green-text" : "red-text";
+  const sign = diffVal > 0 ? "+" : "";
+  return { cls, text: `${sign}${pctVal}% (${sign}${diffVal})` };
+}
+
+function renderSingleStockReport() {
+  const reportEl = document.getElementById("singleReportArea");
+  const pair = getSingleStockPair(selectedSingleKey);
+  if (!pair) {
+    reportEl.innerHTML = `<div class="card"><p style="color:#94a3b8; margin:0;">請從上方選擇一檔股票，或輸入代號查詢。</p></div>`;
+    return;
+  }
+
+  const { market, symbol, name, row60, row120 } = pair;
+  const prefix = market === "US" ? "$" : "";
+  const curr = parseFloat(row60.price);
+
+  const pDay = formatPerfBadge(row60.diff, row60.pct, market);
+  const p7   = formatPerfBadge(row60.diff_7d, row60.pct_7d, market);
+  const p30  = formatPerfBadge(row60.diff_30d, row60.pct_30d, market);
+  const p120 = formatPerfBadge(row60.diff_120d, row60.pct_120d, market);
+
+  // 雙週期箱體解析函式
+  const parseBoxMetrics = (r, label) => {
+    const [bLow, bHigh] = r.box.split("~").map(s => parseFloat(s.trim()));
+    const [buy2, buy1] = r.buy_zone.split("~").map(s => parseFloat(s.trim()));
+    const [sellMid, sellTop] = r.sell_zone.split("~").map(s => parseFloat(s.trim()));
+    const stop = parseFloat(r.stop_loss);
+    const posPct = bHigh > bLow ? Math.round(((curr - bLow) / (bHigh - bLow)) * 1000) / 10 : 50;
+    const clampPos = Math.max(0, Math.min(100, posPct));
+    const upPct = curr > 0 ? Math.round(((sellTop - curr) / curr) * 1000) / 10 : 0;
+    const dnPct = curr > 0 ? Math.round(((curr - stop) / curr) * 1000) / 10 : 0;
+    const rr = dnPct > 0 ? Math.round((upPct / dnPct) * 100) / 100 : 9.9;
+    const barColor = posPct <= 25 ? "#4ade80" : (posPct >= 75 ? "#f87171" : "#fbbf24");
+
+    return `
+      <div class="card" style="margin-bottom:0;">
+        <h2 style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+          <span>📐 ${label}（振幅 ${r.amp}%）</span>
+          <span class="badge">${r.status}</span>
+        </h2>
+        <div style="margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; font-size:0.84rem; margin-bottom:4px;">
+            <span style="color:#94a3b8;">目前箱體水位</span>
+            <strong style="color:${barColor};">${posPct}% 水位（${r.signal}）</strong>
+          </div>
+          <div class="progress-track" style="height:8px;">
+            <div class="progress-fill" style="width:${clampPos}%; background:${barColor};"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:0.76rem; color:#94a3b8;">
+            <span>箱底 ${prefix}${bLow}</span>
+            <span>中軸 ${prefix}${sellMid}</span>
+            <span>箱頂 ${prefix}${bHigh}</span>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:0.84rem;">
+          <div style="background:#0f172a; padding:8px 10px; border-radius:7px; border:1px solid #334155;">
+            <div style="color:#94a3b8; font-size:0.75rem;">🟢 分批低吸買區</div>
+            <div class="green-text">${prefix}${r.buy_zone}</div>
+          </div>
+          <div style="background:#0f172a; padding:8px 10px; border-radius:7px; border:1px solid #334155;">
+            <div style="color:#94a3b8; font-size:0.75rem;">🟡 分批高拋賣區</div>
+            <div class="gold-text">${prefix}${r.sell_zone}</div>
+          </div>
+          <div style="background:#0f172a; padding:8px 10px; border-radius:7px; border:1px solid #334155;">
+            <div style="color:#94a3b8; font-size:0.75rem;">🚨 破底停損 (-5%)</div>
+            <div class="red-text">${prefix}${stop} (-${dnPct}%)</div>
+          </div>
+          <div style="background:#0f172a; padding:8px 10px; border-radius:7px; border:1px solid #334155;">
+            <div style="color:#94a3b8; font-size:0.75rem;">⚖️ 即時盈虧比 (R/R)</div>
+            <div style="font-weight:bold; color:${rr >= 2 ? '#4ade80' : (rr >= 1.2 ? '#fbbf24' : '#f87171')};">${rr} 倍 (+${upPct}%)</div>
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
+  // 第二水庫下單與持有成本試算
+  const budget = Math.max(0, parseFloat(document.getElementById("userBudgetInput").value) || 0);
+  const userCost = parseFloat(document.getElementById("userCostInput").value);
+  const [buy2, buy1] = row60.buy_zone.split("~").map(s => parseFloat(s.trim()));
+  const [sellMid, sellTop] = row60.sell_zone.split("~").map(s => parseFloat(s.trim()));
+  const stop = parseFloat(row60.stop_loss);
+
+  const halfBudget = budget / 2;
+  const qty1 = buy1 > 0 ? (market === "TW" ? Math.floor(halfBudget / buy1) : (halfBudget / buy1).toFixed(2)) : 0;
+  const qty2 = buy2 > 0 ? (market === "TW" ? Math.floor(halfBudget / buy2) : (halfBudget / buy2).toFixed(2)) : 0;
+  const avgEntry = (buy1 + buy2) / 2;
+  const maxLossAmt = avgEntry > 0 ? Math.round(budget * ((avgEntry - stop) / avgEntry)) : 0;
+  const targetProfitAmt = avgEntry > 0 ? Math.round(budget * ((sellTop - avgEntry) / avgEntry)) : 0;
+
+  let holdingHtml = "";
+  if (!isNaN(userCost) && userCost > 0) {
+    const pnlPct = Math.round(((curr - userCost) / userCost) * 1000) / 10;
+    const pnlAmt = Math.round(budget * ((curr - userCost) / userCost));
+    const pnlCls = pnlPct >= 0 ? (market === "TW" ? "red-text" : "green-text") : (market === "TW" ? "green-text" : "red-text");
+    let holdAdvice = "";
+    if (curr <= stop) holdAdvice = `🚨 現價已跌破箱底停損線（${prefix}${stop}），建議嚴格執行停損保護本金。`;
+    else if (curr >= sellTop) holdAdvice = `🔴🔴 已達箱頂高拋目標（${prefix}${sellTop}），建議分批全數獲利了結！`;
+    else if (curr >= sellMid) holdAdvice = `🟠 已突破中軸（${prefix}${sellMid}），建議先減碼一半鎖定獲利，剩餘一半抱向箱頂 ${prefix}${sellTop}。`;
+    else if (pnlPct < -4) holdAdvice = `⚠️ 目前帳面小幅套牢，若未破停損線 ${prefix}${stop} 可續抱等反彈至成本或中軸 ${prefix}${sellMid}。`;
+    else holdAdvice = `⏳ 持倉處於箱體正常波動區間，防守設 ${prefix}${stop}，第一停利目標看 ${prefix}${sellMid}。`;
+
+    holdingHtml = `
+      <div style="background:#0f172a; border-left:4px solid #38bdf8; padding:10px 12px; border-radius:6px; margin-top:10px; font-size:0.86rem;">
+        📊 <strong>你的持倉損益診斷（均價 ${prefix}${userCost}）：</strong>
+        目前帳面報酬 <span class="${pnlCls}">${pnlPct >= 0 ? '+' : ''}${pnlPct}%（約 ${prefix}${pnlAmt.toLocaleString()}）</span>。<br>
+        💡 <strong>操作建議：</strong>${holdAdvice}
+      </div>
+    `;
+  }
+
+  // 交叉比對名人與法人持倉
+  const bareCode = symbol.replace(".TW", "");
+  const guruMatches = [];
+  FAMOUS_INVESTORS.forEach(g => {
+    const hit = g.holdings.find(h => h.ticker === symbol || h.ticker === bareCode || h.ticker.replace(".TW", "") === bareCode);
+    if (hit) {
+      guruMatches.push({
+        guruName: g.name,
+        styleTag: g.styleTag,
+        weight: hit.weight,
+        action: hit.action,
+        actType: hit.actType
+      });
+    }
+  });
+
+  const guruMatchHtml = guruMatches.length
+    ? guruMatches.map(m => {
+        const actCls = m.actType === "up" ? "bn-act-up" : (m.actType === "down" ? "bn-act-down" : "bn-act-flat");
+        return `
+          <div style="background:#0f172a; border:1px solid #334155; border-radius:8px; padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div>
+              <div style="font-weight:bold; font-size:0.86rem; color:#f8fafc;">${m.guruName}</div>
+              <div style="font-size:0.75rem; color:#94a3b8;">${m.styleTag} ｜ 配置定位：${m.weight}</div>
+            </div>
+            <span class="${actCls}">${m.action}</span>
+          </div>
+        `;
+      }).join("")
+    : `<div style="color:#94a3b8; font-size:0.85rem;">目前收錄的 11 大名人／法人前六大重倉清單中未直接列示 <strong>${symbol}</strong>（可能為分散配置標的）。</div>`;
+
+  reportEl.innerHTML = `
+    <div class="sg-hero">
+      <div class="sg-hero-top">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:1.25rem; font-weight:800; color:#f8fafc;">${symbol} ${name}</span>
+            <span class="badge">${market === "TW" ? "🇹🇼 台股" : "🇺🇸 美股"}</span>
+            <span class="badge" style="background:#4c1d95; color:#ddd6fe;">${row60.status}</span>
+          </div>
+          <div style="font-size:0.8rem; color:#94a3b8; margin-top:4px;">
+            技術結構提示：${row60.reject_reason || "符合標準橫盤箱體篩選條件"}
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div class="sg-price-big ${pDay.cls}">${prefix}${curr}</div>
+          <div style="font-size:0.84rem;" class="${pDay.cls}">今日 ${pDay.text}</div>
+        </div>
+      </div>
+
+      <div class="sg-perf-grid">
+        <div class="sg-perf-item">
+          <div style="font-size:0.75rem; color:#94a3b8;">當日漲跌</div>
+          <div style="font-size:0.88rem;" class="${pDay.cls}">${pDay.text}</div>
+        </div>
+        <div class="sg-perf-item">
+          <div style="font-size:0.75rem; color:#94a3b8;">7 日漲跌</div>
+          <div style="font-size:0.88rem;" class="${p7.cls}">${p7.text}</div>
+        </div>
+        <div class="sg-perf-item">
+          <div style="font-size:0.75rem; color:#94a3b8;">30 日漲跌</div>
+          <div style="font-size:0.88rem;" class="${p30.cls}">${p30.text}</div>
+        </div>
+        <div class="sg-perf-item">
+          <div style="font-size:0.75rem; color:#94a3b8;">半年 (120日)</div>
+          <div style="font-size:0.88rem;" class="${p120.cls}">${p120.text}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sg-dual-grid">
+      ${parseBoxMetrics(row60, "60日季箱體（短波段）")}
+      ${parseBoxMetrics(row120, "120日半年箱體（中長線）")}
+    </div>
+
+    <div class="card">
+      <h2>🎯 第二水庫分批下單試算（依據 60 日季箱體）</h2>
+      <div class="sg-calc-grid">
+        <div class="sg-calc-card">
+          <div style="font-size:0.76rem; color:#94a3b8;">🟢 第一批底倉（50% 預算）</div>
+          <div class="green-text" style="font-size:0.98rem;">掛單 ${prefix}${buy1}</div>
+          <div style="font-size:0.78rem; color:#cbd5e1;">約 ${qty1} 股（金額 ${prefix}${Math.round(halfBudget).toLocaleString()}）</div>
+        </div>
+        <div class="sg-calc-card">
+          <div style="font-size:0.76rem; color:#94a3b8;">🟢🟢 第二批加碼（50% 預算）</div>
+          <div class="green-text" style="font-size:0.98rem;">掛單 ${prefix}${buy2}</div>
+          <div style="font-size:0.78rem; color:#cbd5e1;">約 ${qty2} 股（金額 ${prefix}${Math.round(halfBudget).toLocaleString()}）</div>
+        </div>
+        <div class="sg-calc-card">
+          <div style="font-size:0.76rem; color:#94a3b8;">🟠 中軸減碼一半 / 🔴 箱頂全出</div>
+          <div class="gold-text" style="font-size:0.98rem;">${prefix}${sellMid} / ${prefix}${sellTop}</div>
+          <div style="font-size:0.78rem; color:#4ade80;">滿倉抱至箱頂預估獲利：+${prefix}${targetProfitAmt.toLocaleString()}</div>
+        </div>
+        <div class="sg-calc-card">
+          <div style="font-size:0.76rem; color:#94a3b8;">🚨 嚴守破底停損風控</div>
+          <div class="red-text" style="font-size:0.98rem;">跌破 ${prefix}${stop} 出場</div>
+          <div style="font-size:0.78rem; color:#f87171;">最大可控虧損：-${prefix}${maxLossAmt.toLocaleString()}</div>
+        </div>
+      </div>
+      ${holdingHtml}
+    </div>
+
+    <div class="card">
+      <h2>🏆 名人與法人籌碼交叉比對（${symbol}）</h2>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:8px;">
+        ${guruMatchHtml}
+      </div>
+    </div>
+  `;
+}
+
+/* ================= 4. 仿幣安 APP 風格「名人與台股/黃金主力持倉及水位」渲染引擎 ================= */
 function filterGuru(cat) {
   currentGuruFilter = cat;
   renderGuruPage();
@@ -1045,24 +1564,35 @@ async function switchMarket(market) {
   currentMarket = market;
   const tabTW = document.getElementById("tabTW");
   const tabUS = document.getElementById("tabUS");
+  const tabSINGLE = document.getElementById("tabSINGLE");
   const tabGURU = document.getElementById("tabGURU");
 
   tabTW.className = "tab-btn" + (market === "TW" ? " active" : "");
   tabUS.className = "tab-btn" + (market === "US" ? " active" : "");
+  tabSINGLE.className = "tab-btn" + (market === "SINGLE" ? " active-purple" : "");
   tabGURU.className = "tab-btn" + (market === "GURU" ? " active-gold" : "");
 
   const stockSection = document.getElementById("stockControlSection");
+  const singleSection = document.getElementById("singleSection");
   const guruSection = document.getElementById("guruSection");
 
+  stockSection.style.display = "none";
+  singleSection.style.display = "none";
+  guruSection.style.display = "none";
+
+  if (market === "SINGLE") {
+    singleSection.style.display = "block";
+    await initSingleStockPage();
+    return;
+  }
+
   if (market === "GURU") {
-    stockSection.style.display = "none";
     guruSection.style.display = "block";
     renderGuruPage();
     return;
   }
 
   stockSection.style.display = "block";
-  guruSection.style.display = "none";
 
   const sel = document.getElementById("strategySelect");
   if (market === "TW") {
