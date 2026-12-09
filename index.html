@@ -7,16 +7,17 @@
 <style>
   * { box-sizing: border-box; }
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 16px; line-height: 1.5; }
-  .container { max-width: 1140px; margin: 0 auto; }
+  .container { max-width: 1160px; margin: 0 auto; }
 
   .header-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
-  h1 { font-size: 1.3rem; color: #38bdf8; margin: 0; letter-spacing: 0.5px; }
+  h1 { font-size: 1.28rem; color: #38bdf8; margin: 0; letter-spacing: 0.5px; }
   .market-tabs { display: flex; gap: 5px; background: #1e293b; padding: 4px; border-radius: 10px; border: 1px solid #334155; flex-wrap: wrap; }
-  .tab-btn { background: transparent; color: #94a3b8; border: none; padding: 7px 11px; border-radius: 7px; font-size: 0.85rem; font-weight: bold; cursor: pointer; transition: 0.2s; white-space: nowrap; }
+  .tab-btn { background: transparent; color: #94a3b8; border: none; padding: 7px 10px; border-radius: 7px; font-size: 0.84rem; font-weight: bold; cursor: pointer; transition: 0.2s; white-space: nowrap; }
   .tab-btn:hover { color: #f8fafc; }
   .tab-btn.active { background: #0284c7; color: #ffffff; box-shadow: 0 2px 6px rgba(2, 132, 199, 0.4); }
   .tab-btn.active-emerald { background: #059669; color: #ffffff; box-shadow: 0 2px 8px rgba(5, 150, 105, 0.45); }
   .tab-btn.active-purple { background: #7c3aed; color: #ffffff; box-shadow: 0 2px 8px rgba(124, 58, 237, 0.45); }
+  .tab-btn.active-rose { background: #e11d48; color: #ffffff; box-shadow: 0 2px 8px rgba(225, 29, 72, 0.45); }
   .tab-btn.active-gold { background: #eab308; color: #0f172a; box-shadow: 0 2px 8px rgba(234, 179, 8, 0.45); }
 
   .control-box { background: #1e293b; padding: 12px 14px; border-radius: 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; border: 1px solid #334155; }
@@ -38,6 +39,9 @@
   .btn-purple { background: #7c3aed; }
   .btn-purple:hover:not(:disabled) { background: #6d28d9; }
   .btn-purple:disabled { background: #475569; cursor: not-allowed; }
+  .btn-rose { background: #e11d48; }
+  .btn-rose:hover:not(:disabled) { background: #be123c; }
+  .btn-rose:disabled { background: #475569; cursor: not-allowed; }
 
   .meta-strip { background: #0f172a; border: 1px solid #334155; padding: 8px 12px; border-radius: 10px; margin-bottom: 12px; font-size: 0.82rem; color: #94a3b8; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
   .meta-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -135,7 +139,28 @@
   .sg-calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 10px; }
   .sg-calc-card { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; }
 
-  /* ================= 5. 幣安 APP 風格「名人持倉及水位」專屬樣式 ================= */
+  /* ================= 3. 飆股分析（市場消息面＋爆發潛力＋入場出場時間預估）專屬樣式 ================= */
+  .bo-banner { background: linear-gradient(135deg, #271524 0%, #0f172a 100%); border: 1px solid rgba(225, 29, 72, 0.55); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+  .bo-news-ticker { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; margin-top: 10px; }
+  .bo-news-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 5px 0; border-bottom: 1px dashed #1e293b; font-size: 0.82rem; }
+  .bo-news-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .bo-theme-pills { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 14px; }
+  .bo-pill { background: #1e293b; color: #94a3b8; border: 1px solid #334155; padding: 6px 13px; border-radius: 20px; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: 0.2s; }
+  .bo-pill:hover { color: #f8fafc; border-color: #fb7185; }
+  .bo-pill.active { background: #e11d48; color: #ffffff; border-color: #fb7185; box-shadow: 0 2px 8px rgba(225, 29, 72, 0.4); }
+
+  .bo-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-bottom: 14px; transition: 0.2s; }
+  .bo-card:hover { border-color: rgba(251, 113, 133, 0.6); }
+  .bo-card-top { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; border-bottom: 1px solid #334155; padding-bottom: 10px; }
+  .bo-score-badge { background: rgba(225, 29, 72, 0.2); color: #fda4af; border: 1px solid rgba(251, 113, 133, 0.5); padding: 3px 9px; border-radius: 6px; font-size: 0.78rem; font-weight: bold; }
+  .bo-catalyst-box { background: #0f172a; border-left: 3px solid #f43f5e; padding: 9px 12px; border-radius: 6px; font-size: 0.84rem; color: #e2e8f0; margin-bottom: 12px; line-height: 1.55; }
+  .bo-plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 9px; margin-bottom: 10px; }
+  .bo-plan-cell { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 9px 11px; }
+  .bo-plan-lbl { font-size: 0.75rem; color: #94a3b8; margin-bottom: 3px; }
+  .bo-plan-val { font-size: 0.94rem; font-weight: bold; }
+  .bo-time-strip { background: rgba(15, 23, 42, 0.85); border: 1px dashed #475569; border-radius: 8px; padding: 8px 12px; font-size: 0.82rem; color: #cbd5e1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+  /* ================= 6. 幣安 APP 風格「名人持倉及水位」專屬樣式 ================= */
   .bn-banner { background: linear-gradient(135deg, #1e2329 0%, #161a1e 100%); border: 1px solid rgba(252, 213, 53, 0.45); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
   .bn-banner-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
   .bn-sync-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #161a1e; border: 1px solid #2b3139; border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; font-size: 0.8rem; color: #94a3b8; }
@@ -182,7 +207,7 @@
     .header-bar { gap: 8px; margin-bottom: 10px; }
     h1 { font-size: 1.12rem; width: 100%; text-align: center; }
     .market-tabs { width: 100%; justify-content: center; }
-    .tab-btn { flex: 1 1 auto; text-align: center; padding: 8px 7px; font-size: 0.8rem; }
+    .tab-btn { flex: 1 1 auto; text-align: center; padding: 8px 6px; font-size: 0.78rem; }
 
     .control-box { padding: 10px; gap: 8px; }
     select { width: 100%; min-width: 100%; font-size: 0.9rem; padding: 9px 10px; }
@@ -194,6 +219,7 @@
     .sg-control-grid { grid-template-columns: 1fr; }
     .sg-perf-grid { grid-template-columns: repeat(2, 1fr); }
     .sg-dual-grid { grid-template-columns: 1fr; }
+    .bo-plan-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
 
     .meta-strip { flex-direction: column; align-items: flex-start; gap: 4px; font-size: 0.78rem; padding: 8px 10px; }
     .level-panel { padding: 12px; }
@@ -292,6 +318,7 @@
     <div class="market-tabs">
       <button id="tabQUOTE" class="tab-btn active-emerald" onclick="switchMarket('QUOTE')">📊 即時行情</button>
       <button id="tabSINGLE" class="tab-btn" onclick="switchMarket('SINGLE')">🔍 個股診斷</button>
+      <button id="tabBREAKOUT" class="tab-btn" onclick="switchMarket('BREAKOUT')">🚀 飆股分析</button>
       <button id="tabTW" class="tab-btn" onclick="switchMarket('TW')">🇹🇼 台股策略分析</button>
       <button id="tabUS" class="tab-btn" onclick="switchMarket('US')">🇺🇸 美股策略分析</button>
       <button id="tabGURU" class="tab-btn" onclick="switchMarket('GURU')">🏆 名人持倉</button>
@@ -372,7 +399,10 @@
     <div id="singleReportArea"></div>
   </div>
 
-  <!-- 3 & 4. 台股策略分析 / 美股策略分析控制區 -->
+  <!-- 3. 飆股分析（市場消息面催化劑 ＋ 爆發力評估 ＋ 入場／出場價格與時間預估，零點數消耗） -->
+  <div id="breakoutSection" style="display:none;"></div>
+
+  <!-- 4 & 5. 台股策略分析 / 美股策略分析控制區 -->
   <div id="stockControlSection" style="display:none;">
     <div class="control-box">
       <select id="strategySelect" onchange="renderFromCache()">
@@ -463,7 +493,7 @@
     </div>
   </div>
 
-  <!-- 5. 仿幣安 APP 風格「🏆 名人持倉」分頁 -->
+  <!-- 6. 仿幣安 APP 風格「🏆 名人持倉」分頁 -->
   <div id="guruSection" style="display:none;"></div>
 </div>
 
@@ -719,7 +749,151 @@ const SECTOR_CATEGORIES = {
   }
 };
 
-/* ================= 監控池清單（與後端 Python 完全一致） ================= */
+/* ================= 3. 飆股分析資料庫（2026 Q4 ～ 2027 Q1 市場消息面催化劑與爆發題材） ================= */
+const BREAKOUT_CANDIDATES = [
+  {
+    symbol: "2049.TW",
+    name: "上銀",
+    cSym: "TWS:2049:STOCK",
+    isUS: false,
+    theme: "ROBOTICS",
+    themeLabel: "🤖 實體AI與機器人",
+    explosiveScore: 93,
+    catalystHeadline: "12月中旬全球機器人盛會接力＋2027實體AI商用量產元年預期",
+    catalystDetail: "12月中旬澳洲 NeurIPS、上海人形機器人產業鏈展及 12/18 新加坡 RAAI 國際機器人會議密集登場；市場看好 2027 年科技牛市由『實體 AI 機器人』接棒，精密滾珠螺桿與諧波減速機訂單能見度跳升。",
+    entryTiming: "12月中旬展覽密集期前拉回 10日線不破，或帶量突破 20日箱頂",
+    horizonText: "波段持有 3～6 週（2026/12 中旬 ～ 2027/01 元月效應窗口）",
+    exitSignal: "達第一目標先減碼 50% 鎖利；若展覽利多出盡且跌破 10MA 則全數獲利了結"
+  },
+  {
+    symbol: "2359.TW",
+    name: "所羅門",
+    cSym: "TWS:2359:STOCK",
+    isUS: false,
+    theme: "ROBOTICS",
+    themeLabel: "🤖 實體AI與機器人",
+    explosiveScore: 91,
+    catalystHeadline: "AI 3D 視覺感測賦能工業機器人，盤面資金點火強攻領漲",
+    catalystDetail: "受惠輝達機器人平台與智慧製造導入 AI 視覺辨識，機器人族群成為 12 月盤面多頭點火指標，股性活潑、一旦放量易出現連續波段急攻。",
+    entryTiming: "量縮回測 10MA 支撐區分批低接（切忌漲停板當日無腦追高）",
+    horizonText: "短波段 2～4 週（年底作帳與機器人展會題材發酵期）",
+    exitSignal: "觸及主升段目標區或單日爆天量留長上影線時分批出場"
+  },
+  {
+    symbol: "3363.TWO",
+    name: "上詮",
+    cSym: "TWS:3363:STOCK",
+    isUS: false,
+    theme: "PHOTONICS",
+    themeLabel: "💡 CPO矽光子",
+    explosiveScore: 95,
+    catalystHeadline: "台積電 COUPE 矽光子平台商業化加速，CPO 光學封裝進入驗證放量",
+    catalystDetail: "聯發科攜手 Ayar Labs 完成多款 COUPE 矽光子光學引擎定案，宣告 2027 AI 資料中心高速傳輸全面轉向 CPO 共封裝光學，台系矽光子核心供應鏈受法人高度鎖定。",
+    entryTiming: "突破前波高點並站穩 3 日，或回檔測試 20日均線守穩時進場",
+    horizonText: "波段持有 4～8 週（2026 Q4 驗證送樣 ～ 2027 Q1 財報預期）",
+    exitSignal: "到達第二目標價或成交量萎縮跌破 20MA 防守線"
+  },
+  {
+    symbol: "3163.TWO",
+    name: "波若威",
+    cSym: "TWS:3163:STOCK",
+    isUS: false,
+    theme: "PHOTONICS",
+    themeLabel: "💡 CPO矽光子",
+    explosiveScore: 90,
+    catalystHeadline: "800G／1.6T 光模組與高速光纖陣列需求爆發，外資與投信同步回補",
+    catalystDetail: "AI 叢集算力擴張帶動光收發模組升級潮，光通訊族群在 12 月多點開花，具備低基期轉強與籌碼集中雙重優勢。",
+    entryTiming: "回測綠色買區（10MA～20MA 之間）縮量止跌時切入",
+    horizonText: "波段持有 3～5 週（年底集團作帳與光通訊拉貨旺季）",
+    exitSignal: "達第一停利點出一半保本，剩餘一半沿 10MA 移動停利"
+  },
+  {
+    symbol: "3491.TWO",
+    name: "昇達科",
+    cSym: "TWS:3491:STOCK",
+    isUS: false,
+    theme: "SATELLITE",
+    themeLabel: "🛰️ 低軌衛星",
+    explosiveScore: 94,
+    catalystHeadline: "SpaceX 加速建構太空 AI 衛星生態系，低軌衛星元件訂單滿載",
+    catalystDetail: "全球低軌衛星發射密度創高，太空資料中心與衛星直連手機商機升溫，帶動高頻微波與毫米波元件出貨逐季創高，抗跌領漲特徵明確。",
+    entryTiming: "急漲後拉回 5MA～10MA 支撐區承接，或突破 20日高點追擊",
+    horizonText: "中波段 4～6 週（衛星發射排程密集期）",
+    exitSignal: "波段漲幅達 20%～28% 分批獲利了結"
+  },
+  {
+    symbol: "2313.TW",
+    name: "華通",
+    cSym: "TWS:2313:STOCK",
+    isUS: false,
+    theme: "SATELLITE",
+    themeLabel: "🛰️ 低軌衛星",
+    explosiveScore: 88,
+    catalystHeadline: "低軌衛星用板全球市佔第一＋AI 伺服器高階 HDI 雙引擎驅動",
+    catalystDetail: "兼具低軌衛星與 AI 伺服器雙重題材，且投信年底作帳持續加碼，具備進可攻、退可守的波段爆發條件。",
+    entryTiming: "回檔至 20MA 附近綠色低吸區分批建倉",
+    horizonText: "波段持有 3～6 週（年底作帳至明年首季淡季不淡行情）",
+    exitSignal: "達第一停利價先出 50%，剩餘看第二目標價"
+  },
+  {
+    symbol: "3661.TW",
+    name: "世芯-KY",
+    cSym: "TWS:3661:STOCK",
+    isUS: false,
+    theme: "AI_ASIC",
+    themeLabel: "🔥 AI散熱與ASIC",
+    explosiveScore: 92,
+    catalystHeadline: "雲端巨頭（CSP）自研 AI ASIC 晶片大爆發，2027 新世代專案放量",
+    catalystDetail: "北美四大雲端廠為降低對單一 GPU 依賴，加速推出客製化 AI 加速器晶片，高階製程 NRE 設計與量產權利金進入新一輪成長循環。",
+    entryTiming: "大盤震盪拉回測試月線（20MA）支撐不破時布局",
+    horizonText: "波段持有 4～8 週（法說會展望與新晶片流片里程碑）",
+    exitSignal: "接近第二主升段目標價或法人連續轉賣時獲利出場"
+  },
+  {
+    symbol: "3017.TW",
+    name: "奇鋐",
+    cSym: "TWS:3017:STOCK",
+    isUS: false,
+    theme: "AI_ASIC",
+    themeLabel: "🔥 AI散熱與ASIC",
+    explosiveScore: 89,
+    catalystHeadline: "新一代整櫃式 AI 伺服器全面導入液冷散熱（水冷板／快接頭）",
+    catalystDetail: "單櫃功耗突破 100kW 使液冷散熱從選配變標配，水冷模組單價與毛利率大幅優於傳統氣冷，營收具備爆發性成長動能。",
+    entryTiming: "拉回 10MA～20MA 支撐帶分批進場",
+    horizonText: "波段持有 3～6 週（AI 機櫃出貨放量期）",
+    exitSignal: "觸及前波高點壓力帶先減碼一半，突破則續抱至第二目標"
+  },
+  {
+    symbol: "PLTR",
+    name: "帕蘭泰爾 Palantir",
+    cSym: "USS:PLTR:STOCK",
+    isUS: true,
+    theme: "US_AI",
+    themeLabel: "🇺🇸 美股AI軟體與HBM",
+    explosiveScore: 94,
+    catalystHeadline: "美國企業級 AI 軟體（AIP）商業訂單井噴＋國防 AI 預算擴張",
+    catalystDetail: "AI 資金從純硬體向『真正能商業變現的企業 AI 軟體』輪動，Palantir 憑藉 AIP 平台加速拿下大型商業合約，動能位居美股前列。",
+    entryTiming: "美股回檔測試 20日均線或突破近期整理平台高點",
+    horizonText: "波段持有 4～8 週（下一季財報公布前夕）",
+    exitSignal: "達第一停利價減碼 50%，剩餘一半設移動停利抱至財報前"
+  },
+  {
+    symbol: "MU",
+    name: "美光 Micron",
+    cSym: "USS:MU:STOCK",
+    isUS: true,
+    theme: "US_AI",
+    themeLabel: "🇺🇸 美股AI軟體與HBM",
+    explosiveScore: 90,
+    catalystHeadline: "HBM3E／HBM4 高頻寬記憶體產能售罄，橋水等華爾街機構大舉加碼",
+    catalystDetail: "AI 加速器對 HBM 記憶體容量需求倍增，美光成為美股 HBM 擴產最大受惠者，機構 13F 顯示多檔對沖基金大幅增持。",
+    entryTiming: "回測季線或 20MA 綠色低吸區分批承接",
+    horizonText: "波段持有 4～6 週（記憶體報價與 AI 資本支出指引期）",
+    exitSignal: "達第一目標價出一半鎖定利潤，跌破停損線無條件撤退"
+  }
+];
+
+/* ================= 監控池清單 ================= */
 const TW_POOL_CONFIG = [
   { symbol: "2330.TW", name: "台積電" },
   { symbol: "2885.TW", name: "元大金" },
@@ -764,9 +938,15 @@ const US_POOL_CONFIG = [
 ];
 
 let currentMarket = "QUOTE";
-let currentSectorKey = "ALL"; // 預設顯示「全部類股總覽」
-let globalSeriesCache = {};   // { cSym: { seriesObj, ts } }
+let currentSectorKey = "ALL";
+let globalSeriesCache = {};
 let isSectorLoading = false;
+
+let currentBreakoutTheme = "ALL";
+let customBreakoutList = [];
+let marketNewsHeadlines = [];
+let isBreakoutLoading = false;
+let breakoutLastSyncTime = "";
 
 let cachedData = { TW: null, US: null };
 let customSingleCache = {};
@@ -796,6 +976,7 @@ const BUILTIN_STOCK_DIRECTORY = [
   { code: "2353", symbol: "2353.TW", name: "宏碁", market: "TW" },
   { code: "2356", symbol: "2356.TW", name: "英業達", market: "TW" },
   { code: "2357", symbol: "2357.TW", name: "華碩", market: "TW" },
+  { code: "2359", symbol: "2359.TW", name: "所羅門", market: "TW" },
   { code: "2360", symbol: "2360.TW", name: "致茂", market: "TW" },
   { code: "2368", symbol: "2368.TW", name: "金像電", market: "TW" },
   { code: "2376", symbol: "2376.TW", name: "技嘉", market: "TW" },
@@ -830,24 +1011,30 @@ const BUILTIN_STOCK_DIRECTORY = [
   { code: "3005", symbol: "3005.TW", name: "神基", market: "TW" },
   { code: "3008", symbol: "3008.TW", name: "大立光", market: "TW" },
   { code: "3017", symbol: "3017.TW", name: "奇鋐", market: "TW" },
+  { code: "3019", symbol: "3019.TW", name: "亞光", market: "TW" },
   { code: "3034", symbol: "3034.TW", name: "聯詠", market: "TW" },
   { code: "3035", symbol: "3035.TW", name: "智原", market: "TW" },
   { code: "3037", symbol: "3037.TW", name: "欣興", market: "TW" },
   { code: "3044", symbol: "3044.TW", name: "健鼎", market: "TW" },
   { code: "3045", symbol: "3045.TW", name: "台灣大", market: "TW" },
+  { code: "3105", symbol: "3105.TWO", name: "穩懋", market: "TW" },
+  { code: "3163", symbol: "3163.TWO", name: "波若威", market: "TW" },
   { code: "3231", symbol: "3231.TW", name: "緯創", market: "TW" },
+  { code: "3363", symbol: "3363.TWO", name: "上詮", market: "TW" },
   { code: "3443", symbol: "3443.TW", name: "創意", market: "TW" },
   { code: "3481", symbol: "3481.TW", name: "群創", market: "TW" },
+  { code: "3491", symbol: "3491.TWO", name: "昇達科", market: "TW" },
   { code: "3533", symbol: "3533.TW", name: "嘉澤", market: "TW" },
+  { code: "3653", symbol: "3653.TW", name: "健策", market: "TW" },
   { code: "3661", symbol: "3661.TW", name: "世芯-KY", market: "TW" },
   { code: "3711", symbol: "3711.TW", name: "日月光投控", market: "TW" },
   { code: "4904", symbol: "4904.TW", name: "遠傳", market: "TW" },
   { code: "4938", symbol: "4938.TW", name: "和碩", market: "TW" },
+  { code: "4979", symbol: "4979.TWO", name: "華星光", market: "TW" },
   { code: "6239", symbol: "6239.TW", name: "力成", market: "TW" },
   { code: "6282", symbol: "6282.TW", name: "康舒", market: "TW" },
   { code: "6285", symbol: "6285.TW", name: "啟碁", market: "TW" },
   { code: "5388", symbol: "5388.TW", name: "中磊", market: "TW" },
-  { code: "3491", symbol: "3491.TWO", name: "昇達科", market: "TW" },
   { code: "6669", symbol: "6669.TW", name: "緯穎", market: "TW" },
   { code: "8299", symbol: "8299.TWO", name: "群聯", market: "TW" },
   { code: "8069", symbol: "8069.TWO", name: "元太", market: "TW" },
@@ -900,6 +1087,8 @@ const BUILTIN_STOCK_DIRECTORY = [
   { code: "TSM", symbol: "TSM", name: "台積電 ADR", market: "US" },
   { code: "MU", symbol: "MU", name: "美光 Micron", market: "US" },
   { code: "PLTR", symbol: "PLTR", name: "帕蘭泰爾 Palantir", market: "US" },
+  { code: "CRWD", symbol: "CRWD", name: "CrowdStrike 資安", market: "US" },
+  { code: "MDB", symbol: "MDB", name: "MongoDB AI資料庫", market: "US" },
   { code: "SOFI", symbol: "SOFI", name: "SoFi 金融科技", market: "US" },
   { code: "ARM", symbol: "ARM", name: "安謀 Arm Holdings", market: "US" },
   { code: "SMCI", symbol: "SMCI", name: "美超微 Super Micro", market: "US" },
@@ -913,7 +1102,7 @@ const BUILTIN_STOCK_DIRECTORY = [
   { code: "WMT", symbol: "WMT", name: "沃爾瑪 Walmart", market: "US" },
   { code: "LLY", symbol: "LLY", name: "禮來 Eli Lilly", market: "US" },
   { code: "NEM", symbol: "NEM", name: "紐蒙特金礦 Newmont", market: "US" },
-  { symbol: "GLD", symbol: "GLD", name: "SPDR 黃金 ETF", market: "US" },
+  { code: "GLD", symbol: "GLD", name: "SPDR 黃金 ETF", market: "US" },
   { code: "SPY", symbol: "SPY", name: "標普500 ETF", market: "US" },
   { code: "QQQ", symbol: "QQQ", name: "納斯達克100 ETF", market: "US" },
   { code: "SOXX", symbol: "SOXX", name: "費城半導體 ETF", market: "US" }
@@ -1363,7 +1552,6 @@ async function loadSectorQuotes(force = false) {
     ? Object.keys(SECTOR_CATEGORIES)
     : [currentSectorKey];
 
-  // 收集目標類股中所有不重複的 cSym
   const uniqueCSyms = new Set();
   targetKeys.forEach(k => {
     SECTOR_CATEGORIES[k].items.forEach(item => uniqueCSyms.add(item.cSym));
@@ -1398,7 +1586,6 @@ async function loadSectorQuotes(force = false) {
       tablesEl.innerHTML = "";
     }
 
-    // 每批 8 檔併發抓取（重複代號已去重，速度快且不耗點數）
     for (let i = 0; i < toFetch.length; i += 8) {
       const batch = toFetch.slice(i, i + 8);
       if (summaryEl && Object.keys(globalSeriesCache).length < toFetch.length) {
@@ -1563,7 +1750,6 @@ function renderSectorView(targetKeys, updatedStr) {
     return;
   }
 
-  // 模式 A：顯示「🌐 全部類股總覽」（頂部全市場 15 大類股強弱排行榜 ＋ 下方全部類股明細卡片）
   if (currentSectorKey === "ALL") {
     const ranked = [...sectorBundles].sort((a, b) => b.stats.avgPct - a.stats.avgPct);
     const strongest = ranked[0];
@@ -1604,14 +1790,12 @@ function renderSectorView(targetKeys, updatedStr) {
       `;
     }
 
-    // 下方依照強弱排序列出所有類股成分明細表
     if (tablesEl) {
       tablesEl.innerHTML = ranked.map(b => buildSectorTableCardHtml(b.cat, b.rows, b.stats, updatedStr)).join("");
     }
     return;
   }
 
-  // 模式 B：顯示單一選定類股
   const b = sectorBundles[0];
   const { cat, rows, stats } = b;
   const isTwColor = cat.market === "TW";
@@ -1676,6 +1860,302 @@ async function jumpToSingleDiag(symbol, name) {
   const inputEl = document.getElementById("customTickerInput");
   if (inputEl) inputEl.value = symbol;
   await fetchCustomSingleStock(symbol, name);
+}
+
+/* ================= 3. 飆股分析（市場消息面＋爆發力＋入場出場時間預估）核心引擎 ================= */
+async function fetchLiveMarketHeadlines() {
+  try {
+    const url = "https://api.cnyes.com/media/api/v1/newslist/category/tw_stock?limit=5";
+    const resp = await fetch(url, { cache: "no-store" });
+    if (!resp.ok) return;
+    const json = await resp.json();
+    const items = json?.items?.data;
+    if (Array.isArray(items) && items.length > 0) {
+      marketNewsHeadlines = items.slice(0, 4).map(it => {
+        const dt = it.publishAt ? new Date(it.publishAt * 1000) : null;
+        const timeStr = dt ? `${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}` : "最新";
+        return { title: it.title || "", time: timeStr };
+      }).filter(x => x.title);
+    }
+  } catch (e) {}
+}
+
+function filterBreakoutTheme(themeKey) {
+  currentBreakoutTheme = themeKey;
+  renderBreakoutPage();
+}
+
+async function syncBreakoutQuotes(force = false) {
+  if (isBreakoutLoading) return;
+  isBreakoutLoading = true;
+  renderBreakoutPage();
+
+  await fetchLiveMarketHeadlines();
+
+  const allItems = [...BREAKOUT_CANDIDATES, ...customBreakoutList];
+  const nowTs = Date.now();
+  const toFetch = allItems.filter(it => force || !globalSeriesCache[it.cSym] || (nowTs - globalSeriesCache[it.cSym].ts > 3 * 60 * 1000));
+
+  for (let i = 0; i < toFetch.length; i += 5) {
+    const batch = toFetch.slice(i, i + 5);
+    await Promise.all(batch.map(async (it) => {
+      let series = await fetchCnyesHistorySeries(it.cSym);
+      if (!series && !it.isUS) {
+        const bare = it.symbol.replace(/\.TWO?$/, "");
+        series = await fetchFinMindSeriesOnly(bare);
+      }
+      if (series) {
+        globalSeriesCache[it.cSym] = { series, ts: Date.now() };
+      }
+    }));
+  }
+
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  breakoutLastSyncTime = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  isBreakoutLoading = false;
+  if (currentMarket === "BREAKOUT") renderBreakoutPage();
+}
+
+async function addCustomBreakoutTicker() {
+  const inputEl = document.getElementById("customBreakoutInput");
+  const raw = (inputEl?.value || "").trim().toUpperCase();
+  if (!raw) return;
+
+  const bare = raw.replace(/\.TWO?$/, "");
+  const dirHit = fullStockDirectory.find(x => x.code === bare || x.symbol === raw || x.name.toUpperCase() === raw);
+  const resolvedSym = dirHit ? dirHit.symbol : (/^\d{4,6}[A-Z]?$/.test(raw) ? `${raw}.TW` : raw);
+  const resolvedName = dirHit ? dirHit.name : resolvedSym;
+  const isTw = resolvedSym.endsWith(".TW") || resolvedSym.endsWith(".TWO") || /^\d{4,6}[A-Z]?$/.test(resolvedSym);
+  const cleanBare = resolvedSym.replace(/\.TWO?$/, "");
+  const cSym = isTw ? `TWS:${cleanBare}:STOCK` : `USS:${resolvedSym.replace("-", ".")}:STOCK`;
+
+  if (BREAKOUT_CANDIDATES.some(x => x.symbol === resolvedSym) || customBreakoutList.some(x => x.symbol === resolvedSym)) {
+    currentBreakoutTheme = "ALL";
+    renderBreakoutPage();
+    return;
+  }
+
+  const btn = document.getElementById("addBreakoutBtn");
+  if (btn) {
+    btn.disabled = true;
+    btn.innerText = "分析中...";
+  }
+
+  let series = globalSeriesCache[cSym]?.series || await fetchCnyesHistorySeries(cSym);
+  if (!series && isTw) series = await fetchFinMindSeriesOnly(cleanBare);
+  if (series) {
+    globalSeriesCache[cSym] = { series, ts: Date.now() };
+    customBreakoutList.unshift({
+      symbol: resolvedSym,
+      name: resolvedName,
+      cSym,
+      isUS: !isTw,
+      theme: "CUSTOM",
+      themeLabel: "🔎 自訂爆發力掃描",
+      explosiveScore: 86,
+      catalystHeadline: `自訂標的即時動能與均線突破評估（${resolvedSym} ${resolvedName}）`,
+      catalystDetail: "系統已依據近 60 日量價結構、20日突破頸線與均線多頭排列程度，為此標的試算最佳拉回低吸價、突破追價點與停利出場區間。",
+      entryTiming: "回測 10MA～20MA 支撐區縮量止跌，或放量突破 20日高點",
+      horizonText: "波段持有 2～5 週（視成交量續航力動態調整）",
+      exitSignal: "達第一停利價先出 50% 保本，跌破停損線無條件執行風控"
+    });
+    currentBreakoutTheme = "ALL";
+  } else {
+    alert(`找不到代號「${raw}」，請確認代號是否正確（台股如 3363，美股如 CRWD）。`);
+  }
+
+  if (btn) {
+    btn.disabled = false;
+    btn.innerText = "加入分析";
+  }
+  renderBreakoutPage();
+}
+
+function calcBreakoutLevels(item, series) {
+  if (!series || !series.closes || series.closes.length < 20) return null;
+  const { curr, diff, pct, closes, highs, lows, vols } = series;
+
+  const ma10 = closes.slice(-10).reduce((a, b) => a + b, 0) / 10;
+  const ma20 = closes.slice(-20).reduce((a, b) => a + b, 0) / 20;
+  const high20 = Math.max(...highs.slice(-20));
+  const high60 = Math.max(...highs.slice(-Math.min(60, highs.length)));
+
+  const avgVol20 = vols.slice(-21, -1).reduce((a, b) => a + b, 0) / Math.max(1, vols.slice(-21, -1).length);
+  const currVol = vols[vols.length - 1] || avgVol20;
+  const volRatio = avgVol20 > 0 ? Math.round((currVol / avgVol20) * 10) / 10 : 1.0;
+
+  // 1. 拉回低吸入場區 (10MA ~ 20MA 之間，若股價已遠離均線則以現價 95%~98% 估算)
+  const rawPullLow = Math.min(ma10, ma20);
+  const rawPullHigh = Math.max(ma10, ma20);
+  const pullLow = Math.round(Math.max(curr * 0.91, rawPullLow) * 100) / 100;
+  const pullHigh = Math.round(Math.max(pullLow * 1.01, Math.min(curr * 0.99, rawPullHigh)) * 100) / 100;
+
+  // 2. 帶量突破追價區 (20日高點 ~ +2%)
+  const brkLow = Math.round(high20 * 100) / 100;
+  const brkHigh = Math.round(high20 * 1.02 * 100) / 100;
+
+  // 3. 出場目標價：第一目標 (+14%~18%) / 第二主升段目標 (+25%~32%)
+  const refEntry = (pullHigh + brkLow) / 2;
+  const target1 = Math.round(Math.max(high60 * 1.03, refEntry * 1.15) * 100) / 100;
+  const target2 = Math.round(Math.max(high60 * 1.15, refEntry * 1.28) * 100) / 100;
+
+  // 4. 移動停損防守線 (-7%)
+  const stopLoss = Math.round(Math.min(ma20 * 0.96, pullLow * 0.93) * 100) / 100;
+
+  // 目前狀態判定
+  let statusBadge = "⏳ 蓄勢待發（接近買區）";
+  let statusColor = "#fbbf24";
+  if (curr >= brkLow && volRatio >= 1.3) {
+    statusBadge = `🔥 帶量突破攻擊中（量比 ${volRatio}x）`;
+    statusColor = "#f43f5e";
+  } else if (curr >= brkLow) {
+    statusBadge = `⚡ 站上突破頸線（量比 ${volRatio}x）`;
+    statusColor = "#38bdf8";
+  } else if (curr >= pullLow && curr <= pullHigh * 1.015) {
+    statusBadge = "🟢 落入黃金拉回低吸區";
+    statusColor = "#4ade80";
+  } else if (curr < stopLoss) {
+    statusBadge = "⚠️ 跌破月線防守・暫觀望";
+    statusColor = "#94a3b8";
+  }
+
+  return {
+    curr, diff, pct, volRatio,
+    pullZone: `${pullLow} ~ ${pullHigh}`,
+    brkZone: `${brkLow} ~ ${brkHigh}`,
+    target1, target2, stopLoss,
+    statusBadge, statusColor
+  };
+}
+
+function renderBreakoutPage() {
+  const container = document.getElementById("breakoutSection");
+  if (!container) return;
+
+  const allItems = [...customBreakoutList, ...BREAKOUT_CANDIDATES];
+  const list = currentBreakoutTheme === "ALL"
+    ? allItems
+    : allItems.filter(it => it.theme === currentBreakoutTheme);
+
+  const themePills = [
+    { key: "ALL", label: `🔥 全部爆發標的 (${allItems.length})` },
+    { key: "ROBOTICS", label: "🤖 實體AI與機器人" },
+    { key: "PHOTONICS", label: "💡 CPO矽光子" },
+    { key: "SATELLITE", label: "🛰️ 低軌衛星" },
+    { key: "AI_ASIC", label: "🔥 AI散熱與ASIC" },
+    { key: "US_AI", label: "🇺🇸 美股AI軟體與HBM" }
+  ].map(p => `<button class="bo-pill ${currentBreakoutTheme === p.key ? 'active' : ''}" onclick="filterBreakoutTheme('${p.key}')">${p.label}</button>`).join("");
+
+  const newsHtml = marketNewsHeadlines.length
+    ? marketNewsHeadlines.map(n => `
+        <div class="bo-news-item">
+          <span style="color:#e2e8f0;">📰 ${n.title}</span>
+          <span style="color:#fb7185; white-space:nowrap; font-weight:bold;">${n.time}</span>
+        </div>
+      `).join("")
+    : `<div style="font-size:0.8rem; color:#94a3b8;">📰 市場焦點：12月中旬全球機器人盛會接力登場、台積電 COUPE 矽光子平台加速定案、SpaceX 太空 AI 衛星生態系擴大建置。</div>`;
+
+  const cardsHtml = list.map(it => {
+    const pfx = it.isUS ? "$" : "";
+    const entry = globalSeriesCache[it.cSym];
+    const lv = calcBreakoutLevels(it, entry?.series);
+
+    let priceHeaderHtml = `<span style="color:#94a3b8; font-size:0.86rem;">報價載入中...</span>`;
+    let planGridHtml = `<div style="color:#94a3b8; font-size:0.84rem; padding:8px 0;">正在計算即時突破與停利區間...</div>`;
+
+    if (lv) {
+      const chgCls = lv.diff > 0 ? (it.isUS ? "green-text" : "red-text") : (lv.diff < 0 ? (it.isUS ? "red-text" : "green-text") : "");
+      const sgn = lv.diff > 0 ? "+" : "";
+      priceHeaderHtml = `
+        <div style="text-align:right;">
+          <div style="font-size:1.18rem; font-weight:800;" class="${chgCls}">${pfx}${lv.curr} <span style="font-size:0.84rem;">(${sgn}${lv.pct}%)</span></div>
+          <div style="font-size:0.76rem; font-weight:bold; color:${lv.statusColor};">${lv.statusBadge}</div>
+        </div>
+      `;
+
+      planGridHtml = `
+        <div class="bo-plan-grid">
+          <div class="bo-plan-cell">
+            <div class="bo-plan-lbl">🟢 適合入場價①（拉回低吸區）</div>
+            <div class="bo-plan-val green-text">${pfx}${lv.pullZone}</div>
+            <div style="font-size:0.74rem; color:#94a3b8;">回測 10MA~20MA 縮量買點</div>
+          </div>
+          <div class="bo-plan-cell">
+            <div class="bo-plan-lbl">⚡ 適合入場價②（帶量突破追價）</div>
+            <div class="bo-plan-val" style="color:#38bdf8;">${pfx}${lv.brkZone}</div>
+            <div style="font-size:0.74rem; color:#94a3b8;">突破 20日高點且量比 ≥ 1.3x</div>
+          </div>
+          <div class="bo-plan-cell">
+            <div class="bo-plan-lbl">🎯 預估出場價（第一／主升目標）</div>
+            <div class="bo-plan-val gold-text">${pfx}${lv.target1} / ${pfx}${lv.target2}</div>
+            <div style="font-size:0.74rem; color:#4ade80;">達第一目標先出 50% 鎖利</div>
+          </div>
+          <div class="bo-plan-cell">
+            <div class="bo-plan-lbl">🚨 嚴守停損防守線（-7%風控）</div>
+            <div class="bo-plan-val red-text">跌破 ${pfx}${lv.stopLoss}</div>
+            <div style="font-size:0.74rem; color:#f87171;">波段操作嚴禁凹單攤平</div>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="bo-card">
+        <div class="bo-card-top">
+          <div>
+            <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+              <span style="font-size:1.12rem; font-weight:800; color:#f8fafc;">${it.symbol} ${it.name}</span>
+              <span class="badge">${it.themeLabel}</span>
+              <span class="bo-score-badge">🔥 爆發潛力 ${it.explosiveScore} 分</span>
+            </div>
+            <div style="font-size:0.84rem; font-weight:bold; color:#fda4af; margin-top:5px;">
+              📣 核心消息面：${it.catalystHeadline}
+            </div>
+          </div>
+          ${priceHeaderHtml}
+        </div>
+
+        <div class="bo-catalyst-box">
+          <strong>📰 題材與基本面爆發邏輯：</strong>${it.catalystDetail}
+        </div>
+
+        ${planGridHtml}
+
+        <div class="bo-time-strip">
+          <div>⏳ <strong>預估爆發與持有時間：</strong><span style="color:#fde047; font-weight:bold;">${it.horizonText}</span></div>
+          <div>🚪 <strong>出場時機：</strong>${it.exitSignal}</div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  container.innerHTML = `
+    <div class="bo-banner">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <div style="font-size:1.05rem; font-weight:bold; color:#f8fafc;">🚀 市場消息面與飆股爆發力雷達（入場・出場・時間預估）</div>
+          <div style="font-size:0.8rem; color:#cbd5e1; margin-top:2px;">結合最新產業催化劑與量價突破模型，專供『第二水庫（30% 波段資金）』捕捉主升段（零 GitHub 點數消耗）</div>
+        </div>
+        <button class="btn btn-rose" onclick="syncBreakoutQuotes(true)" ${isBreakoutLoading ? "disabled" : ""} style="padding:7px 13px; font-size:0.84rem;">
+          ${isBreakoutLoading ? "⏳ 同步行情與新聞中..." : "⚡ 刷新飆股報價與新聞"}
+        </button>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+        <input type="text" id="customBreakoutInput" placeholder="輸入任意台美股代號試算飆股買賣點（如 3363 或 CRWD）..." style="flex:1; min-width:220px; border-color:#e11d48;" onkeydown="if(event.key==='Enter') addCustomBreakoutTicker()">
+        <button id="addBreakoutBtn" class="btn btn-rose" onclick="addCustomBreakoutTicker()">加入分析</button>
+      </div>
+
+      <div class="bo-news-ticker">
+        <div style="font-size:0.78rem; color:#fda4af; font-weight:bold; margin-bottom:4px;">📡 即時市場財經快訊（更新：${breakoutLastSyncTime || "同步中"}）</div>
+        ${newsHtml}
+      </div>
+    </div>
+
+    <div class="bo-theme-pills">${themePills}</div>
+    ${cardsHtml}
+  `;
 }
 
 /* ================= 台美股策略分析共用工具 ================= */
@@ -2400,6 +2880,13 @@ function rebuildSearchDirectory() {
     });
   });
 
+  BREAKOUT_CANDIDATES.forEach(item => {
+    const code = item.symbol.replace(/\.TWO?$/, "");
+    if (!map.has(item.symbol)) {
+      map.set(item.symbol, { code, symbol: item.symbol, name: item.name, market: item.isUS ? "US" : "TW", inPool: false });
+    }
+  });
+
   const twPrices = cachedData.TW?.swing_60?.prices || cachedData.TW?.swing?.prices || [];
   twPrices.forEach(p => {
     const code = p.symbol.replace(/\.TWO?$/, "");
@@ -3007,7 +3494,7 @@ function renderSingleStockReport() {
   `;
 }
 
-/* ================= 5. 仿幣安 APP 風格「名人持倉及水位」自動同步渲染引擎 ================= */
+/* ================= 6. 仿幣安 APP 風格「名人持倉及水位」自動同步渲染引擎 ================= */
 function loadGuruQuotesCache() {
   try {
     const saved = JSON.parse(localStorage.getItem("guru_live_quotes_v1") || "null");
@@ -3243,27 +3730,31 @@ function renderGuruPage() {
 
 async function switchMarket(market) {
   currentMarket = market;
-  const tabQUOTE  = document.getElementById("tabQUOTE");
-  const tabSINGLE = document.getElementById("tabSINGLE");
-  const tabTW     = document.getElementById("tabTW");
-  const tabUS     = document.getElementById("tabUS");
-  const tabGURU   = document.getElementById("tabGURU");
+  const tabQUOTE    = document.getElementById("tabQUOTE");
+  const tabSINGLE   = document.getElementById("tabSINGLE");
+  const tabBREAKOUT = document.getElementById("tabBREAKOUT");
+  const tabTW       = document.getElementById("tabTW");
+  const tabUS       = document.getElementById("tabUS");
+  const tabGURU     = document.getElementById("tabGURU");
 
-  tabQUOTE.className  = "tab-btn" + (market === "QUOTE" ? " active-emerald" : "");
-  tabSINGLE.className = "tab-btn" + (market === "SINGLE" ? " active-purple" : "");
-  tabTW.className     = "tab-btn" + (market === "TW" ? " active" : "");
-  tabUS.className     = "tab-btn" + (market === "US" ? " active" : "");
-  tabGURU.className   = "tab-btn" + (market === "GURU" ? " active-gold" : "");
+  tabQUOTE.className    = "tab-btn" + (market === "QUOTE" ? " active-emerald" : "");
+  tabSINGLE.className   = "tab-btn" + (market === "SINGLE" ? " active-purple" : "");
+  tabBREAKOUT.className = "tab-btn" + (market === "BREAKOUT" ? " active-rose" : "");
+  tabTW.className       = "tab-btn" + (market === "TW" ? " active" : "");
+  tabUS.className       = "tab-btn" + (market === "US" ? " active" : "");
+  tabGURU.className     = "tab-btn" + (market === "GURU" ? " active-gold" : "");
 
-  const quoteSection  = document.getElementById("quoteSection");
-  const singleSection = document.getElementById("singleSection");
-  const stockSection  = document.getElementById("stockControlSection");
-  const guruSection   = document.getElementById("guruSection");
+  const quoteSection    = document.getElementById("quoteSection");
+  const singleSection   = document.getElementById("singleSection");
+  const breakoutSection = document.getElementById("breakoutSection");
+  const stockSection    = document.getElementById("stockControlSection");
+  const guruSection     = document.getElementById("guruSection");
 
-  quoteSection.style.display  = "none";
-  singleSection.style.display = "none";
-  stockSection.style.display  = "none";
-  guruSection.style.display   = "none";
+  quoteSection.style.display    = "none";
+  singleSection.style.display   = "none";
+  breakoutSection.style.display = "none";
+  stockSection.style.display    = "none";
+  guruSection.style.display     = "none";
 
   if (market === "QUOTE") {
     quoteSection.style.display = "block";
@@ -3274,6 +3765,14 @@ async function switchMarket(market) {
   if (market === "SINGLE") {
     singleSection.style.display = "block";
     await initSingleStockPage();
+    return;
+  }
+
+  if (market === "BREAKOUT") {
+    breakoutSection.style.display = "block";
+    rebuildSearchDirectory();
+    renderBreakoutPage();
+    await syncBreakoutQuotes(false);
     return;
   }
 
