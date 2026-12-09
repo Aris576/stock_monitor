@@ -341,8 +341,38 @@ let isUpdatingNow = false;
 let lastRefreshTs = 0;
 let currentGuruFilter = "ALL";
 
-/* ================= 2026 Q3/Q4 美股名人 ＋ 台股法人 ＋ 黃金主力持倉資料庫 ================= */
+/* ================= 2026 Q3/Q4 美股名人 ＋ 台股法人（含八大官股） ＋ 黃金主力持倉資料庫 ================= */
 const FAMOUS_INVESTORS = [
+  {
+    id: "tw_gov_banks",
+    avatar: "官股",
+    avatarType: "tw",
+    name: "八大官股行庫（台股國家隊護盤）",
+    fund: "臺灣銀行 / 土地銀行 / 兆豐 / 第一 / 華南 / 彰銀 / 合庫 / 台企銀",
+    category: "TW_GURU",
+    styleTag: "🇹🇼 台股法人",
+    filingPeriod: "2026 年 12 月最新護盤買賣超",
+    stockWaterLevel: 78,
+    cashWaterLevel: 22,
+    aumText: "外資賣超時的逆勢承接主力",
+    posture: "逢急跌護盤低接・專買權值與高息ETF",
+    postureColor: "#0ecb81",
+    segments: [
+      { label: "2330 台積電", pct: 32, color: "#38bdf8" },
+      { label: "0050/00919/00878", pct: 28, color: "#0ecb81" },
+      { label: "2886/2891 官股金控", pct: 22, color: "#fcd535" },
+      { label: "2412 中華電信", pct: 18, color: "#a855f7" }
+    ],
+    holdings: [
+      { ticker: "2330.TW", name: "台積電", weight: "護盤首選", action: "急跌買超", actType: "up" },
+      { ticker: "0050.TW", name: "元大台灣50", weight: "指數穩定", action: "逢低承接", actType: "up" },
+      { ticker: "00919.TW", name: "群益精選高息", weight: "高息護盤", action: "連續買超", actType: "up" },
+      { ticker: "2886.TW", name: "兆豐金", weight: "官股龍頭", action: "穩盤加碼", actType: "up" },
+      { ticker: "2891.TW", name: "中信金", weight: "大型金控", action: "逢低低接", actType: "up" },
+      { ticker: "2382.TW", name: "廣達", weight: "電子權值", action: "反彈調節", actType: "down" }
+    ],
+    insight: "八大官股行庫是台股最經典的『逆勢抄底風向球』——每當外資大賣超、加權指數重挫時，官股券商就會大舉買進台積電（2330）、0050 與 00919 護盤；等到大盤反彈大漲時再逢高調節。當你看到大盤觸發『第三水庫（80% 右側站穩 5MA）』且官股連續買超時，底部確認度最高。"
+  },
   {
     id: "tw_trust",
     avatar: "台投",
@@ -462,6 +492,35 @@ const FAMOUS_INVESTORS = [
       { ticker: "00635U", name: "台股黃金ETF", weight: "台幣避險", action: "分批配置", actType: "up" }
     ],
     insight: "達里歐指出在『通膨黏著（3.7%）＋ 央行升息』的環境下，純現金實質購買力會被稀釋。若你想在三水庫之外增加避險部位，可從『第三水庫（20% 預備金）』中撥出 5%～10% 配置黃金 ETF（如美股 GLD 或台股 00635U），兼顧抗通膨與股市暴跌時的逆勢上漲保護。"
+  },
+  {
+    id: "duan_yongping",
+    avatar: "段",
+    name: "段永平 Duan Yongping",
+    fund: "H&H International Investment",
+    category: "DEFENSE",
+    styleTag: "🛡️ 高現金防禦",
+    filingPeriod: "2026 Q3 13F 申報",
+    stockWaterLevel: 72,
+    cashWaterLevel: 28,
+    aumText: "$145.0 億 (極度集中長線持有)",
+    posture: "買好公司抱緊不動・大跌才動用現金",
+    postureColor: "#0ecb81",
+    segments: [
+      { label: "AAPL 蘋果", pct: 60, color: "#fcd535" },
+      { label: "BRK-B 波克夏", pct: 18, color: "#0ecb81" },
+      { label: "GOOGL 谷歌", pct: 10, color: "#38bdf8" },
+      { label: "PDD/OXY 其他", pct: 12, color: "#475569" }
+    ],
+    holdings: [
+      { ticker: "AAPL", name: "蘋果", weight: "60.4%", action: "第一核心重倉", actType: "flat" },
+      { ticker: "BRK-B", name: "波克夏B股", weight: "17.8%", action: "長線壓艙石", actType: "up" },
+      { ticker: "GOOGL", name: "Alphabet", weight: "9.6%", action: "核心持有", actType: "flat" },
+      { ticker: "OXY", name: "西方石油", weight: "4.1%", action: "逢低加碼", actType: "up" },
+      { ticker: "PDD", name: "拼多多", weight: "5.2%", action: "波段調節", actType: "down" },
+      { ticker: "TSM", name: "台積電ADR", weight: "1.5%", action: "長線觀察", actType: "flat" }
+    ],
+    insight: "華人價值投資標竿段永平長期將 85% 以上股票部位集中在蘋果、波克夏與谷歌三大護城河龍頭，並保留約 28% 現金與收息部位等待市場恐慌。這與你『第一水庫（50% 核心）鎖死 0050 + 00919 雙龍頭、無視短期雜音』的投資哲學完全契合。"
   },
   {
     id: "buffett",
@@ -964,8 +1023,8 @@ function renderGuruPage() {
     <div class="bn-banner">
       <div class="bn-banner-top">
         <div>
-          <div style="font-size:1rem; font-weight:bold; color:#eaecef;">🏆 全球名人・台股法人・黃金央行持倉水位雷達</div>
-          <div style="font-size:0.8rem; color:#848e9c; margin-top:2px;">整合美股 13F 巨頭、台股外資投信籌碼、以及世界黃金協會（WGC）2026 Q3/Q4 數據（零點數消耗）</div>
+          <div style="font-size:1rem; font-weight:bold; color:#eaecef;">🏆 全球名人・台股官股法人・黃金央行持倉水位雷達</div>
+          <div style="font-size:0.8rem; color:#848e9c; margin-top:2px;">整合美股 13F 巨頭、台股八大官股與外資投信籌碼、以及世界黃金協會（WGC）2026 Q3/Q4 數據（零點數消耗）</div>
         </div>
         <span class="bn-tag">平均配置水位 ${avgStockLevel}% ｜ 現金 ${avgCashLevel}%</span>
       </div>
@@ -973,7 +1032,7 @@ function renderGuruPage() {
         <div class="progress-fill" style="width:${avgStockLevel}%; background:linear-gradient(90deg, #0ecb81, #fcd535);"></div>
       </div>
       <div style="font-size:0.82rem; color:#cbd5e1;">
-        🧭 <strong>跨市場風向總結：</strong>美股價值派（巴菲特 46%）與台股外資（62%）目前皆採<strong>偏緊縮高現金防禦</strong>；內資投信（88%）集中作帳 AI 載板與金控；<strong>全球央行則趁金價回檔連續增持黃金</strong>作為抗通膨護城河。
+        🧭 <strong>跨市場風向總結：</strong>美股價值派（巴菲特 46%、段永平 72%）與台股外資（62%）目前皆採<strong>偏緊縮高現金防禦</strong>；<strong>台股八大官股（78%）與全球央行（82%）則在回檔時逆勢低接台積電、0050、00919 與黃金</strong>作為長線護城河。
       </div>
     </div>
 
