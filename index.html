@@ -277,8 +277,8 @@
         <option value="crash">3️⃣ 大盤急跌落底偵測（20%左側試單 ＋ 80%右側站穩主力單）</option>
       </select>
       <div class="btn-group">
-        <button id="triggerBtn" class="btn btn-trigger" onclick="triggerCloudUpdate()">⚡ 雲端更新報價</button>
-        <button id="refreshBtn" class="btn btn-refresh" onclick="handleManualRefresh()">🔄 刷新畫面</button>
+        <button id="triggerBtn" class="btn btn-trigger" onclick="smartUpdateQuotes()">⚡ 即時更新報價</button>
+        <button id="refreshBtn" class="btn btn-refresh" onclick="handleManualRefresh()">🔄 讀取雲端檔</button>
         <button class="btn btn-key" onclick="setGithubToken()">🔑 設定金鑰</button>
       </div>
     </div>
@@ -290,7 +290,7 @@
       <div class="meta-row">
         <span>更新時間：<strong id="updateTime" style="color:#38bdf8;">-</strong></span>
         <span>｜</span>
-        <span>今日額度：<strong id="quotaDisplay" style="color:#4ade80;">0 / 12 次</strong></span>
+        <span>雲端備援額度：<strong id="quotaDisplay" style="color:#4ade80;">0 / 12 次</strong></span>
         <span id="cooldownHint" style="color:#fbbf24;"></span>
       </div>
     </div>
@@ -424,6 +424,50 @@ const SAFE_LIMITS = {
   MAX_POLL_ATTEMPTS: 5
 };
 
+/* ================= 監控池清單（與後端 Python 完全一致） ================= */
+const TW_POOL_CONFIG = [
+  { symbol: "2330.TW", name: "台積電" },
+  { symbol: "2885.TW", name: "元大金" },
+  { symbol: "2883.TW", name: "凱基金" },
+  { symbol: "2891.TW", name: "中信金" },
+  { symbol: "2886.TW", name: "兆豐金" },
+  { symbol: "2412.TW", name: "中華電" },
+  { symbol: "3037.TW", name: "欣興" },
+  { symbol: "6282.TW", name: "康舒" },
+  { symbol: "2382.TW", name: "廣達" },
+  { symbol: "3231.TW", name: "緯創" },
+  { symbol: "2301.TW", name: "光寶科" },
+  { symbol: "2313.TW", name: "華通" },
+  { symbol: "3044.TW", name: "健鼎" },
+  { symbol: "2308.TW", name: "台達電" },
+  { symbol: "00919.TW", name: "群益台灣精選高息" },
+  { symbol: "00878.TW", name: "國泰永續高股息" },
+  { symbol: "0056.TW", name: "元大高股息" },
+  { symbol: "0050.TW", name: "元大台灣50" }
+];
+
+const US_POOL_CONFIG = [
+  { symbol: "AAPL", name: "蘋果 Apple" },
+  { symbol: "MSFT", name: "微軟 Microsoft" },
+  { symbol: "NVDA", name: "輝達 NVIDIA" },
+  { symbol: "GOOGL", name: "谷歌 Alphabet" },
+  { symbol: "AMZN", name: "亞馬遜 Amazon" },
+  { symbol: "META", name: "Meta 臉書" },
+  { symbol: "TSLA", name: "特斯拉 Tesla" },
+  { symbol: "AVGO", name: "博通 Broadcom" },
+  { symbol: "AMD", name: "超微 AMD" },
+  { symbol: "TSM", name: "台積電 ADR" },
+  { symbol: "MU", name: "美光 Micron" },
+  { symbol: "JPM", name: "摩根大通 JPMorgan" },
+  { symbol: "BRK-B", name: "波克夏 Berkshire" },
+  { symbol: "COST", name: "好市多 Costco" },
+  { symbol: "WMT", name: "沃爾瑪 Walmart" },
+  { symbol: "LLY", name: "禮來 Eli Lilly" },
+  { symbol: "SPY", name: "標普500 ETF" },
+  { symbol: "QQQ", name: "納斯達克100 ETF" },
+  { symbol: "SOXX", name: "費城半導體 ETF" }
+];
+
 let currentMarket = "TW";
 let cachedData = { TW: null, US: null };
 let customSingleCache = {};
@@ -436,7 +480,6 @@ let currentSuggestList = [];
 
 /* ================= 內建台美股常用代號與中文股名索引庫 ================= */
 const BUILTIN_STOCK_DIRECTORY = [
-  // 23xx 熱門台股
   { code: "2330", symbol: "2330.TW", name: "台積電", market: "TW" },
   { code: "2303", symbol: "2303.TW", name: "聯電", market: "TW" },
   { code: "2317", symbol: "2317.TW", name: "鴻海", market: "TW" },
@@ -457,7 +500,6 @@ const BUILTIN_STOCK_DIRECTORY = [
   { code: "2379", symbol: "2379.TW", name: "瑞昱", market: "TW" },
   { code: "2383", symbol: "2383.TW", name: "台光電", market: "TW" },
   { code: "2395", symbol: "2395.TW", name: "研華", market: "TW" },
-  // 24xx 熱門台股
   { code: "2454", symbol: "2454.TW", name: "聯發科", market: "TW" },
   { code: "2412", symbol: "2412.TW", name: "中華電", market: "TW" },
   { code: "2408", symbol: "2408.TW", name: "南亞科", market: "TW" },
@@ -470,7 +512,6 @@ const BUILTIN_STOCK_DIRECTORY = [
   { code: "2421", symbol: "2421.TW", name: "建準", market: "TW" },
   { code: "2481", symbol: "2481.TW", name: "強茂", market: "TW" },
   { code: "2498", symbol: "2498.TW", name: "宏達電", market: "TW" },
-  // 28xx / 58xx 金控
   { code: "2881", symbol: "2881.TW", name: "富邦金", market: "TW" },
   { code: "2882", symbol: "2882.TW", name: "國泰金", market: "TW" },
   { code: "2883", symbol: "2883.TW", name: "凱基金", market: "TW" },
@@ -483,7 +524,6 @@ const BUILTIN_STOCK_DIRECTORY = [
   { code: "2892", symbol: "2892.TW", name: "第一金", market: "TW" },
   { code: "5880", symbol: "5880.TW", name: "合庫金", market: "TW" },
   { code: "5871", symbol: "5871.TW", name: "中租-KY", market: "TW" },
-  // 30xx / 32xx / 34xx / 35xx / 36xx / 37xx / 62xx / 66xx / 82xx
   { code: "3005", symbol: "3005.TW", name: "神基", market: "TW" },
   { code: "3008", symbol: "3008.TW", name: "大立光", market: "TW" },
   { code: "3017", symbol: "3017.TW", name: "奇鋐", market: "TW" },
@@ -507,7 +547,6 @@ const BUILTIN_STOCK_DIRECTORY = [
   { code: "8069", symbol: "8069.TWO", name: "元太", market: "TW" },
   { code: "5347", symbol: "5347.TWO", name: "世界先進", market: "TW" },
   { code: "6488", symbol: "6488.TWO", name: "環球晶", market: "TW" },
-  // 26xx 航運 / 11xx~22xx 傳產重電
   { code: "2603", symbol: "2603.TW", name: "長榮", market: "TW" },
   { code: "2609", symbol: "2609.TW", name: "陽明", market: "TW" },
   { code: "2615", symbol: "2615.TW", name: "萬海", market: "TW" },
@@ -519,7 +558,6 @@ const BUILTIN_STOCK_DIRECTORY = [
   { code: "2002", symbol: "2002.TW", name: "中鋼", market: "TW" },
   { code: "1101", symbol: "1101.TW", name: "台泥", market: "TW" },
   { code: "1216", symbol: "1216.TW", name: "統一", market: "TW" },
-  // 00xx 熱門 ETF
   { code: "0050", symbol: "0050.TW", name: "元大台灣50", market: "TW" },
   { code: "0056", symbol: "0056.TW", name: "元大高股息", market: "TW" },
   { code: "00878", symbol: "00878.TW", name: "國泰永續高股息", market: "TW" },
@@ -530,7 +568,6 @@ const BUILTIN_STOCK_DIRECTORY = [
   { code: "00713", symbol: "00713.TW", name: "元大台灣高息低波", market: "TW" },
   { code: "00635U", symbol: "00635U.TW", name: "期元大S&P黃金", market: "TW" },
   { code: "00679B", symbol: "00679B.TWO", name: "元大美債20年", market: "TW" },
-  // 熱門美股
   { code: "AAPL", symbol: "AAPL", name: "蘋果 Apple", market: "US" },
   { code: "MSFT", symbol: "MSFT", name: "微軟 Microsoft", market: "US" },
   { code: "NVDA", symbol: "NVDA", name: "輝達 NVIDIA", market: "US" },
@@ -932,26 +969,19 @@ function updateGuardUI() {
 
   if (isUpdatingNow) return;
 
-  if (state.count >= SAFE_LIMITS.MAX_DAILY_TRIGGERS) {
-    btn.disabled = true;
-    btn.innerText = "🔒 今日額度已滿 (12/12)";
-    hintEl.innerText = "（明日重置）";
-    return;
-  }
+  btn.disabled = false;
+  btn.innerText = "⚡ 即時更新報價";
 
   const elapsedSec = Math.floor((Date.now() - state.lastTriggerTs) / 1000);
   const remainSec = SAFE_LIMITS.TRIGGER_COOLDOWN_SEC - elapsedSec;
-
-  if (remainSec > 0) {
-    btn.disabled = true;
+  if (state.count >= SAFE_LIMITS.MAX_DAILY_TRIGGERS) {
+    hintEl.innerText = "（本地直連暢通｜雲端備援額度已滿）";
+  } else if (remainSec > 0) {
     const min = Math.floor(remainSec / 60);
     const sec = String(remainSec % 60).padStart(2, "0");
-    btn.innerText = `⏳ 冷卻中 (${min}:${sec})`;
-    hintEl.innerText = `(${min}:${sec}後可更新)`;
+    hintEl.innerText = `（本地直連暢通｜雲端備援冷卻 ${min}:${sec}）`;
   } else {
-    btn.disabled = false;
-    btn.innerText = "⚡ 雲端更新報價";
-    hintEl.innerText = "";
+    hintEl.innerText = "（優先本地直連・零點數消耗）";
   }
 }
 
@@ -974,21 +1004,38 @@ function formatLoadedItemsSummary(market, data) {
   const s60Relaxed = data?.swing_60?.relaxed?.length || 0;
   const s120Strict = data?.swing_120?.strict?.length || 0;
   const s120Relaxed = data?.swing_120?.relaxed?.length || 0;
-  return `${marketLabel} ${totalCount}檔 ｜ 60日(${s60Strict}+${s60Relaxed}) ｜ 120日(${s120Strict}+${s120Relaxed})`;
+  const modeBadge = data?._source === "CLIENT_DIRECT" ? "⚡本地直連(0點數)" : "☁️雲端存檔";
+  return `${modeBadge} ｜ ${marketLabel} ${totalCount}檔 ｜ 60日(${s60Strict}+${s60Relaxed}) ｜ 120日(${s120Strict}+${s120Relaxed})`;
 }
 
 async function handleManualRefresh() {
   const now = Date.now();
   if (now - lastRefreshTs < SAFE_LIMITS.REFRESH_COOLDOWN_SEC * 1000) {
     const wait = Math.ceil((SAFE_LIMITS.REFRESH_COOLDOWN_SEC * 1000 - (now - lastRefreshTs)) / 1000);
-    document.getElementById("statusText").innerHTML = `🛡️ 請等待 ${wait} 秒後再刷新`;
+    document.getElementById("statusText").innerHTML = `🛡️ 請等待 ${wait} 秒後再重新讀取`;
     return;
   }
   lastRefreshTs = now;
-  await fetchLatestJson();
+  await fetchLatestJson(true);
 }
 
-async function fetchMarketJsonSilent(market) {
+function getLocalStoredMarketData(market) {
+  try {
+    const raw = localStorage.getItem(`client_market_cache_${market}`);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveLocalStoredMarketData(market, data) {
+  try {
+    localStorage.setItem(`client_market_cache_${market}`, JSON.stringify(data));
+  } catch (e) {}
+}
+
+async function fetchMarketJsonSilent(market, forceCloud = false) {
+  const localSaved = !forceCloud ? getLocalStoredMarketData(market) : null;
   const fileName = market === "TW" ? "data.json" : "us_data.json";
   const token = localStorage.getItem("gh_pat");
   const urls = [
@@ -996,17 +1043,17 @@ async function fetchMarketJsonSilent(market) {
     `./${fileName}?t=${Date.now()}`
   ];
 
+  let cloudData = null;
   for (const url of urls) {
     try {
       const resp = await fetch(url, { cache: "no-store" });
       if (!resp.ok) continue;
-      const data = await resp.json();
-      cachedData[market] = data;
-      return data;
+      cloudData = await resp.json();
+      break;
     } catch (e) {}
   }
 
-  if (token) {
+  if (!cloudData && token) {
     try {
       const apiUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${fileName}?ref=main&_=${Date.now()}`;
       const resp = await fetch(apiUrl, {
@@ -1016,17 +1063,30 @@ async function fetchMarketJsonSilent(market) {
         },
         cache: "no-store"
       });
-      if (resp.ok) {
-        const data = await resp.json();
-        cachedData[market] = data;
-        return data;
-      }
+      if (resp.ok) cloudData = await resp.json();
     } catch (e) {}
   }
+
+  // 若本地直連快取比 GitHub 雲端檔案更新，優先採用本地直連快取
+  if (localSaved && (!cloudData || (localSaved.updated_at || "") >= (cloudData.updated_at || ""))) {
+    cachedData[market] = localSaved;
+    return localSaved;
+  }
+
+  if (cloudData) {
+    cachedData[market] = cloudData;
+    return cloudData;
+  }
+
+  if (localSaved) {
+    cachedData[market] = localSaved;
+    return localSaved;
+  }
+
   return null;
 }
 
-async function fetchLatestJson() {
+async function fetchLatestJson(forceCloud = false) {
   const m = currentMarket;
   if (m === "GURU" || m === "SINGLE") return null;
 
@@ -1035,13 +1095,13 @@ async function fetchLatestJson() {
   const statusEl = document.getElementById("statusText");
 
   statusEl.innerHTML = `⏳ 讀取【${marketLabel}】數據中...`;
-  const data = await fetchMarketJsonSilent(m);
+  const data = await fetchMarketJsonSilent(m, forceCloud);
   if (data) {
     renderFromCache();
     return data.updated_at;
   }
 
-  statusEl.innerHTML = `⚠️ 讀取【${marketLabel} ${fileName}】失敗`;
+  statusEl.innerHTML = `⚠️ 讀取【${marketLabel} ${fileName}】失敗，可按「⚡ 即時更新報價」直接抓取。`;
   return null;
 }
 
@@ -1067,18 +1127,463 @@ async function fetchViaContentsApi(token) {
   return null;
 }
 
-async function triggerCloudUpdate() {
+/* ================= 本地直連計算引擎（與 Python 後端 100% 同公式，零 GitHub 點數） ================= */
+async function fetchCnyesHistorySeries(cnyesSymbol) {
+  const nowSec = Math.floor(Date.now() / 1000) + 86400;
+  const pastSec = nowSec - 420 * 86400;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const url = `https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=D&symbol=${encodeURIComponent(cnyesSymbol)}&from=${nowSec}&to=${pastSec}`;
+    const resp = await fetch(url, { cache: "no-store", signal: controller.signal });
+    clearTimeout(timer);
+    if (!resp.ok) return null;
+    const json = await resp.json();
+    const d = json?.data;
+    if (!d || !Array.isArray(d.c) || d.c.length < 30) return null;
+
+    let closes = d.c.map(Number);
+    let highs  = d.h.map(Number);
+    let lows   = d.l.map(Number);
+    let vols   = Array.isArray(d.v) ? d.v.map(Number) : closes.map(() => 5000);
+    const times = Array.isArray(d.t) ? d.t.map(Number) : [];
+
+    if (times.length >= 2 && times[0] > times[times.length - 1]) {
+      closes = closes.reverse();
+      highs  = highs.reverse();
+      lows   = lows.reverse();
+      vols   = vols.reverse();
+    }
+
+    const validC = [], validH = [], validL = [], validV = [];
+    for (let i = 0; i < closes.length; i++) {
+      if (!isNaN(closes[i]) && !isNaN(highs[i]) && !isNaN(lows[i]) && closes[i] > 0) {
+        validC.push(closes[i]);
+        validH.push(highs[i]);
+        validL.push(lows[i]);
+        validV.push(isNaN(vols[i]) ? 5000 : vols[i]);
+      }
+    }
+    if (validC.length < 30) return null;
+
+    const qInfo = d.quote || {};
+    const curr = Math.round((qInfo["6"] != null ? Number(qInfo["6"]) : validC[validC.length - 1]) * 100) / 100;
+    const prev = Math.round((validC[validC.length - 2] || curr) * 100) / 100;
+    const diff = qInfo["11"] != null ? Math.round(Number(qInfo["11"]) * 100) / 100 : Math.round((curr - prev) * 100) / 100;
+    const pct  = qInfo["56"] != null ? Math.round(Number(qInfo["56"]) * 100) / 100 : (prev ? Math.round((diff / prev) * 10000) / 100 : 0);
+
+    return { curr, diff, pct, closes: validC, highs: validH, lows: validL, vols: validV };
+  } catch (e) {
+    clearTimeout(timer);
+    return null;
+  }
+}
+
+function calcPeriodChangeJS(curr, closes, lookbackDays) {
+  const base = closes.length <= lookbackDays ? closes[0] : closes[closes.length - 1 - lookbackDays];
+  const diff = Math.round((curr - base) * 100) / 100;
+  const pct  = base ? Math.round((diff / base) * 10000) / 100 : 0;
+  return [diff, pct];
+}
+
+function calcLevelPositionJS(curr, highs, lows, lookbackDays) {
+  const subH = highs.length >= lookbackDays ? highs.slice(-lookbackDays) : highs;
+  const subL = lows.length >= lookbackDays ? lows.slice(-lookbackDays) : lows;
+  const hi = Math.max(...subH);
+  const lo = Math.min(...subL);
+  const posPct = hi > lo ? Math.round(((curr - lo) / (hi - lo)) * 1000) / 10 : 50.0;
+  return [Math.round(lo * 10) / 10, Math.round(hi * 10) / 10, posPct];
+}
+
+function analyzeBoxClientSide(stockRecords, boxDays, isUS) {
+  const strictList = [], otherCandidates = [], priceRows = [];
+
+  for (const rec of stockRecords) {
+    const { symbol: sym, name, curr, diff, pct, closes, highs, lows } = rec;
+    const [d7, p7]     = calcPeriodChangeJS(curr, closes, 7);
+    const [d30, p30]   = calcPeriodChangeJS(curr, closes, 30);
+    const [d120, p120] = calcPeriodChangeJS(curr, closes, 120);
+
+    if (closes.length < Math.max(80, boxDays + 10)) {
+      priceRows.push({
+        symbol: sym, name, price: curr, diff, pct,
+        diff_7d: d7, pct_7d: p7, diff_30d: d30, pct_30d: p30, diff_120d: d120, pct_120d: p120,
+        status: "資料不足", reject_reason: "歷史交易日不足，無法建立箱體模型"
+      });
+      continue;
+    }
+
+    const trendLen = boxDays === 60 ? Math.min(closes.length, 120) : Math.min(closes.length, isUS ? 200 : 240);
+    const maTrend = closes.slice(-trendLen).reduce((a, b) => a + b, 0) / trendLen;
+
+    const ma10 = closes.slice(-10).reduce((a, b) => a + b, 0) / 10;
+    const ma20 = closes.slice(-20).reduce((a, b) => a + b, 0) / 20;
+    const ma60 = closes.slice(-60).reduce((a, b) => a + b, 0) / 60;
+    const maBase = closes.slice(-boxDays).reduce((a, b) => a + b, 0) / boxDays;
+    const maBase10d = closes.slice(-(boxDays + 10), -10).reduce((a, b) => a + b, 0) / boxDays;
+
+    const maxMa = Math.max(ma10, ma20, ma60);
+    const minMa = Math.min(ma10, ma20, ma60);
+    const maSpread = ((maxMa - minMa) / minMa) * 100;
+    const maSlope = (Math.abs(maBase - maBase10d) / maBase10d) * 100;
+
+    const trimIdx = boxDays === 60 ? 2 : 3;
+    const boxHigh = [...highs.slice(-boxDays)].sort((a, b) => b - a)[trimIdx];
+    const boxLow  = [...lows.slice(-boxDays)].sort((a, b) => a - b)[trimIdx];
+    const boxMid  = (boxHigh + boxLow) / 2;
+    const ampPct  = ((boxHigh - boxLow) / boxLow) * 100;
+
+    const buy1     = Math.round(boxLow * 1.02 * 100) / 100;
+    const buy2     = Math.round(boxLow * 1.008 * 100) / 100;
+    const sell1    = Math.round(boxMid * 100) / 100;
+    const sell2    = Math.round(boxHigh * 0.985 * 100) / 100;
+    const stopLoss = Math.round(boxLow * 0.95 * 100) / 100;
+
+    let sig = "⏳ 箱體震盪中";
+    if (curr <= stopLoss) sig = "🚨 破底停損";
+    else if (curr <= buy2) sig = "🟢🟢 第二批低吸區";
+    else if (curr <= buy1) sig = "🟢 第一批低吸區";
+    else if (curr >= sell2) sig = "🔴🔴 箱頂高拋區";
+    else if (curr >= sell1) sig = "🟠 中軸高拋區";
+
+    let ampOk, maxSpread, maxSlope, ampRangeStr;
+    if (boxDays === 60) {
+      ampOk = isUS ? (ampPct >= 10.0 && ampPct <= 35.0) : (ampPct >= 10.0 && ampPct <= 30.0);
+      maxSpread = isUS ? 7.5 : 6.5;
+      maxSlope  = isUS ? 4.5 : 4.0;
+      ampRangeStr = isUS ? "10%~35%" : "10%~30%";
+    } else {
+      ampOk = isUS ? (ampPct >= 20.0 && ampPct <= 50.0) : (ampPct >= 18.0 && ampPct <= 45.0);
+      maxSpread = isUS ? 10.0 : 9.0;
+      maxSlope  = isUS ? 5.5 : 5.0;
+      ampRangeStr = isUS ? "20%~50%" : "18%~45%";
+    }
+
+    const strictCond = (maSpread <= maxSpread && maSlope <= maxSlope && ampOk);
+    const scoreVal = Math.round((maSpread + maSlope * 1.5) * 100) / 100;
+
+    const reasons = [];
+    if (curr < maTrend * 0.98) {
+      reasons.push(`現價低於 ${trendLen}日趨勢均線(${isUS ? "$" : ""}${Math.round(maTrend * 10) / 10})，屬於偏空弱勢格局`);
+    }
+    if (!ampOk) {
+      reasons.push(`箱體振幅 ${Math.round(ampPct * 10) / 10}% 不在理想區間(${ampRangeStr})`);
+    }
+    if (maSpread > maxSpread) {
+      reasons.push(`短中期均線發散度 ${Math.round(maSpread * 10) / 10}% > ${maxSpread}%（處於單邊趨勢而非橫盤）`);
+    }
+    if (maSlope > maxSlope) {
+      reasons.push(`基準均線斜率 ${Math.round(maSlope * 10) / 10}% > ${maxSlope}%（趨勢傾斜過陡）`);
+    }
+
+    let statusTag = "未入選";
+    if (curr >= maTrend * 0.98) {
+      const item = {
+        symbol: sym,
+        name,
+        price: curr,
+        box: `${Math.round(boxLow * 10) / 10} ~ ${Math.round(boxHigh * 10) / 10}`,
+        amp: Math.round(ampPct * 10) / 10,
+        buy_zone: `${buy2} ~ ${buy1}`,
+        sell_zone: `${sell1} ~ ${sell2}`,
+        stop_loss: stopLoss,
+        signal: sig,
+        score: scoreVal
+      };
+      if (strictCond) {
+        statusTag = "★ 高標準組";
+        strictList.push(item);
+      } else {
+        otherCandidates.push(item);
+      }
+    }
+
+    priceRows.push({
+      symbol: sym, name, price: curr, diff, pct,
+      diff_7d: d7, pct_7d: p7, diff_30d: d30, pct_30d: p30, diff_120d: d120, pct_120d: p120,
+      status: statusTag,
+      box: `${Math.round(boxLow * 10) / 10} ~ ${Math.round(boxHigh * 10) / 10}`,
+      amp: Math.round(ampPct * 10) / 10,
+      buy_zone: `${buy2} ~ ${buy1}`,
+      sell_zone: `${sell1} ~ ${sell2}`,
+      stop_loss: stopLoss,
+      signal: sig,
+      score: scoreVal,
+      reject_reason: reasons.length ? reasons.join("；") : "完全符合高標準橫盤箱體條件"
+    });
+  }
+
+  otherCandidates.sort((a, b) => a.score - b.score);
+  const relaxedList = otherCandidates.slice(0, 5);
+  const relaxedSyms = new Set(relaxedList.map(x => x.symbol));
+
+  for (const row of priceRows) {
+    if (relaxedSyms.has(row.symbol)) {
+      row.status = "☆ 放寬優選";
+    } else if (row.status === "未入選" && row.reject_reason === "完全符合高標準橫盤箱體條件") {
+      row.reject_reason = "基本條件合格，但綜合斜率乖離評分未擠進放寬優選前 5 名";
+    }
+  }
+
+  return { strict: strictList, relaxed: relaxedList, prices: priceRows };
+}
+
+function calcEtfDipTargetsJS(rec, indexDdPct, indexRsi, rightSideConfirmed, prefix) {
+  const curr = rec.curr;
+  const closes = rec.closes;
+  const ma5 = Math.round((closes.slice(-5).reduce((a, b) => a + b, 0) / 5) * 100) / 100;
+  const recentLow = Math.round(Math.min(...rec.lows.slice(-5)) * 100) / 100;
+
+  const leftLow  = Math.round(Math.min(curr * 0.99, recentLow) * 100) / 100;
+  const leftHigh = Math.round(curr * 100) / 100;
+  const leftZone = `${prefix}${leftLow} ~ ${prefix}${leftHigh}`;
+
+  const rightLow  = ma5;
+  const rightHigh = Math.round(ma5 * 1.01 * 100) / 100;
+  const rightZone = `${prefix}${rightLow} ~ ${prefix}${rightHigh}`;
+
+  const leftActive = (indexDdPct <= -15.0 && indexRsi <= 25.0);
+  let action = `⏳ 20%試單(${leftZone}) / 80%站穩(${rightZone})`;
+  if (rightSideConfirmed) action = `🔥 80%主力買入：${rightZone}`;
+  else if (leftActive) action = `🟢 20%試單買入：${leftZone}`;
+
+  return { left_20_zone: leftZone, right_80_zone: rightZone, ma5, dip_action: action };
+}
+
+async function buildMarketDataClientSide(market) {
+  const isUS = market === "US";
+  const pool = isUS ? US_POOL_CONFIG : TW_POOL_CONFIG;
+  const statusEl = document.getElementById("statusText");
+
+  const stockRecords = [];
+  // 每批 5 檔併發抓取，兼顧速度與穩定性
+  for (let i = 0; i < pool.length; i += 5) {
+    const batch = pool.slice(i, i + 5);
+    statusEl.innerHTML = `⚡ 本地直連抓取中（${Math.min(i + 5, pool.length)} / ${pool.length} 檔｜零 GitHub 點數）...`;
+    const results = await Promise.all(batch.map(async (item) => {
+      const bare = item.symbol.replace(/\.TWO?$/, "").replace("-", ".");
+      const cSym = isUS ? `USS:${bare}:STOCK` : `TWS:${bare}:STOCK`;
+      const series = await fetchCnyesHistorySeries(cSym);
+      return series ? { symbol: item.symbol, name: item.name, ...series } : null;
+    }));
+    results.forEach(r => { if (r) stockRecords.push(r); });
+  }
+
+  // 至少抓回 60% 以上才算本地直連成功，否則自動轉走 GitHub 雲端備援
+  if (stockRecords.length < Math.floor(pool.length * 0.6)) {
+    return null;
+  }
+
+  // 抓取大盤指數
+  const idxSpecs = isUS
+    ? [{ raw: "^GSPC", name: "S&P 500 指數", cSym: "USI:SPX:INDEX" }, { raw: "^NDX", name: "Nasdaq 100 指數", cSym: "USI:NDX:INDEX" }]
+    : [{ raw: "^TWII", name: "台灣加權指數", cSym: "TWS:TSE01:INDEX" }];
+
+  const crashPrices = [];
+  let indexInfo = {};
+  let marketLevel = {};
+
+  for (const idx of idxSpecs) {
+    const idxData = await fetchCnyesHistorySeries(idx.cSym);
+    if (!idxData) {
+      if (idx.raw === "^TWII" || idx.raw === "^GSPC") return null; // 主指數失敗則退回雲端備援
+      continue;
+    }
+
+    const { curr: currIdx, diff: diffIdx, pct: pctIdx, closes, highs, lows } = idxData;
+    const [d7, p7]     = calcPeriodChangeJS(currIdx, closes, 7);
+    const [d30, p30]   = calcPeriodChangeJS(currIdx, closes, 30);
+    const [d120, p120] = calcPeriodChangeJS(currIdx, closes, 120);
+
+    const [low120, high120, pos120] = calcLevelPositionJS(currIdx, highs, lows, 120);
+    const [lowLong, highLong, posLong] = calcLevelPositionJS(currIdx, highs, lows, isUS ? 250 : 240);
+
+    const peak120 = high120;
+    const ddPct = Math.round(((currIdx - peak120) / peak120) * 10000) / 100;
+    const ma5 = Math.round((closes.slice(-5).reduce((a, b) => a + b, 0) / 5) * 100) / 100;
+    const ma5Prev = Math.round((closes.slice(-6, -1).reduce((a, b) => a + b, 0) / 5) * 100) / 100;
+    const longMaLen = isUS ? 200 : 240;
+    const maLong = Math.round((closes.slice(-longMaLen).reduce((a, b) => a + b, 0) / Math.min(closes.length, longMaLen)) * 100) / 100;
+
+    let gains = 0, losses = 0;
+    for (let k = closes.length - 14; k < closes.length; k++) {
+      const delta = closes[k] - closes[k - 1];
+      if (delta > 0) gains += delta / 14;
+      else losses += (-delta) / 14;
+    }
+    const rsi = losses > 0 ? Math.round((100 - (100 / (1 + gains / losses))) * 10) / 10 : 100.0;
+
+    const left20Trigger = (ddPct <= -15.0) && (rsi <= 25.0);
+    const twoDaysAboveMa5 = (closes[closes.length - 2] > ma5Prev) && (currIdx > ma5);
+    const ma5TurningUp = (ma5 >= ma5Prev);
+    const notBreakingLow = (lows[lows.length - 1] >= Math.min(...lows.slice(-3)));
+    const right80Confirmed = (ddPct <= -15.0) && twoDaysAboveMa5 && ma5TurningUp && notBreakingLow;
+
+    const idxLeft20Price = Math.round(peak120 * 0.85 * 10) / 10;
+    const idxRight80Zone = `${ma5} ~ ${Math.round(ma5 * 1.008 * 10) / 10}`;
+
+    if (idx.raw === "^TWII" || idx.raw === "^GSPC") {
+      let zoneLabel, investAdvice;
+      if (posLong >= 80.0) {
+        zoneLabel = "🔴 年度相對高檔區（水位 ≥ 80%）";
+        investAdvice = isUS
+          ? "美股核心50%採『25%定期定額＋25%等S&P500回檔8~10%再分批加碼』；波段30%嚴守箱頂高拋；預備金20%待命。"
+          : "核心50%採『25%定期定額＋25%等大盤回檔8~10%再分批加碼』；波段30%逢箱頂高拋不追高；預備金20%嚴守-15%或連2日站穩5MA才出手。";
+      } else if (posLong >= 35.0) {
+        zoneLabel = "🟡 年度中軸震盪區（水位 35% ~ 79%）";
+        investAdvice = "處於合理多空平衡帶，維持『50%核心分批建倉＋30%箱體高拋低吸＋20%預備金待命』標準配置即可。";
+      } else {
+        zoneLabel = "🟢 年度低檔超跌區（水位 < 35%）";
+        investAdvice = "進入長線價值甜美區！可加速投入核心加碼金，並依大盤訊號分批啟動預備金（20%左側試單＋80%站穩5MA主力單）。";
+      }
+
+      marketLevel = {
+        symbol: idx.raw,
+        name: idx.name,
+        curr: currIdx,
+        half_year: { low: low120, high: high120, pos_pct: pos120 },
+        one_year: { low: lowLong, high: highLong, pos_pct: posLong },
+        zone_label: zoneLabel,
+        invest_advice: investAdvice
+      };
+
+      let verdict;
+      if (ddPct > -15.0) {
+        verdict = `🟢 正常位階（未達 -15% 門檻，保留 100% 預備金｜左側20%警戒線：${idxLeft20Price} 點）`;
+      } else if (right80Confirmed) {
+        verdict = `🔥【80% 右側主力單確認！】連續 2 日站穩 5MA 且均線翻揚，買入區間：${idxRight80Zone}`;
+      } else if (left20Trigger && !twoDaysAboveMa5) {
+        verdict = `🟢【20% 左側極端超跌試單觸發！】回檔 ${ddPct}% 且 RSI=${rsi}≤25，可先打 20% 試單；剩餘 80% 等站穩 ${idxRight80Zone}`;
+      } else if (!twoDaysAboveMa5) {
+        verdict = `⚠️ 下跌尋底中（未達 RSI≤25 且未連 2 日站穩 5MA），嚴防假反彈！80% 主力買點需站穩：${idxRight80Zone}`;
+      } else {
+        verdict = `⏳ 已站上 5MA 但 5 日線仍在下彎，等待均線走平確認（80% 主力參考價：${idxRight80Zone}）`;
+      }
+
+      const etfSyms = isUS ? ["SPY", "QQQ", "SOXX"] : ["0050.TW", "00919.TW"];
+      const recMap = Object.fromEntries(stockRecords.map(r => [r.symbol, r]));
+      const etfTargets = [];
+      for (const eSym of etfSyms) {
+        if (recMap[eSym]) {
+          const r = recMap[eSym];
+          const tInfo = calcEtfDipTargetsJS(r, ddPct, rsi, right80Confirmed, isUS ? "$" : "");
+          etfTargets.push({
+            symbol: eSym,
+            name: r.name,
+            price: r.curr,
+            left_20_zone: tInfo.left_20_zone,
+            right_80_zone: tInfo.right_80_zone,
+            dip_action: tInfo.dip_action
+          });
+        }
+      }
+
+      indexInfo = {
+        index_now: currIdx,
+        peak_120: Math.round(peak120 * 10) / 10,
+        dd_pct: ddPct,
+        ma5,
+        [isUS ? "ma200" : "ma240"]: maLong,
+        rsi,
+        left_20_price: idxLeft20Price,
+        right_80_zone: idxRight80Zone,
+        left_20_active: left20Trigger,
+        right_80_active: right80Confirmed,
+        etf_targets: etfTargets,
+        verdict
+      };
+    }
+
+    crashPrices.push({
+      symbol: idx.raw,
+      name: idx.name,
+      price: currIdx,
+      diff: diffIdx,
+      pct: pctIdx,
+      diff_7d: d7, pct_7d: p7, diff_30d: d30, pct_30d: p30, diff_120d: d120, pct_120d: p120,
+      status: `20%試單≤${idxLeft20Price} | 80%站穩${idxRight80Zone}`,
+      reject_reason: idx.raw === "^NDX" ? "Nasdaq 100 大盤參考指標" : indexInfo.verdict
+    });
+  }
+
+  const swing60  = analyzeBoxClientSide(stockRecords, 60, isUS);
+  const swing120 = analyzeBoxClientSide(stockRecords, 120, isUS);
+
+  const dipEtfs = isUS ? ["SPY", "QQQ", "SOXX"] : ["0050.TW", "00919.TW"];
+  const recMap = Object.fromEntries(stockRecords.map(r => [r.symbol, r]));
+  for (const row of swing60.prices) {
+    if (dipEtfs.includes(row.symbol)) {
+      const rowCopy = { ...row };
+      const rec = recMap[row.symbol];
+      if (rec && indexInfo.dd_pct != null) {
+        const tInfo = calcEtfDipTargetsJS(rec, indexInfo.dd_pct, indexInfo.rsi, indexInfo.right_80_active, isUS ? "$" : "");
+        rowCopy.status = tInfo.dip_action;
+      }
+      crashPrices.push(rowCopy);
+    }
+  }
+
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const updatedStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+
+  return {
+    _source: "CLIENT_DIRECT",
+    updated_at: updatedStr,
+    market_level: marketLevel,
+    swing: swing60,
+    swing_60: swing60,
+    swing_120: swing120,
+    crash: { index_info: indexInfo, prices: crashPrices }
+  };
+}
+
+/* ================= 雙軌更新入口：優先本地直連（0點數）-> 失敗才走 GitHub 雲端 ================= */
+async function smartUpdateQuotes() {
+  if (isUpdatingNow) return;
+  const m = currentMarket;
+  if (m !== "TW" && m !== "US") return;
+
+  isUpdatingNow = true;
+  const btn = document.getElementById("triggerBtn");
+  const statusEl = document.getElementById("statusText");
+  btn.disabled = true;
+  btn.innerText = "⚡ 本地直連更新中...";
+
+  try {
+    const localResult = await buildMarketDataClientSide(m);
+    if (localResult) {
+      cachedData[m] = localResult;
+      saveLocalStoredMarketData(m, localResult);
+      isUpdatingNow = false;
+      updateGuardUI();
+      renderFromCache();
+      return;
+    }
+  } catch (e) {}
+
+  // 若本地直連失敗，自動啟動第二軌：GitHub Actions 雲端備援
+  statusEl.innerHTML = "⚠️ 本地直連受阻，自動切換為「GitHub 雲端備援」...";
+  await triggerGithubCloudFallback();
+}
+
+async function triggerGithubCloudFallback() {
   const state = getRateState();
+  const statusEl = document.getElementById("statusText");
 
   if (state.count >= SAFE_LIMITS.MAX_DAILY_TRIGGERS) {
-    alert(`🛡️ 安全保護：今日已達最大更新次數上限（${SAFE_LIMITS.MAX_DAILY_TRIGGERS} 次），請明日再試。`);
+    isUpdatingNow = false;
+    updateGuardUI();
+    statusEl.innerHTML = `🔒 本地連線異常且今日雲端備援額度已滿（${SAFE_LIMITS.MAX_DAILY_TRIGGERS} 次），請稍後再試。`;
     return;
   }
 
   const elapsedSec = Math.floor((Date.now() - state.lastTriggerTs) / 1000);
   if (elapsedSec < SAFE_LIMITS.TRIGGER_COOLDOWN_SEC) {
     const remain = SAFE_LIMITS.TRIGGER_COOLDOWN_SEC - elapsedSec;
-    alert(`🛡️ 安全保護：請再等待 ${remain} 秒以防止觸發 GitHub 頻率限制。`);
+    isUpdatingNow = false;
+    updateGuardUI();
+    statusEl.innerHTML = `🛡️ 本地連線異常，雲端備援冷卻中（請再等 ${remain} 秒）。`;
     return;
   }
 
@@ -1086,22 +1591,25 @@ async function triggerCloudUpdate() {
   if (!token) {
     setGithubToken();
     token = localStorage.getItem("gh_pat");
-    if (!token) return;
+    if (!token) {
+      isUpdatingNow = false;
+      updateGuardUI();
+      statusEl.innerHTML = "⚠️ 未設定 GitHub 金鑰，無法執行雲端備援。";
+      return;
+    }
   }
 
   state.count += 1;
   state.lastTriggerTs = Date.now();
   saveRateState(state);
-  isUpdatingNow = true;
   updateGuardUI();
 
   const btn = document.getElementById("triggerBtn");
-  const statusEl = document.getElementById("statusText");
   const oldUpdatedTime = cachedData[currentMarket]?.updated_at || "";
 
   btn.disabled = true;
-  btn.innerText = "⏳ 雲端運算中...";
-  statusEl.innerHTML = "🚀 已送出更新指令，等待 12 秒完成抓取...";
+  btn.innerText = "⏳ 雲端備援運算中...";
+  statusEl.innerHTML = "🚀 已啟動 GitHub 雲端備援抓取，等待 12 秒...";
 
   try {
     const apiUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/${WORKFLOW_FILE}/dispatches`;
@@ -1116,14 +1624,14 @@ async function triggerCloudUpdate() {
     });
 
     if (!resp.ok) {
-      throw new Error(`觸發失敗 (HTTP ${resp.status})`);
+      throw new Error(`雲端備援觸發失敗 (HTTP ${resp.status})`);
     }
 
     setTimeout(() => {
       let attempts = 0;
       const timer = setInterval(async () => {
         attempts++;
-        statusEl.innerHTML = `🔄 檢查最新檔案中（${attempts}/${SAFE_LIMITS.MAX_POLL_ATTEMPTS}）...`;
+        statusEl.innerHTML = `🔄 檢查雲端備援檔案中（${attempts}/${SAFE_LIMITS.MAX_POLL_ATTEMPTS}）...`;
 
         const latestTime = await fetchViaContentsApi(token);
 
@@ -1135,7 +1643,7 @@ async function triggerCloudUpdate() {
           clearInterval(timer);
           isUpdatingNow = false;
           updateGuardUI();
-          statusEl.innerHTML = `⏱️ 雲端收尾中，請稍候 10 秒按「🔄 刷新畫面」`;
+          statusEl.innerHTML = `⏱️ 雲端仍在收尾中，請稍候 10 秒按「🔄 讀取雲端檔」`;
         }
       }, SAFE_LIMITS.POLL_INTERVAL_MS);
     }, SAFE_LIMITS.INITIAL_WAIT_MS);
@@ -1404,14 +1912,12 @@ function buildBoxPairFromSeries(symbol, name, curr, diff, pct, closes, highs, lo
   };
 }
 
-// 引擎 1（主力）：鉅亨網全球行情 API 直連（帶入正確的 from/to 時間戳參數，原生支援 CORS）
 async function fetchViaCnyesDirect(rawInput, isTwCode, presetName) {
   const bareCode = rawInput.replace(/\.TWO?$/, "");
   const cnyesSymbols = isTwCode
     ? [`TWS:${bareCode}:STOCK`]
     : [`USS:${rawInput.replace("-", ".")}:STOCK`, `USS:${rawInput}:STOCK`];
 
-  // 鉅亨網 charting API 規定 from 為較新時間戳、to 為較舊時間戳（單位：秒）
   const nowSec = Math.floor(Date.now() / 1000) + 86400;
   const pastSec = nowSec - 380 * 86400;
 
@@ -1479,7 +1985,6 @@ async function fetchViaCnyesDirect(rawInput, isTwCode, presetName) {
   return null;
 }
 
-// 引擎 2（台股第二道備援）：FinMind 開放資料庫
 async function fetchTwViaFinMindSingle(bareCode, presetName) {
   try {
     const startDt = new Date(Date.now() - 380 * 24 * 3600 * 1000).toISOString().slice(0, 10);
@@ -1521,7 +2026,6 @@ async function fetchTwViaFinMindSingle(bareCode, presetName) {
   }
 }
 
-// 引擎 3（台股第三道直連保險）：證交所 / 櫃買中心官方 OpenAPI
 async function fetchTwViaOfficialOpenApi(bareCode, presetName) {
   try {
     const dayResp = await fetch("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL").catch(() => null);
@@ -1573,7 +2077,6 @@ async function fetchTwViaOfficialOpenApi(bareCode, presetName) {
   return null;
 }
 
-// 引擎 4（全球最終備援）：Yahoo Finance 跨網域備援
 async function fetchYahooBackup(symbol, isTwCode, presetName) {
   const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1y&interval=1d`;
   const proxyUrls = [
@@ -1632,7 +2135,6 @@ async function fetchCustomSingleStock(overrideSymbol, presetName) {
   const hintEl = document.getElementById("singleFetchHint");
   const btn = document.getElementById("customFetchBtn");
 
-  // 1. 先檢查是否已存在於本地監控池快取中（瞬間開啟、0 網路請求）
   const bareCode = rawInput.replace(/\.TWO?$/, "");
   const twMatch = (cachedData.TW?.swing_60?.prices || []).find(
     p => p.symbol === rawInput || p.symbol === `${bareCode}.TW` || p.symbol === `${bareCode}.TWO` || p.name === rawInput
