@@ -75,11 +75,33 @@
   .dip-stage-box.active-left { border-color: #4ade80; box-shadow: 0 0 0 1px #4ade80; }
   .dip-stage-box.active-right { border-color: #fbbf24; box-shadow: 0 0 0 1px #fbbf24; }
 
-  /* ================= 單一個股深度診斷專屬樣式 ================= */
-  .sg-control-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin-bottom: 12px; }
-  .sg-box { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 12px 14px; }
+  /* ================= 單一個股深度診斷與智慧聯想搜尋列 ================= */
+  .sg-control-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .sg-box { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 12px 14px; position: relative; }
   .sg-label { font-size: 0.8rem; color: #94a3b8; margin-bottom: 6px; display: block; font-weight: 600; }
   .sg-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  .search-wrap { position: relative; flex: 1; min-width: 175px; }
+  .search-wrap input { width: 100%; border-color: #7c3aed; }
+  .search-wrap input:focus { outline: none; border-color: #a78bfa; box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.35); }
+  .suggest-dropdown {
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+    background: #0f172a; border: 1px solid #7c3aed; border-radius: 10px;
+    max-height: 290px; overflow-y: auto; z-index: 999;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65); display: none;
+  }
+  .suggest-item {
+    padding: 9px 12px; border-bottom: 1px solid #1e293b; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    transition: background 0.15s;
+  }
+  .suggest-item:last-child { border-bottom: none; }
+  .suggest-item:hover, .suggest-item.active { background: #1e293b; }
+  .suggest-code { font-weight: 800; color: #a78bfa; font-size: 0.92rem; }
+  .suggest-name { color: #f1f5f9; font-size: 0.88rem; margin-left: 6px; }
+  .suggest-tag { font-size: 0.72rem; padding: 2px 6px; border-radius: 4px; background: #1e293b; color: #94a3b8; border: 1px solid #334155; white-space: nowrap; }
+  .suggest-tag.pool { background: rgba(14, 203, 129, 0.15); color: #4ade80; border-color: rgba(74, 222, 128, 0.35); }
+
   .sg-hero { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border: 1px solid rgba(124, 58, 237, 0.55); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
   .sg-hero-top { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
   .sg-price-big { font-size: 1.65rem; font-weight: 800; letter-spacing: 0.5px; }
@@ -336,18 +358,27 @@
     </div>
   </div>
 
-  <!-- 3. 單一個股深度診斷分頁（純瀏覽器運算，零 GitHub 點數消耗） -->
+  <!-- 3. 單一個股深度診斷分頁（支援智慧聯想搜尋 ＋ 零 GitHub 點數消耗） -->
   <div id="singleSection" style="display:none;">
     <div class="sg-control-grid">
       <div class="sg-box">
-        <span class="sg-label">📌 選擇監控池標的（或輸入任意台美股代號即時查詢）</span>
-        <div class="sg-row">
-          <select id="singleStockSelect" onchange="onSelectSingleStock()" style="min-width:160px;"></select>
-          <input type="text" id="customTickerInput" placeholder="如 2454 或 PLTR" style="width:135px; text-transform:uppercase;" onkeydown="if(event.key==='Enter') fetchCustomSingleStock()">
+        <span class="sg-label">🔎 智慧搜尋（輸入代號前幾碼如 24、00 或股名如 聯發、PLTR 即時列出清單）</span>
+        <div class="sg-row" style="margin-bottom:8px;">
+          <div class="search-wrap" id="searchWrapBox">
+            <input type="text" id="customTickerInput" placeholder="輸入 24、2330、聯發科 或 PLTR..." autocomplete="off"
+              oninput="handleSmartSearchInput()"
+              onfocus="handleSmartSearchInput()"
+              onkeydown="handleSmartSearchKeydown(event)">
+            <div id="searchSuggestions" class="suggest-dropdown"></div>
+          </div>
           <button id="customFetchBtn" class="btn btn-purple" onclick="fetchCustomSingleStock()">查詢</button>
         </div>
+
+        <div class="sg-row">
+          <select id="singleStockSelect" onchange="onSelectSingleStock()" style="min-width:100%; font-size:0.86rem; padding:8px 10px;"></select>
+        </div>
         <div id="singleFetchHint" style="font-size:0.76rem; color:#94a3b8; margin-top:6px;">
-          🛡️ 台股採用 FinMind ＋ 證交所官方 OpenAPI 雙引擎直連，美股採用 Stooq 歷史庫，零 GitHub 點數消耗。
+          🛡️ 支援台股全市場代號／名稱即時聯想，純瀏覽器端運算，零 GitHub 點數消耗。
         </div>
       </div>
 
@@ -400,6 +431,115 @@ let selectedSingleKey = "TW:2330.TW";
 let isUpdatingNow = false;
 let lastRefreshTs = 0;
 let currentGuruFilter = "ALL";
+let activeSuggestIndex = -1;
+let currentSuggestList = [];
+
+/* ================= 內建台美股常用代號與中文股名索引庫（確保輸入如 24 秒出聯發科/中華電等） ================= */
+const BUILTIN_STOCK_DIRECTORY = [
+  // 24xx 熱門台股（讓使用者輸入 24 立刻看到完整聯想）
+  { code: "2454", symbol: "2454.TW", name: "聯發科", market: "TW" },
+  { code: "2412", symbol: "2412.TW", name: "中華電", market: "TW" },
+  { code: "2408", symbol: "2408.TW", name: "南亞科", market: "TW" },
+  { code: "2409", symbol: "2409.TW", name: "友達", market: "TW" },
+  { code: "2474", symbol: "2474.TW", name: "可成", market: "TW" },
+  { code: "2492", symbol: "2492.TW", name: "華新科", market: "TW" },
+  { code: "2449", symbol: "2449.TW", name: "京元電子", market: "TW" },
+  { code: "2458", symbol: "2458.TW", name: "義隆", market: "TW" },
+  { code: "2404", symbol: "2404.TW", name: "漢唐", market: "TW" },
+  { code: "2421", symbol: "2421.TW", name: "建準", market: "TW" },
+  { code: "2481", symbol: "2481.TW", name: "強茂", market: "TW" },
+  { code: "2498", symbol: "2498.TW", name: "宏達電", market: "TW" },
+  // 23xx 熱門台股
+  { code: "2330", symbol: "2330.TW", name: "台積電", market: "TW" },
+  { code: "2317", symbol: "2317.TW", name: "鴻海", market: "TW" },
+  { code: "2308", symbol: "2308.TW", name: "台達電", market: "TW" },
+  { code: "2382", symbol: "2382.TW", name: "廣達", market: "TW" },
+  { code: "2303", symbol: "2303.TW", name: "聯電", market: "TW" },
+  { code: "2301", symbol: "2301.TW", name: "光寶科", market: "TW" },
+  { code: "2313", symbol: "2313.TW", name: "華通", market: "TW" },
+  { code: "2327", symbol: "2327.TW", name: "國巨", market: "TW" },
+  { code: "2345", symbol: "2345.TW", name: "智邦", market: "TW" },
+  { code: "2357", symbol: "2357.TW", name: "華碩", market: "TW" },
+  { code: "2379", symbol: "2379.TW", name: "瑞昱", market: "TW" },
+  { code: "2383", symbol: "2383.TW", name: "台光電", market: "TW" },
+  { code: "2356", symbol: "2356.TW", name: "英業達", market: "TW" },
+  { code: "2376", symbol: "2376.TW", name: "技嘉", market: "TW" },
+  { code: "2377", symbol: "2377.TW", name: "微星", market: "TW" },
+  // 28xx / 58xx 金控
+  { code: "2881", symbol: "2881.TW", name: "富邦金", market: "TW" },
+  { code: "2882", symbol: "2882.TW", name: "國泰金", market: "TW" },
+  { code: "2883", symbol: "2883.TW", name: "凱基金", market: "TW" },
+  { code: "2884", symbol: "2884.TW", name: "玉山金", market: "TW" },
+  { code: "2885", symbol: "2885.TW", name: "元大金", market: "TW" },
+  { code: "2886", symbol: "2886.TW", name: "兆豐金", market: "TW" },
+  { code: "2890", symbol: "2890.TW", name: "永豐金", market: "TW" },
+  { code: "2891", symbol: "2891.TW", name: "中信金", market: "TW" },
+  { code: "2892", symbol: "2892.TW", name: "第一金", market: "TW" },
+  { code: "5880", symbol: "5880.TW", name: "合庫金", market: "TW" },
+  // 30xx / 32xx / 62xx / 82xx 電子與上櫃
+  { code: "3037", symbol: "3037.TW", name: "欣興", market: "TW" },
+  { code: "3044", symbol: "3044.TW", name: "健鼎", market: "TW" },
+  { code: "3034", symbol: "3034.TW", name: "聯詠", market: "TW" },
+  { code: "3008", symbol: "3008.TW", name: "大立光", market: "TW" },
+  { code: "3017", symbol: "3017.TW", name: "奇鋐", market: "TW" },
+  { code: "3231", symbol: "3231.TW", name: "緯創", market: "TW" },
+  { code: "3661", symbol: "3661.TW", name: "世芯-KY", market: "TW" },
+  { code: "3711", symbol: "3711.TW", name: "日月光投控", market: "TW" },
+  { code: "6282", symbol: "6282.TW", name: "康舒", market: "TW" },
+  { code: "6669", symbol: "6669.TW", name: "緯穎", market: "TW" },
+  { code: "8299", symbol: "8299.TWO", name: "群聯", market: "TW" },
+  { code: "8069", symbol: "8069.TWO", name: "元太", market: "TW" },
+  { code: "5347", symbol: "5347.TWO", name: "世界先進", market: "TW" },
+  // 26xx 航運 / 11xx 傳產
+  { code: "2603", symbol: "2603.TW", name: "長榮", market: "TW" },
+  { code: "2609", symbol: "2609.TW", name: "陽明", market: "TW" },
+  { code: "2615", symbol: "2615.TW", name: "萬海", market: "TW" },
+  { code: "2618", symbol: "2618.TW", name: "長榮航", market: "TW" },
+  { code: "2610", symbol: "2610.TW", name: "華航", market: "TW" },
+  { code: "2002", symbol: "2002.TW", name: "中鋼", market: "TW" },
+  // 00xx 熱門 ETF
+  { code: "0050", symbol: "0050.TW", name: "元大台灣50", market: "TW" },
+  { code: "0056", symbol: "0056.TW", name: "元大高股息", market: "TW" },
+  { code: "00878", symbol: "00878.TW", name: "國泰永續高股息", market: "TW" },
+  { code: "00919", symbol: "00919.TW", name: "群益台灣精選高息", market: "TW" },
+  { code: "00929", symbol: "00929.TW", name: "復華台灣科技優息", market: "TW" },
+  { code: "006208", symbol: "006208.TW", name: "富邦台50", market: "TW" },
+  { code: "00713", symbol: "00713.TW", name: "元大台灣高息低波", market: "TW" },
+  { code: "00635U", symbol: "00635U.TW", name: "期元大S&P黃金", market: "TW" },
+  { code: "00679B", symbol: "00679B.TWO", name: "元大美債20年", market: "TW" },
+  // 熱門美股
+  { code: "AAPL", symbol: "AAPL", name: "蘋果 Apple", market: "US" },
+  { code: "MSFT", symbol: "MSFT", name: "微軟 Microsoft", market: "US" },
+  { code: "NVDA", symbol: "NVDA", name: "輝達 NVIDIA", market: "US" },
+  { code: "GOOGL", symbol: "GOOGL", name: "谷歌 Alphabet", market: "US" },
+  { code: "AMZN", symbol: "AMZN", name: "亞馬遜 Amazon", market: "US" },
+  { code: "META", symbol: "META", name: "Meta 臉書", market: "US" },
+  { code: "TSLA", symbol: "TSLA", name: "特斯拉 Tesla", market: "US" },
+  { code: "AVGO", symbol: "AVGO", name: "博通 Broadcom", market: "US" },
+  { code: "AMD", symbol: "AMD", name: "超微 AMD", market: "US" },
+  { code: "TSM", symbol: "TSM", name: "台積電 ADR", market: "US" },
+  { code: "MU", symbol: "MU", name: "美光 Micron", market: "US" },
+  { code: "PLTR", symbol: "PLTR", name: "帕蘭泰爾 Palantir", market: "US" },
+  { code: "SOFI", symbol: "SOFI", name: "SoFi 金融科技", market: "US" },
+  { code: "ARM", symbol: "ARM", name: "安謀 Arm Holdings", market: "US" },
+  { code: "SMCI", symbol: "SMCI", name: "美超微 Super Micro", market: "US" },
+  { code: "NFLX", symbol: "NFLX", name: "網飛 Netflix", market: "US" },
+  { code: "CRM", symbol: "CRM", name: "賽富時 Salesforce", market: "US" },
+  { code: "UBER", symbol: "UBER", name: "優步 Uber", market: "US" },
+  { code: "COIN", symbol: "COIN", name: "Coinbase 交易所", market: "US" },
+  { code: "JPM", symbol: "JPM", name: "摩根大通 JPMorgan", market: "US" },
+  { code: "BRK-B", symbol: "BRK-B", name: "波克夏 Berkshire", market: "US" },
+  { code: "COST", symbol: "COST", name: "好市多 Costco", market: "US" },
+  { code: "WMT", symbol: "WMT", name: "沃爾瑪 Walmart", market: "US" },
+  { code: "LLY", symbol: "LLY", name: "禮來 Eli Lilly", market: "US" },
+  { code: "NEM", symbol: "NEM", name: "紐蒙特金礦 Newmont", market: "US" },
+  { code: "GLD", symbol: "GLD", name: "SPDR 黃金 ETF", market: "US" },
+  { code: "SPY", symbol: "SPY", name: "標普500 ETF", market: "US" },
+  { code: "QQQ", symbol: "QQQ", name: "納斯達克100 ETF", market: "US" },
+  { code: "SOXX", symbol: "SOXX", name: "費城半導體 ETF", market: "US" }
+];
+
+let fullStockDirectory = [...BUILTIN_STOCK_DIRECTORY];
 
 /* ================= 2026 Q3/Q4 美股名人 ＋ 台股法人（含八大官股） ＋ 黃金主力持倉資料庫 ================= */
 const FAMOUS_INVESTORS = [
@@ -984,10 +1124,193 @@ async function triggerCloudUpdate() {
   }
 }
 
-/* ================= 3. 單一個股深度診斷頁面引擎（FinMind ＋ 證交所OpenAPI ＋ Stooq，零點數消耗） ================= */
+/* ================= 3. 單一個股深度診斷與智慧聯想搜尋引擎（零點數消耗） ================= */
+function rebuildSearchDirectory() {
+  const map = new Map();
+
+  // 1. 先載入內建常用台美股目錄
+  BUILTIN_STOCK_DIRECTORY.forEach(item => {
+    map.set(item.symbol, { ...item, inPool: false });
+  });
+
+  // 2. 合併瀏覽器 localStorage 快取的全台股名單（若已背景下載）
+  try {
+    const savedList = JSON.parse(localStorage.getItem("tw_all_symbols_v1") || "null");
+    if (savedList && Array.isArray(savedList.items)) {
+      savedList.items.forEach(item => {
+        if (!map.has(item.symbol)) {
+          map.set(item.symbol, { ...item, inPool: false });
+        }
+      });
+    }
+  } catch (e) {}
+
+  // 3. 標記已在你監控池內的標的（優先顯示）
+  const twPrices = cachedData.TW?.swing_60?.prices || cachedData.TW?.swing?.prices || [];
+  twPrices.forEach(p => {
+    const code = p.symbol.replace(/\.TWO?$/, "");
+    map.set(p.symbol, { code, symbol: p.symbol, name: p.name, market: "TW", inPool: true });
+  });
+
+  const usPrices = cachedData.US?.swing_60?.prices || cachedData.US?.swing?.prices || [];
+  usPrices.forEach(p => {
+    map.set(p.symbol, { code: p.symbol, symbol: p.symbol, name: p.name, market: "US", inPool: true });
+  });
+
+  fullStockDirectory = Array.from(map.values());
+}
+
+// 背景靜默載入全台股代號與名稱表（7天快取一次，不消耗 GitHub 點數）
+async function loadFullTwDirectoryBackground() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("tw_all_symbols_v1") || "null");
+    if (saved && saved.ts && (Date.now() - saved.ts < 7 * 24 * 3600 * 1000) && Array.isArray(saved.items) && saved.items.length > 500) {
+      rebuildSearchDirectory();
+      return;
+    }
+
+    const resp = await fetch("https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo");
+    if (!resp.ok) return;
+    const json = await resp.json();
+    const rows = json?.data;
+    if (!Array.isArray(rows) || rows.length < 500) return;
+
+    const seen = new Set();
+    const items = [];
+    rows.forEach(r => {
+      if (!r.stock_id || !r.stock_name) return;
+      if (!/^\d{4,6}[A-Z]?$/.test(r.stock_id)) return;
+      const suffix = r.type === "tpex" ? ".TWO" : ".TW";
+      const sym = `${r.stock_id}${suffix}`;
+      if (seen.has(sym)) return;
+      seen.add(sym);
+      items.push({ code: r.stock_id, symbol: sym, name: r.stock_name, market: "TW" });
+    });
+
+    if (items.length > 500) {
+      localStorage.setItem("tw_all_symbols_v1", JSON.stringify({ ts: Date.now(), items }));
+      rebuildSearchDirectory();
+    }
+  } catch (e) {}
+}
+
+function handleSmartSearchInput() {
+  const inputEl = document.getElementById("customTickerInput");
+  const boxEl = document.getElementById("searchSuggestions");
+  if (!inputEl || !boxEl) return;
+
+  const q = inputEl.value.trim().toUpperCase();
+  if (!q) {
+    boxEl.style.display = "none";
+    currentSuggestList = [];
+    activeSuggestIndex = -1;
+    return;
+  }
+
+  // 排序邏輯：監控池內優先 -> 代號開頭完全吻合優先 -> 包含代號或股名
+  const matches = fullStockDirectory
+    .filter(item =>
+      item.code.startsWith(q) ||
+      item.symbol.startsWith(q) ||
+      item.code.includes(q) ||
+      item.name.toUpperCase().includes(q)
+    )
+    .sort((a, b) => {
+      const aStarts = a.code.startsWith(q) ? 0 : 1;
+      const bStarts = b.code.startsWith(q) ? 0 : 1;
+      if (aStarts !== bStarts) return aStarts - bStarts;
+      if (a.inPool !== b.inPool) return a.inPool ? -1 : 1;
+      return a.code.localeCompare(b.code);
+    })
+    .slice(0, 14);
+
+  currentSuggestList = matches;
+  activeSuggestIndex = -1;
+
+  if (!matches.length) {
+    boxEl.innerHTML = `
+      <div class="suggest-item" onclick="fetchCustomSingleStock()">
+        <div>
+          <span class="suggest-code">${q}</span>
+          <span class="suggest-name">直接查詢此代號</span>
+        </div>
+        <span class="suggest-tag">按 Enter 查詢</span>
+      </div>
+    `;
+    boxEl.style.display = "block";
+    return;
+  }
+
+  boxEl.innerHTML = matches.map((m, idx) => {
+    const tagText = m.inPool ? "★ 監控池秒開" : (m.market === "TW" ? (m.symbol.endsWith(".TWO") ? "🇹🇼 上櫃" : "🇹🇼 上市") : "🇺🇸 美股");
+    const tagCls = m.inPool ? "suggest-tag pool" : "suggest-tag";
+    return `
+      <div class="suggest-item" id="sug_item_${idx}" onmousedown="selectSuggestedStock('${m.symbol}', '${m.name.replace(/'/g, "")}')">
+        <div>
+          <span class="suggest-code">${m.symbol}</span>
+          <span class="suggest-name">${m.name}</span>
+        </div>
+        <span class="${tagCls}">${tagText}</span>
+      </div>
+    `;
+  }).join("");
+
+  boxEl.style.display = "block";
+}
+
+function handleSmartSearchKeydown(e) {
+  const boxEl = document.getElementById("searchSuggestions");
+  if (e.key === "ArrowDown" && currentSuggestList.length > 0) {
+    e.preventDefault();
+    activeSuggestIndex = (activeSuggestIndex + 1) % currentSuggestList.length;
+    updateSuggestHighlight();
+  } else if (e.key === "ArrowUp" && currentSuggestList.length > 0) {
+    e.preventDefault();
+    activeSuggestIndex = (activeSuggestIndex - 1 + currentSuggestList.length) % currentSuggestList.length;
+    updateSuggestHighlight();
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    if (activeSuggestIndex >= 0 && currentSuggestList[activeSuggestIndex]) {
+      const picked = currentSuggestList[activeSuggestIndex];
+      selectSuggestedStock(picked.symbol, picked.name);
+    } else {
+      if (boxEl) boxEl.style.display = "none";
+      fetchCustomSingleStock();
+    }
+  } else if (e.key === "Escape") {
+    if (boxEl) boxEl.style.display = "none";
+  }
+}
+
+function updateSuggestHighlight() {
+  currentSuggestList.forEach((_, idx) => {
+    const el = document.getElementById(`sug_item_${idx}`);
+    if (el) el.classList.toggle("active", idx === activeSuggestIndex);
+  });
+}
+
+function selectSuggestedStock(symbol, name) {
+  const inputEl = document.getElementById("customTickerInput");
+  const boxEl = document.getElementById("searchSuggestions");
+  if (inputEl) inputEl.value = symbol;
+  if (boxEl) boxEl.style.display = "none";
+  fetchCustomSingleStock(symbol, name);
+}
+
+// 點擊搜尋框外部時自動收合下拉聯想清單
+document.addEventListener("click", (e) => {
+  const wrap = document.getElementById("searchWrapBox");
+  const box = document.getElementById("searchSuggestions");
+  if (wrap && box && !wrap.contains(e.target)) {
+    box.style.display = "none";
+  }
+});
+
 async function initSingleStockPage() {
   if (!cachedData.TW) await fetchMarketJsonSilent("TW");
   if (!cachedData.US) await fetchMarketJsonSilent("US");
+  rebuildSearchDirectory();
+  loadFullTwDirectoryBackground();
   populateSingleStockDropdown();
   renderSingleStockReport();
 }
@@ -1002,7 +1325,7 @@ function populateSingleStockDropdown() {
 
   let html = "";
   if (customKeys.length) {
-    html += `<optgroup label="🔎 自訂查詢標的">`;
+    html += `<optgroup label="🔎 剛查詢過的標的">`;
     customKeys.forEach(k => {
       const item = customSingleCache[k];
       html += `<option value="${k}">${item.symbol} ${item.name} (${item.market === "TW" ? "台股" : "美股"})</option>`;
@@ -1011,7 +1334,7 @@ function populateSingleStockDropdown() {
   }
 
   if (twPrices.length) {
-    html += `<optgroup label="🇹🇼 台股監控池 (${twPrices.length} 檔)">`;
+    html += `<optgroup label="🇹🇼 台股監控池快速切換 (${twPrices.length} 檔)">`;
     twPrices.forEach(p => {
       html += `<option value="TW:${p.symbol}">${p.symbol} ${p.name} — ${p.price} 元</option>`;
     });
@@ -1019,7 +1342,7 @@ function populateSingleStockDropdown() {
   }
 
   if (usPrices.length) {
-    html += `<optgroup label="🇺🇸 美股監控池 (${usPrices.length} 檔)">`;
+    html += `<optgroup label="🇺🇸 美股監控池快速切換 (${usPrices.length} 檔)">`;
     usPrices.forEach(p => {
       html += `<option value="US:${p.symbol}">${p.symbol} ${p.name} — $${p.price}</option>`;
     });
@@ -1109,10 +1432,11 @@ function buildBoxPairFromSeries(symbol, name, curr, diff, pct, closes, highs, lo
   };
 }
 
-// 引擎 A1：台股 FinMind 直連（使用固定安全歷史起始日 2024-06-01，原生支援 CORS 與中文股名）
-async function fetchTwViaFinMind(bareCode) {
+// 引擎 A1：台股 FinMind 直連（動態計算近 380 天起算日，原生支援 CORS 與中文股名）
+async function fetchTwViaFinMind(bareCode, presetName) {
   try {
-    const priceUrl = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${encodeURIComponent(bareCode)}&start_date=2024-06-01`;
+    const startDt = new Date(Date.now() - 380 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+    const priceUrl = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${encodeURIComponent(bareCode)}&start_date=${startDt}`;
     const infoUrl  = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo&data_id=${encodeURIComponent(bareCode)}`;
 
     const [priceResp, infoResp] = await Promise.all([
@@ -1125,8 +1449,14 @@ async function fetchTwViaFinMind(bareCode) {
     const rows = priceJson?.data;
     if (!Array.isArray(rows) || rows.length < 30) return null;
 
-    let stockName = bareCode;
+    let stockName = presetName || bareCode;
     let suffix = ".TW";
+    const dirMatch = fullStockDirectory.find(x => x.code === bareCode);
+    if (dirMatch) {
+      stockName = dirMatch.name;
+      if (dirMatch.symbol.endsWith(".TWO")) suffix = ".TWO";
+    }
+
     if (infoResp && infoResp.ok) {
       try {
         const infoJson = await infoResp.json();
@@ -1167,9 +1497,8 @@ async function fetchTwViaFinMind(bareCode) {
 }
 
 // 引擎 A2：台灣證交所 / 櫃買中心官方 OpenAPI（原生支援 CORS *，100% 免代理）
-async function fetchTwViaOfficialOpenApi(bareCode) {
+async function fetchTwViaOfficialOpenApi(bareCode, presetName) {
   try {
-    // 1. 先查上市 TWSE OpenAPI
     const [dayResp, avgResp] = await Promise.all([
       fetch("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL").catch(() => null),
       fetch("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_AVG_ALL").catch(() => null)
@@ -1194,16 +1523,16 @@ async function fetchTwViaOfficialOpenApi(bareCode) {
         const bLow = Math.round(Math.min(curr, monthlyAvg) * 0.92 * 100) / 100;
         const bHigh = Math.round(Math.max(curr, monthlyAvg) * 1.08 * 100) / 100;
         const matchedSymbol = `${bareCode}.TW`;
+        const stockName = item.Name || presetName || bareCode;
         const boxPair = buildBoxPairFromSeries(
-          matchedSymbol, item.Name || bareCode, curr, diff, pct,
+          matchedSymbol, stockName, curr, diff, pct,
           [monthlyAvg, curr], [bHigh, curr], [bLow, curr],
           "臺灣證券交易所官方 OpenAPI 直連估算（免代理、零 GitHub 點數消耗）"
         );
-        return { market: "TW", symbol: matchedSymbol, name: item.Name || bareCode, ...boxPair };
+        return { market: "TW", symbol: matchedSymbol, name: stockName, ...boxPair };
       }
     }
 
-    // 2. 再查上櫃 TPEX OpenAPI
     const tpexResp = await fetch("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes").catch(() => null);
     if (tpexResp && tpexResp.ok) {
       const list = await tpexResp.json();
@@ -1216,20 +1545,21 @@ async function fetchTwViaOfficialOpenApi(bareCode) {
         const bLow = Math.round(curr * 0.91 * 100) / 100;
         const bHigh = Math.round(curr * 1.09 * 100) / 100;
         const matchedSymbol = `${bareCode}.TWO`;
+        const stockName = item.CompanyName || presetName || bareCode;
         const boxPair = buildBoxPairFromSeries(
-          matchedSymbol, item.CompanyName || bareCode, curr, diff, pct,
+          matchedSymbol, stockName, curr, diff, pct,
           [prev, curr], [bHigh, curr], [bLow, curr],
           "櫃買中心官方 OpenAPI 直連估算（免代理、零 GitHub 點數消耗）"
         );
-        return { market: "TW", symbol: matchedSymbol, name: item.CompanyName || bareCode, ...boxPair };
+        return { market: "TW", symbol: matchedSymbol, name: stockName, ...boxPair };
       }
     }
   } catch (e) {}
   return null;
 }
 
-// 引擎 B：美股（與台股第三層備援）Stooq 歷史日線 ＋ Yahoo 多代理輪詢
-async function fetchUsViaMultiSource(rawInput) {
+// 引擎 B：美股多線路備援（Stooq 歷史日線 ＋ Yahoo 多代理輪詢）
+async function fetchUsViaMultiSource(rawInput, presetName) {
   const stooqSym = rawInput.includes(".") ? rawInput.toLowerCase() : `${rawInput.toLowerCase()}.us`;
   const stooqUrl = `https://stooq.com/q/d/l/?s=${encodeURIComponent(stooqSym)}&i=d`;
   const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(rawInput)}?range=1y&interval=1d`;
@@ -1295,13 +1625,14 @@ async function fetchUsViaMultiSource(rawInput) {
         const prev = Math.round((closes[closes.length - 2] || curr) * 100) / 100;
         const diff = Math.round((curr - prev) * 100) / 100;
         const pct = prev ? Math.round((diff / prev) * 10000) / 100 : 0;
+        const stockName = presetName || rawInput;
 
         const boxPair = buildBoxPairFromSeries(
-          rawInput, rawInput, curr, diff, pct,
+          rawInput, stockName, curr, diff, pct,
           closes, recent.map(x => x.h), recent.map(x => x.l),
           "Stooq 全球歷史日線即時運算（零 GitHub 點數消耗）"
         );
-        return { market: "US", symbol: rawInput, name: rawInput, ...boxPair };
+        return { market: "US", symbol: rawInput, name: stockName, ...boxPair };
       } else {
         const json = await c.extract(resp);
         const res = json?.chart?.result?.[0];
@@ -1322,13 +1653,14 @@ async function fetchUsViaMultiSource(rawInput) {
         const prev = Math.round((meta.previousClose || closes[closes.length - 2] || curr) * 100) / 100;
         const diff = Math.round((curr - prev) * 100) / 100;
         const pct = prev ? Math.round((diff / prev) * 10000) / 100 : 0;
+        const stockName = presetName || meta.shortName || rawInput;
 
         const boxPair = buildBoxPairFromSeries(
-          rawInput, meta.shortName || rawInput, curr, diff, pct,
+          rawInput, stockName, curr, diff, pct,
           closes, valid.map(x => x.h), valid.map(x => x.l),
           "Yahoo Finance 即時日線運算（零 GitHub 點數消耗）"
         );
-        return { market: "US", symbol: rawInput, name: meta.shortName || rawInput, ...boxPair };
+        return { market: "US", symbol: rawInput, name: stockName, ...boxPair };
       }
     } catch (e) {
       clearTimeout(timer);
@@ -1337,17 +1669,20 @@ async function fetchUsViaMultiSource(rawInput) {
   return null;
 }
 
-async function fetchCustomSingleStock() {
-  const rawInput = (document.getElementById("customTickerInput").value || "").trim().toUpperCase();
+async function fetchCustomSingleStock(overrideSymbol, presetName) {
+  const rawInput = (overrideSymbol || document.getElementById("customTickerInput").value || "").trim().toUpperCase();
   if (!rawInput) return;
+
+  const boxEl = document.getElementById("searchSuggestions");
+  if (boxEl) boxEl.style.display = "none";
 
   const hintEl = document.getElementById("singleFetchHint");
   const btn = document.getElementById("customFetchBtn");
 
-  // 1. 先檢查是否已存在於本地監控池快取中
+  // 1. 先檢查是否已存在於本地監控池快取中（瞬間開啟、0 網路請求）
   const bareCode = rawInput.replace(/\.TWO?$/, "");
   const twMatch = (cachedData.TW?.swing_60?.prices || []).find(
-    p => p.symbol === rawInput || p.symbol === `${bareCode}.TW` || p.symbol === `${bareCode}.TWO`
+    p => p.symbol === rawInput || p.symbol === `${bareCode}.TW` || p.symbol === `${bareCode}.TWO` || p.name === rawInput
   );
   if (twMatch) {
     selectedSingleKey = `TW:${twMatch.symbol}`;
@@ -1356,7 +1691,9 @@ async function fetchCustomSingleStock() {
     hintEl.innerHTML = `✅ 已從本地快取載入 <strong>${twMatch.symbol} ${twMatch.name}</strong>（0 網路請求）。`;
     return;
   }
-  const usMatch = (cachedData.US?.swing_60?.prices || []).find(p => p.symbol === rawInput);
+  const usMatch = (cachedData.US?.swing_60?.prices || []).find(
+    p => p.symbol === rawInput || p.name.toUpperCase().includes(rawInput)
+  );
   if (usMatch) {
     selectedSingleKey = `US:${usMatch.symbol}`;
     populateSingleStockDropdown();
@@ -1365,29 +1702,41 @@ async function fetchCustomSingleStock() {
     return;
   }
 
-  const isTwPureNum = /^\d{4,6}[A-Z]?$/.test(rawInput);
-  const isTwExplicit = rawInput.endsWith(".TW") || rawInput.endsWith(".TWO");
+  // 若使用者輸入的是中文股名（例如直接打「聯發科」按查詢），自動從目錄反查代號
+  let resolvedInput = rawInput;
+  let resolvedName = presetName || "";
+  const dirByName = fullStockDirectory.find(x => x.name.toUpperCase() === rawInput || x.name.toUpperCase().includes(rawInput));
+  if (dirByName && !/^[A-Z0-9.-]+$/.test(rawInput)) {
+    resolvedInput = dirByName.symbol;
+    resolvedName = dirByName.name;
+  } else if (dirByName && !resolvedName) {
+    resolvedName = dirByName.name;
+  }
+
+  const cleanBare = resolvedInput.replace(/\.TWO?$/, "");
+  const isTwPureNum = /^\d{4,6}[A-Z]?$/.test(resolvedInput);
+  const isTwExplicit = resolvedInput.endsWith(".TW") || resolvedInput.endsWith(".TWO");
   const isTwCode = isTwPureNum || isTwExplicit;
 
   btn.disabled = true;
   btn.innerText = "查詢中...";
   hintEl.innerHTML = isTwCode
-    ? `⏳ 正在直連 FinMind 與證交所 OpenAPI 抓取台股 <strong>${bareCode}</strong>（零 GitHub 消耗）...`
-    : `⏳ 正在從 Stooq 全球數據庫抓取美股 <strong>${rawInput}</strong>（零 GitHub 消耗）...`;
+    ? `⏳ 正在直連 FinMind 與證交所 OpenAPI 抓取台股 <strong>${cleanBare} ${resolvedName}</strong>（零 GitHub 消耗）...`
+    : `⏳ 正在抓取美股 <strong>${resolvedInput} ${resolvedName}</strong>（零 GitHub 消耗）...`;
 
   try {
     let resultObj = null;
     if (isTwCode) {
-      resultObj = await fetchTwViaFinMind(bareCode);
+      resultObj = await fetchTwViaFinMind(cleanBare, resolvedName);
       if (!resultObj) {
-        resultObj = await fetchTwViaOfficialOpenApi(bareCode);
+        resultObj = await fetchTwViaOfficialOpenApi(cleanBare, resolvedName);
       }
     } else {
-      resultObj = await fetchUsViaMultiSource(rawInput);
+      resultObj = await fetchUsViaMultiSource(resolvedInput, resolvedName);
     }
 
     if (!resultObj) {
-      throw new Error(`找不到代號「${rawInput}」或外部免費源暫時忙碌（台股請輸入數字代號如 2454，美股如 PLTR）`);
+      throw new Error(`找不到代號「${rawInput}」或外部免費源暫時忙碌（台股請輸入如 2454，美股如 PLTR）`);
     }
 
     const key = `CUSTOM:${resultObj.symbol}`;
@@ -1445,7 +1794,7 @@ function renderSingleStockReport() {
   const reportEl = document.getElementById("singleReportArea");
   const pair = getSingleStockPair(selectedSingleKey);
   if (!pair) {
-    reportEl.innerHTML = `<div class="card"><p style="color:#94a3b8; margin:0;">請從上方選擇一檔股票，或輸入代號查詢。</p></div>`;
+    reportEl.innerHTML = `<div class="card"><p style="color:#94a3b8; margin:0;">請從上方搜尋代號或名稱，或由下拉選單選擇一檔股票。</p></div>`;
     return;
   }
 
