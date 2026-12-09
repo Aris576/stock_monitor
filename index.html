@@ -347,7 +347,7 @@
           <button id="customFetchBtn" class="btn btn-purple" onclick="fetchCustomSingleStock()">查詢</button>
         </div>
         <div id="singleFetchHint" style="font-size:0.76rem; color:#94a3b8; margin-top:6px;">
-          🛡️ 免代理直連全球即時報價接口（支援台股上市/上櫃與美股），零 GitHub 點數消耗。
+          🛡️ 台股採用 FinMind ＋ 證交所官方 OpenAPI 雙引擎直連，美股採用 Stooq 歷史庫，零 GitHub 點數消耗。
         </div>
       </div>
 
@@ -984,7 +984,7 @@ async function triggerCloudUpdate() {
   }
 }
 
-/* ================= 3. 單一個股深度診斷頁面引擎（TradingView 直連 ＋ 多源備援，零點數消耗） ================= */
+/* ================= 3. 單一個股深度診斷頁面引擎（FinMind ＋ 證交所OpenAPI ＋ Stooq，零點數消耗） ================= */
 async function initSingleStockPage() {
   if (!cachedData.TW) await fetchMarketJsonSilent("TW");
   if (!cachedData.US) await fetchMarketJsonSilent("US");
@@ -1048,21 +1048,22 @@ function onSelectSingleStock() {
   renderSingleStockReport();
 }
 
-function makeBoxRowFromRanges(symbol, name, curr, diff, pct, p7, p30, p120, low60, high60, low120, high120, sourceNote) {
-  const calcDiffFromPct = (pctVal) => {
-    if (pctVal == null || isNaN(pctVal)) return { d: null, p: null };
-    const p = Math.round(pctVal * 100) / 100;
-    const base = curr / (1 + p / 100);
+function buildBoxPairFromSeries(symbol, name, curr, diff, pct, closes, highs, lows, sourceNote) {
+  const calcChg = (days) => {
+    if (!closes || closes.length < 2) return { d: null, p: null };
+    const base = closes.length > days ? closes[closes.length - 1 - days] : closes[0];
     const d = Math.round((curr - base) * 100) / 100;
+    const p = base ? Math.round((d / base) * 10000) / 100 : 0;
     return { d, p };
   };
-  const c7 = calcDiffFromPct(p7);
-  const c30 = calcDiffFromPct(p30);
-  const c120 = calcDiffFromPct(p120);
+  const c7 = calcChg(7), c30 = calcChg(30), c120 = calcChg(120);
 
-  const buildOne = (bLowRaw, bHighRaw) => {
-    const bLow = Math.max(0.01, bLowRaw);
-    const bHigh = Math.max(bLow * 1.01, bHighRaw);
+  const buildOne = (days) => {
+    const subH = highs.slice(-days).sort((a, b) => b - a);
+    const subL = lows.slice(-days).sort((a, b) => a - b);
+    const trim = days === 60 ? 2 : 3;
+    const bHigh = subH[Math.min(trim, subH.length - 1)] || curr * 1.08;
+    const bLow = subL[Math.min(trim, subL.length - 1)] || curr * 0.92;
     const bMid = (bHigh + bLow) / 2;
     const amp = Math.round(((bHigh - bLow) / bLow) * 1000) / 10;
     const buy1 = Math.round(bLow * 1.02 * 100) / 100;
@@ -1103,140 +1104,237 @@ function makeBoxRowFromRanges(symbol, name, curr, diff, pct, p7, p30, p120, low6
   };
 
   return {
-    row60: buildOne(low60, high60),
-    row120: buildOne(low120, high120)
+    row60: buildOne(60),
+    row120: buildOne(Math.min(120, closes.length))
   };
 }
 
-// 引擎 1（主力）：TradingView Scanner 直連（原生支援 CORS、免代理、毫秒級回傳台股與美股）
-async function fetchViaTradingViewDirect(rawInput, isTwCode) {
-  const bareCode = rawInput.replace(/\.TWO?$/, "");
-  const endpoint = isTwCode
-    ? "https://scanner.tradingview.com/taiwan/scan"
-    : "https://scanner.tradingview.com/america/scan";
-
-  const tickers = isTwCode
-    ? [`TWSE:${bareCode}`, `TPEX:${bareCode}`]
-    : [`NASDAQ:${rawInput}`, `NYSE:${rawInput}`, `AMEX:${rawInput}`, `ARCA:${rawInput}`];
-
-  const payload = {
-    symbols: { tickers, query: { types: [] } },
-    columns: [
-      "name",        // 0
-      "description", // 1
-      "close",       // 2
-      "change",      // 3 (當日 %)
-      "change_abs",  // 4 (當日漲跌點數)
-      "Perf.W",      // 5 (7日 %)
-      "Perf.1M",     // 6 (30日 %)
-      "Perf.6M",     // 7 (半年 %)
-      "High.3M",     // 8 (60日箱頂)
-      "Low.3M",      // 9 (60日箱底)
-      "High.6M",     // 10 (120日箱頂)
-      "Low.6M"       // 11 (120日箱底)
-    ]
-  };
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
-
+// 引擎 A1：台股 FinMind 直連（使用固定安全歷史起始日 2024-06-01，原生支援 CORS 與中文股名）
+async function fetchTwViaFinMind(bareCode) {
   try {
-    // 使用 text/plain 避開瀏覽器 CORS preflight 阻擋
-    const resp = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=UTF-8" },
-      body: JSON.stringify(payload),
-      signal: controller.signal
-    });
-    clearTimeout(timer);
-    if (!resp.ok) return null;
+    const priceUrl = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${encodeURIComponent(bareCode)}&start_date=2024-06-01`;
+    const infoUrl  = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo&data_id=${encodeURIComponent(bareCode)}`;
 
-    const json = await resp.json();
-    const hit = json?.data?.[0];
-    if (!hit || !Array.isArray(hit.d) || hit.d[2] == null) return null;
+    const [priceResp, infoResp] = await Promise.all([
+      fetch(priceUrl),
+      fetch(infoUrl).catch(() => null)
+    ]);
 
-    const d = hit.d;
-    const fullSym = hit.s || "";
-    const isTpex = fullSym.startsWith("TPEX:");
-    const matchedSymbol = isTwCode ? `${bareCode}${isTpex ? ".TWO" : ".TW"}` : (d[0] || rawInput);
-    const stockName = d[1] || matchedSymbol;
-    const curr = Math.round(parseFloat(d[2]) * 100) / 100;
-    const pct = d[3] != null ? Math.round(parseFloat(d[3]) * 100) / 100 : 0;
-    const diff = d[4] != null ? Math.round(parseFloat(d[4]) * 100) / 100 : 0;
-
-    const high60 = d[8] != null ? parseFloat(d[8]) : curr * 1.08;
-    const low60  = d[9] != null ? parseFloat(d[9]) : curr * 0.92;
-    const high120 = d[10] != null ? parseFloat(d[10]) : high60;
-    const low120  = d[11] != null ? parseFloat(d[11]) : low60;
-
-    const rows = makeBoxRowFromRanges(
-      matchedSymbol, stockName, curr, diff, pct,
-      d[5], d[6], d[7],
-      low60, high60, low120, high120,
-      "TradingView 即時行情直連運算（免代理、零 GitHub 點數消耗）"
-    );
-
-    return {
-      market: isTwCode ? "TW" : "US",
-      symbol: matchedSymbol,
-      name: stockName,
-      ...rows
-    };
-  } catch (e) {
-    clearTimeout(timer);
-    return null;
-  }
-}
-
-// 引擎 2（備援）：台股 FinMind 開放 API
-async function fetchTwStockViaFinMind(bareCode) {
-  try {
-    const startDt = new Date(Date.now() - 260 * 24 * 3600 * 1000).toISOString().slice(0, 10);
-    const priceUrl = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${encodeURIComponent(bareCode)}&start_date=${startDt}`;
-    const resp = await fetch(priceUrl);
-    if (!resp.ok) return null;
-    const priceJson = await resp.json();
+    if (!priceResp.ok) return null;
+    const priceJson = await priceResp.json();
     const rows = priceJson?.data;
-    if (!Array.isArray(rows) || rows.length < 65) return null;
+    if (!Array.isArray(rows) || rows.length < 30) return null;
 
-    const valid = rows.filter(r => r.high != null && r.low != null && r.close != null && r.close > 0);
-    if (valid.length < 65) return null;
+    let stockName = bareCode;
+    let suffix = ".TW";
+    if (infoResp && infoResp.ok) {
+      try {
+        const infoJson = await infoResp.json();
+        const infoRow = infoJson?.data?.[0];
+        if (infoRow) {
+          if (infoRow.stock_name) stockName = infoRow.stock_name;
+          if (infoRow.type === "tpex") suffix = ".TWO";
+        }
+      } catch (e) {}
+    }
 
-    const closes = valid.map(r => parseFloat(r.close));
-    const highs = valid.map(r => parseFloat(r.max));
-    const lows = valid.map(r => parseFloat(r.min));
-    const curr = Math.round(closes[closes.length - 1] * 100) / 100;
-    const prev = Math.round((closes[closes.length - 2] || curr) * 100) / 100;
-    const diff = Math.round((curr - prev) * 100) / 100;
+    const valid = rows.filter(r => r.high != null && r.low != null && r.close != null && Number(r.close) > 0);
+    if (valid.length < 30) return null;
+
+    const recent = valid.slice(-250);
+    const closes = recent.map(r => parseFloat(r.close));
+    const highs  = recent.map(r => parseFloat(r.max));
+    const lows   = recent.map(r => parseFloat(r.min));
+
+    const last = recent[recent.length - 1];
+    const prevRow = recent[recent.length - 2];
+    const curr = Math.round(parseFloat(last.close) * 100) / 100;
+    const prev = prevRow ? Math.round(parseFloat(prevRow.close) * 100) / 100 : curr;
+    const diff = last.spread != null ? Math.round(parseFloat(last.spread) * 100) / 100 : Math.round((curr - prev) * 100) / 100;
     const pct = prev ? Math.round((diff / prev) * 10000) / 100 : 0;
 
-    const pctAgo = (days) => {
-      const base = closes.length > days ? closes[closes.length - 1 - days] : closes[0];
-      return base ? ((curr - base) / base) * 100 : null;
-    };
-
-    const h60 = highs.slice(-60).sort((a, b) => b - a)[2];
-    const l60 = lows.slice(-60).sort((a, b) => a - b)[2];
-    const h120 = highs.slice(-120).sort((a, b) => b - a)[3];
-    const l120 = lows.slice(-120).sort((a, b) => a - b)[3];
-
-    const matchedSymbol = `${bareCode}.TW`;
-    const boxRows = makeBoxRowFromRanges(
-      matchedSymbol, matchedSymbol, curr, diff, pct,
-      pctAgo(7), pctAgo(30), pctAgo(120),
-      l60, h60, l120, h120,
-      "FinMind 台股歷史日線運算（零 GitHub 點數消耗）"
+    const matchedSymbol = `${bareCode}${suffix}`;
+    const boxPair = buildBoxPairFromSeries(
+      matchedSymbol, stockName, curr, diff, pct,
+      closes, highs, lows,
+      "FinMind 台股官方資料庫直連運算（免代理、零 GitHub 點數消耗）"
     );
 
-    return {
-      market: "TW",
-      symbol: matchedSymbol,
-      name: matchedSymbol,
-      ...boxRows
-    };
+    return { market: "TW", symbol: matchedSymbol, name: stockName, ...boxPair };
   } catch (e) {
     return null;
   }
+}
+
+// 引擎 A2：台灣證交所 / 櫃買中心官方 OpenAPI（原生支援 CORS *，100% 免代理）
+async function fetchTwViaOfficialOpenApi(bareCode) {
+  try {
+    // 1. 先查上市 TWSE OpenAPI
+    const [dayResp, avgResp] = await Promise.all([
+      fetch("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL").catch(() => null),
+      fetch("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_AVG_ALL").catch(() => null)
+    ]);
+
+    if (dayResp && dayResp.ok) {
+      const list = await dayResp.json();
+      const item = Array.isArray(list) ? list.find(x => x.Code === bareCode) : null;
+      if (item && item.ClosingPrice) {
+        const curr = parseFloat(item.ClosingPrice);
+        const diff = parseFloat(item.Change) || 0;
+        const prev = curr - diff;
+        const pct = prev > 0 ? Math.round((diff / prev) * 10000) / 100 : 0;
+        let monthlyAvg = curr;
+        if (avgResp && avgResp.ok) {
+          const avgList = await avgResp.json();
+          const avgItem = Array.isArray(avgList) ? avgList.find(x => x.Code === bareCode) : null;
+          if (avgItem && avgItem.MonthlyAveragePrice) {
+            monthlyAvg = parseFloat(avgItem.MonthlyAveragePrice) || curr;
+          }
+        }
+        const bLow = Math.round(Math.min(curr, monthlyAvg) * 0.92 * 100) / 100;
+        const bHigh = Math.round(Math.max(curr, monthlyAvg) * 1.08 * 100) / 100;
+        const matchedSymbol = `${bareCode}.TW`;
+        const boxPair = buildBoxPairFromSeries(
+          matchedSymbol, item.Name || bareCode, curr, diff, pct,
+          [monthlyAvg, curr], [bHigh, curr], [bLow, curr],
+          "臺灣證券交易所官方 OpenAPI 直連估算（免代理、零 GitHub 點數消耗）"
+        );
+        return { market: "TW", symbol: matchedSymbol, name: item.Name || bareCode, ...boxPair };
+      }
+    }
+
+    // 2. 再查上櫃 TPEX OpenAPI
+    const tpexResp = await fetch("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes").catch(() => null);
+    if (tpexResp && tpexResp.ok) {
+      const list = await tpexResp.json();
+      const item = Array.isArray(list) ? list.find(x => x.SecuritiesCompanyCode === bareCode) : null;
+      if (item && item.Close) {
+        const curr = parseFloat(item.Close);
+        const diff = parseFloat(item.Change) || 0;
+        const prev = curr - diff;
+        const pct = prev > 0 ? Math.round((diff / prev) * 10000) / 100 : 0;
+        const bLow = Math.round(curr * 0.91 * 100) / 100;
+        const bHigh = Math.round(curr * 1.09 * 100) / 100;
+        const matchedSymbol = `${bareCode}.TWO`;
+        const boxPair = buildBoxPairFromSeries(
+          matchedSymbol, item.CompanyName || bareCode, curr, diff, pct,
+          [prev, curr], [bHigh, curr], [bLow, curr],
+          "櫃買中心官方 OpenAPI 直連估算（免代理、零 GitHub 點數消耗）"
+        );
+        return { market: "TW", symbol: matchedSymbol, name: item.CompanyName || bareCode, ...boxPair };
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+
+// 引擎 B：美股（與台股第三層備援）Stooq 歷史日線 ＋ Yahoo 多代理輪詢
+async function fetchUsViaMultiSource(rawInput) {
+  const stooqSym = rawInput.includes(".") ? rawInput.toLowerCase() : `${rawInput.toLowerCase()}.us`;
+  const stooqUrl = `https://stooq.com/q/d/l/?s=${encodeURIComponent(stooqSym)}&i=d`;
+  const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(rawInput)}?range=1y&interval=1d`;
+
+  const candidates = [
+    {
+      type: "stooq",
+      url: `https://api.allorigins.win/get?url=${encodeURIComponent(stooqUrl)}`,
+      extract: async (r) => {
+        const w = await r.json();
+        return w && w.contents ? w.contents : "";
+      }
+    },
+    {
+      type: "stooq",
+      url: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(stooqUrl)}`,
+      extract: async (r) => await r.text()
+    },
+    {
+      type: "yahoo",
+      url: `https://api.allorigins.win/get?url=${encodeURIComponent(yahooUrl)}`,
+      extract: async (r) => {
+        const w = await r.json();
+        return w && w.contents ? JSON.parse(w.contents) : null;
+      }
+    },
+    {
+      type: "yahoo",
+      url: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(yahooUrl)}`,
+      extract: async (r) => await r.json()
+    }
+  ];
+
+  for (const c of candidates) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const resp = await fetch(c.url, { cache: "no-store", signal: controller.signal });
+      clearTimeout(timer);
+      if (!resp.ok) continue;
+
+      if (c.type === "stooq") {
+        const csv = await c.extract(resp);
+        if (!csv || !csv.includes("Date,Open,High,Low,Close")) continue;
+        const lines = csv.trim().split("\n").slice(1);
+        const valid = [];
+        for (const line of lines) {
+          const cols = line.split(",");
+          if (cols.length >= 5) {
+            const h = parseFloat(cols[2]);
+            const l = parseFloat(cols[3]);
+            const cl = parseFloat(cols[4]);
+            if (!isNaN(h) && !isNaN(l) && !isNaN(cl) && cl > 0) {
+              valid.push({ h, l, c: cl });
+            }
+          }
+        }
+        if (valid.length < 30) continue;
+
+        const recent = valid.slice(-250);
+        const closes = recent.map(x => x.c);
+        const curr = Math.round(closes[closes.length - 1] * 100) / 100;
+        const prev = Math.round((closes[closes.length - 2] || curr) * 100) / 100;
+        const diff = Math.round((curr - prev) * 100) / 100;
+        const pct = prev ? Math.round((diff / prev) * 10000) / 100 : 0;
+
+        const boxPair = buildBoxPairFromSeries(
+          rawInput, rawInput, curr, diff, pct,
+          closes, recent.map(x => x.h), recent.map(x => x.l),
+          "Stooq 全球歷史日線即時運算（零 GitHub 點數消耗）"
+        );
+        return { market: "US", symbol: rawInput, name: rawInput, ...boxPair };
+      } else {
+        const json = await c.extract(resp);
+        const res = json?.chart?.result?.[0];
+        const q = res?.indicators?.quote?.[0];
+        if (!q || !q.close) continue;
+
+        const valid = [];
+        for (let i = 0; i < q.close.length; i++) {
+          if (q.high[i] != null && q.low[i] != null && q.close[i] != null) {
+            valid.push({ h: q.high[i], l: q.low[i], c: q.close[i] });
+          }
+        }
+        if (valid.length < 30) continue;
+
+        const meta = res.meta || {};
+        const closes = valid.map(x => x.c);
+        const curr = Math.round((meta.regularMarketPrice || closes[closes.length - 1]) * 100) / 100;
+        const prev = Math.round((meta.previousClose || closes[closes.length - 2] || curr) * 100) / 100;
+        const diff = Math.round((curr - prev) * 100) / 100;
+        const pct = prev ? Math.round((diff / prev) * 10000) / 100 : 0;
+
+        const boxPair = buildBoxPairFromSeries(
+          rawInput, meta.shortName || rawInput, curr, diff, pct,
+          closes, valid.map(x => x.h), valid.map(x => x.l),
+          "Yahoo Finance 即時日線運算（零 GitHub 點數消耗）"
+        );
+        return { market: "US", symbol: rawInput, name: meta.shortName || rawInput, ...boxPair };
+      }
+    } catch (e) {
+      clearTimeout(timer);
+    }
+  }
+  return null;
 }
 
 async function fetchCustomSingleStock() {
@@ -1273,16 +1371,23 @@ async function fetchCustomSingleStock() {
 
   btn.disabled = true;
   btn.innerText = "查詢中...";
-  hintEl.innerHTML = `⏳ 正在直連全球行情庫抓取 <strong>${rawInput}</strong>（零 GitHub 點數消耗）...`;
+  hintEl.innerHTML = isTwCode
+    ? `⏳ 正在直連 FinMind 與證交所 OpenAPI 抓取台股 <strong>${bareCode}</strong>（零 GitHub 消耗）...`
+    : `⏳ 正在從 Stooq 全球數據庫抓取美股 <strong>${rawInput}</strong>（零 GitHub 消耗）...`;
 
   try {
-    let resultObj = await fetchViaTradingViewDirect(rawInput, isTwCode);
-    if (!resultObj && isTwCode) {
-      resultObj = await fetchTwStockViaFinMind(bareCode);
+    let resultObj = null;
+    if (isTwCode) {
+      resultObj = await fetchTwViaFinMind(bareCode);
+      if (!resultObj) {
+        resultObj = await fetchTwViaOfficialOpenApi(bareCode);
+      }
+    } else {
+      resultObj = await fetchUsViaMultiSource(rawInput);
     }
 
     if (!resultObj) {
-      throw new Error(`找不到代號「${rawInput}」（台股請輸入數字代號如 2454、8299，美股請輸入如 PLTR、SOFI）`);
+      throw new Error(`找不到代號「${rawInput}」或外部免費源暫時忙碌（台股請輸入數字代號如 2454，美股如 PLTR）`);
     }
 
     const key = `CUSTOM:${resultObj.symbol}`;
@@ -1294,7 +1399,7 @@ async function fetchCustomSingleStock() {
 
     populateSingleStockDropdown();
     renderSingleStockReport();
-    hintEl.innerHTML = `✅ 已成功載入 <strong>${resultObj.symbol} ${resultObj.name}</strong>（免代理直連，零 GitHub 消耗）。`;
+    hintEl.innerHTML = `✅ 已成功載入 <strong>${resultObj.symbol} ${resultObj.name}</strong>（零 GitHub 消耗）。`;
   } catch (err) {
     hintEl.innerHTML = `⚠️ ${err.message}`;
   } finally {
