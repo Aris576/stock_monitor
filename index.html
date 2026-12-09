@@ -7,15 +7,16 @@
 <style>
   * { box-sizing: border-box; }
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 16px; line-height: 1.5; }
-  .container { max-width: 1160px; margin: 0 auto; }
+  .container { max-width: 1180px; margin: 0 auto; }
 
   .header-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
-  h1 { font-size: 1.28rem; color: #38bdf8; margin: 0; letter-spacing: 0.5px; }
+  h1 { font-size: 1.26rem; color: #38bdf8; margin: 0; letter-spacing: 0.5px; }
   .market-tabs { display: flex; gap: 5px; background: #1e293b; padding: 4px; border-radius: 10px; border: 1px solid #334155; flex-wrap: wrap; }
-  .tab-btn { background: transparent; color: #94a3b8; border: none; padding: 7px 10px; border-radius: 7px; font-size: 0.84rem; font-weight: bold; cursor: pointer; transition: 0.2s; white-space: nowrap; }
+  .tab-btn { background: transparent; color: #94a3b8; border: none; padding: 7px 10px; border-radius: 7px; font-size: 0.83rem; font-weight: bold; cursor: pointer; transition: 0.2s; white-space: nowrap; }
   .tab-btn:hover { color: #f8fafc; }
   .tab-btn.active { background: #0284c7; color: #ffffff; box-shadow: 0 2px 6px rgba(2, 132, 199, 0.4); }
   .tab-btn.active-emerald { background: #059669; color: #ffffff; box-shadow: 0 2px 8px rgba(5, 150, 105, 0.45); }
+  .tab-btn.active-amber { background: #d97706; color: #ffffff; box-shadow: 0 2px 8px rgba(217, 119, 6, 0.45); }
   .tab-btn.active-purple { background: #7c3aed; color: #ffffff; box-shadow: 0 2px 8px rgba(124, 58, 237, 0.45); }
   .tab-btn.active-rose { background: #e11d48; color: #ffffff; box-shadow: 0 2px 8px rgba(225, 29, 72, 0.45); }
   .tab-btn.active-gold { background: #eab308; color: #0f172a; box-shadow: 0 2px 8px rgba(234, 179, 8, 0.45); }
@@ -35,6 +36,9 @@
   .btn-cloud { background: #b45309; }
   .btn-cloud:hover:not(:disabled) { background: #92400e; }
   .btn-cloud:disabled { background: #475569; color: #cbd5e1; cursor: not-allowed; }
+  .btn-amber { background: #d97706; }
+  .btn-amber:hover:not(:disabled) { background: #b45309; }
+  .btn-amber:disabled { background: #475569; cursor: not-allowed; }
   .btn-key { background: #334155; color: #cbd5e1; border: 1px solid #475569; }
   .btn-purple { background: #7c3aed; }
   .btn-purple:hover:not(:disabled) { background: #6d28d9; }
@@ -83,7 +87,7 @@
   .dip-stage-box.active-left { border-color: #4ade80; box-shadow: 0 0 0 1px #4ade80; }
   .dip-stage-box.active-right { border-color: #fbbf24; box-shadow: 0 0 0 1px #fbbf24; }
 
-  /* ================= 1. 即時行情（全類股趨勢雷達）專屬樣式 ================= */
+  /* ================= 1. 即時行情（全上市 ~1,085 家動態類股趨勢雷達） ================= */
   .qt-sector-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
   .qt-pill { background: #1e293b; color: #94a3b8; border: 1px solid #334155; padding: 6px 11px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: 0.2s; }
   .qt-pill:hover { color: #f8fafc; border-color: #64748b; }
@@ -99,11 +103,21 @@
   .qt-rank-card:hover { border-color: #10b981; transform: translateY(-1px); }
   .qt-rank-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: bold; font-size: 0.88rem; }
   .qt-rank-sub { display: flex; justify-content: space-between; font-size: 0.75rem; color: #94a3b8; }
+  .qt-movers-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
 
   .btn-jump-diag { background: rgba(124, 58, 237, 0.2); color: #c4b5fd; border: 1px solid #7c3aed; padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
   .btn-jump-diag:hover { background: #7c3aed; color: #ffffff; }
 
-  /* ================= 2. 單一個股深度診斷與智慧聯想搜尋列 ================= */
+  /* ================= 2. 👑 龍頭股區間專屬樣式 ================= */
+  .ld-banner { background: linear-gradient(135deg, #291d0e 0%, #0f172a 100%); border: 1px solid rgba(245, 158, 11, 0.55); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+  .ld-pills { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 14px; }
+  .ld-pill { background: #1e293b; color: #94a3b8; border: 1px solid #334155; padding: 6px 13px; border-radius: 20px; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: 0.2s; }
+  .ld-pill:hover { color: #f8fafc; border-color: #fbbf24; }
+  .ld-pill.active { background: #d97706; color: #ffffff; border-color: #f59e0b; box-shadow: 0 2px 8px rgba(217, 119, 6, 0.4); }
+  .ld-mini-bar { width: 100%; height: 6px; background: #334155; border-radius: 999px; overflow: hidden; margin-top: 4px; }
+  .ld-mini-fill { height: 100%; border-radius: 999px; }
+
+  /* ================= 3. 單一個股深度診斷與智慧聯想搜尋列 ================= */
   .sg-control-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 10px; margin-bottom: 12px; }
   .sg-box { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 12px 14px; position: relative; }
   .sg-label { font-size: 0.8rem; color: #94a3b8; margin-bottom: 6px; display: block; font-weight: 600; }
@@ -139,7 +153,7 @@
   .sg-calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 10px; }
   .sg-calc-card { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; }
 
-  /* ================= 3. 飆股分析（市場消息面＋爆發潛力＋入場出場時間預估）專屬樣式 ================= */
+  /* ================= 4. 飆股分析專屬樣式 ================= */
   .bo-banner { background: linear-gradient(135deg, #271524 0%, #0f172a 100%); border: 1px solid rgba(225, 29, 72, 0.55); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
   .bo-news-ticker { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; margin-top: 10px; }
   .bo-news-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 5px 0; border-bottom: 1px dashed #1e293b; font-size: 0.82rem; }
@@ -160,7 +174,7 @@
   .bo-plan-val { font-size: 0.94rem; font-weight: bold; }
   .bo-time-strip { background: rgba(15, 23, 42, 0.85); border: 1px dashed #475569; border-radius: 8px; padding: 8px 12px; font-size: 0.82rem; color: #cbd5e1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
 
-  /* ================= 6. 幣安 APP 風格「名人持倉及水位」專屬樣式 ================= */
+  /* ================= 7. 幣安 APP 風格「名人持倉及水位」專屬樣式 ================= */
   .bn-banner { background: linear-gradient(135deg, #1e2329 0%, #161a1e 100%); border: 1px solid rgba(252, 213, 53, 0.45); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
   .bn-banner-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
   .bn-sync-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #161a1e; border: 1px solid #2b3139; border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; font-size: 0.8rem; color: #94a3b8; }
@@ -207,7 +221,7 @@
     .header-bar { gap: 8px; margin-bottom: 10px; }
     h1 { font-size: 1.12rem; width: 100%; text-align: center; }
     .market-tabs { width: 100%; justify-content: center; }
-    .tab-btn { flex: 1 1 auto; text-align: center; padding: 8px 6px; font-size: 0.78rem; }
+    .tab-btn { flex: 1 1 auto; text-align: center; padding: 8px 6px; font-size: 0.77rem; }
 
     .control-box { padding: 10px; gap: 8px; }
     select { width: 100%; min-width: 100%; font-size: 0.9rem; padding: 9px 10px; }
@@ -216,6 +230,7 @@
     .btn-refresh, .btn-cloud, .btn-key { padding: 9px 6px; text-align: center; font-size: 0.8rem; }
 
     .qt-rank-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
+    .qt-movers-grid { grid-template-columns: 1fr; }
     .sg-control-grid { grid-template-columns: 1fr; }
     .sg-perf-grid { grid-template-columns: repeat(2, 1fr); }
     .sg-dual-grid { grid-template-columns: 1fr; }
@@ -317,6 +332,7 @@
     <h1>📊 台美股即時行情與策略控制台</h1>
     <div class="market-tabs">
       <button id="tabQUOTE" class="tab-btn active-emerald" onclick="switchMarket('QUOTE')">📊 即時行情</button>
+      <button id="tabLEADER" class="tab-btn" onclick="switchMarket('LEADER')">👑 龍頭股</button>
       <button id="tabSINGLE" class="tab-btn" onclick="switchMarket('SINGLE')">🔍 個股診斷</button>
       <button id="tabBREAKOUT" class="tab-btn" onclick="switchMarket('BREAKOUT')">🚀 飆股分析</button>
       <button id="tabTW" class="tab-btn" onclick="switchMarket('TW')">🇹🇼 台股策略分析</button>
@@ -325,29 +341,14 @@
     </div>
   </div>
 
-  <!-- 1. 即時行情（全部股票類別總覽 ＋ 分類篩選，預設首頁，零 GitHub 點數消耗） -->
+  <!-- 1. 即時行情（動態撈取全上市 ~1,085 家公司 ＋ 內建 140 檔自動備援，零 GitHub 點數消耗） -->
   <div id="quoteSection">
     <div class="control-box" style="margin-bottom:10px;">
       <select id="sectorSelect" onchange="onSelectSector()">
-        <option value="ALL">🌐 全部類股總覽（一覽全市場 15 大類股強弱排行 ＋ 全部成分股明細）</option>
-        <option value="TW_INDEX">🇹🇼 台股大盤與核心權值（加權指數、台積電、鴻海、聯發科、台達電）</option>
-        <option value="TW_SEMI">🔬 台股半導體與 IC 設計（台積電、聯發科、聯電、日月光、瑞昱、世芯）</option>
-        <option value="TW_AI">🤖 台股 AI 伺服器與電腦周邊（廣達、緯創、緯穎、奇鋐、華碩、技嘉）</option>
-        <option value="TW_PCB">🔌 台股 PCB 載板與電子零組件（欣興、華通、健鼎、台光電、金像電、國巨）</option>
-        <option value="TW_NET">📡 台股網通與低軌衛星（智邦、啟碁、中磊、昇達科、中華電、遠傳）</option>
-        <option value="TW_OPTO">🖥️ 台股光電面板與機器人（大立光、元太、友達、群創、致茂、上銀）</option>
-        <option value="TW_FIN">🏦 台股金融與金控族群（元大金、凱基金、中信金、兆豐金、富邦金、國泰金）</option>
-        <option value="TW_ETF">💰 台股高息與市值 ETF（0050、00919、00878、0056、006208、00713）</option>
-        <option value="TW_SHIP">🚢 台股航運與航空族群（長榮、陽明、萬海、長榮航、華航、裕民）</option>
-        <option value="TW_ELEC">⚡ 台股重電、綠能與電機（華城、中興電、士電、亞力、東元、康舒）</option>
-        <option value="TW_TRAD">🏗️ 台股傳產（塑化/鋼鐵/水泥/食品：台泥、統一、台塑、南亞、中鋼、和泰車）</option>
-        <option value="TW_BIO">🧬 台股生技醫療與消費（保瑞、藥華藥、美時、晶碩、寶雅、統一超）</option>
-        <option value="US_TECH">🇺🇸 美股科技巨頭與指數（S&P 500、Nasdaq 100、蘋果、輝達、微軟、谷歌）</option>
-        <option value="US_SEMI">🔥 美股費半與 AI 算力（費半 SOXX、博通、超微 AMD、台積電 ADR、美光、PLTR）</option>
-        <option value="GOLD_DEF">🥇 黃金避險與防禦資產（黃金 GLD、紐蒙特 NEM、元大黃金 00635U、波克夏、好市多）</option>
+        <option value="ALL">🌐 全部上市類股總覽（動態全市場強弱排行 ＋ 今日領漲／領跌榜）</option>
       </select>
       <div class="btn-group">
-        <button id="quoteRefreshBtn" class="btn btn-trigger" onclick="loadSectorQuotes(true)">⚡ 刷新全部類股行情 (0點數)</button>
+        <button id="quoteRefreshBtn" class="btn btn-trigger" onclick="loadDynamicAllTwseQuotes(true)">⚡ 刷新全上市即時行情 (0點數)</button>
       </div>
     </div>
 
@@ -356,11 +357,14 @@
     <div id="sectorTablesContainer"></div>
   </div>
 
-  <!-- 2. 單一個股深度診斷分頁 -->
+  <!-- 2. 👑 龍頭股獨立專區（各大產業龍頭現價 ＋ 60日箱體區間水位 ＋ 買賣價帶） -->
+  <div id="leaderSection" style="display:none;"></div>
+
+  <!-- 3. 單一個股深度診斷分頁 -->
   <div id="singleSection" style="display:none;">
     <div class="sg-control-grid">
       <div class="sg-box">
-        <span class="sg-label">🔎 智慧搜尋（輸入代號前幾碼如 23、24、30 或股名如 神基、PLTR 即時聯想）</span>
+        <span class="sg-label">🔎 智慧搜尋（支援全上市 ~1,085 檔代號或股名如 24、神基、PLTR 即時聯想）</span>
         <div class="sg-row" style="margin-bottom:8px;">
           <div class="search-wrap" id="searchWrapBox">
             <input type="text" id="customTickerInput" placeholder="輸入 30、24、神基 或 PLTR..." autocomplete="off"
@@ -399,10 +403,10 @@
     <div id="singleReportArea"></div>
   </div>
 
-  <!-- 3. 飆股分析（市場消息面催化劑 ＋ 爆發力評估 ＋ 入場／出場價格與時間預估，零點數消耗） -->
+  <!-- 4. 飆股分析 -->
   <div id="breakoutSection" style="display:none;"></div>
 
-  <!-- 4 & 5. 台股策略分析 / 美股策略分析控制區 -->
+  <!-- 5 & 6. 台股策略分析 / 美股策略分析控制區 -->
   <div id="stockControlSection" style="display:none;">
     <div class="control-box">
       <select id="strategySelect" onchange="renderFromCache()">
@@ -493,7 +497,7 @@
     </div>
   </div>
 
-  <!-- 6. 仿幣安 APP 風格「🏆 名人持倉」分頁 -->
+  <!-- 7. 仿幣安 APP 風格「🏆 名人持倉」分頁 -->
   <div id="guruSection" style="display:none;"></div>
 </div>
 
@@ -516,13 +520,98 @@ const SAFE_LIMITS = {
   MAX_POLL_ATTEMPTS: 5
 };
 
-/* ================= 1. 完整台美股 15 大類股分類定義 ================= */
-const SECTOR_CATEGORIES = {
+/* ================= 2. 👑 台灣各產業龍頭股獨立資料庫（含波段區間定位） ================= */
+const LEADER_GROUPS = [
+  {
+    key: "SEMI_IC",
+    label: "🔬 晶圓代工與 IC 設計龍頭",
+    desc: "台股獲利與市值中流砥柱，決定大盤多空趨勢的核心風向球。",
+    stocks: [
+      { symbol: "2330.TW", name: "台積電", role: "全球晶圓代工龍頭", cSym: "TWS:2330:STOCK" },
+      { symbol: "2454.TW", name: "聯發科", role: "台灣 IC 設計龍頭", cSym: "TWS:2454:STOCK" },
+      { symbol: "3711.TW", name: "日月光投控", role: "全球封測龍頭", cSym: "TWS:3711:STOCK" },
+      { symbol: "2303.TW", name: "聯電", role: "成熟製程代工指標", cSym: "TWS:2303:STOCK" },
+      { symbol: "3034.TW", name: "聯詠", role: "顯示驅動 IC 龍頭", cSym: "TWS:3034:STOCK" },
+      { symbol: "2379.TW", name: "瑞昱", role: "網通晶片設計龍頭", cSym: "TWS:2379:STOCK" },
+      { symbol: "3661.TW", name: "世芯-KY", role: "高階 AI ASIC 龍頭", cSym: "TWS:3661:STOCK" }
+    ]
+  },
+  {
+    key: "AI_HARDWARE",
+    label: "🤖 AI 伺服器、電源與散熱龍頭",
+    desc: "全球雲端資料中心硬體供應鏈核心，具備高度成長與波段箱體操作空間。",
+    stocks: [
+      { symbol: "2317.TW", name: "鴻海", role: "全球電子代工與 AI 機櫃龍頭", cSym: "TWS:2317:STOCK" },
+      { symbol: "2382.TW", name: "廣達", role: "AI 伺服器 ODM 龍頭", cSym: "TWS:2382:STOCK" },
+      { symbol: "6669.TW", name: "緯穎", role: "純雲端資料中心伺服器龍頭", cSym: "TWS:6669:STOCK" },
+      { symbol: "2308.TW", name: "台達電", role: "全球電源與散熱管理龍頭", cSym: "TWS:2308:STOCK" },
+      { symbol: "3017.TW", name: "奇鋐", role: "AI 液冷散熱模組龍頭", cSym: "TWS:3017:STOCK" },
+      { symbol: "2357.TW", name: "華碩", role: "主機板與 AI PC 品牌龍頭", cSym: "TWS:2357:STOCK" },
+      { symbol: "2059.TW", name: "川湖", role: "伺服器導軌全球龍頭", cSym: "TWS:2059:STOCK" }
+    ]
+  },
+  {
+    key: "PCB_OPTO_NET",
+    label: "🔌 PCB 載板、光學與網通龍頭",
+    desc: "上游關鍵零組件與高速傳輸核心指標，法人作帳與波段輪動首選。",
+    stocks: [
+      { symbol: "3037.TW", name: "欣興", role: "全球 ABF 載板龍頭", cSym: "TWS:3037:STOCK" },
+      { symbol: "2383.TW", name: "台光電", role: "AI 高階 CCL 銅箔基板龍頭", cSym: "TWS:2383:STOCK" },
+      { symbol: "2313.TW", name: "華通", role: "低軌衛星與 HDI 板龍頭", cSym: "TWS:2313:STOCK" },
+      { symbol: "2327.TW", name: "國巨", role: "全球被動元件龍頭", cSym: "TWS:2327:STOCK" },
+      { symbol: "3008.TW", name: "大立光", role: "手機光學鏡頭全球龍頭", cSym: "TWS:3008:STOCK" },
+      { symbol: "2345.TW", name: "智邦", role: "AI 高速交換器網通龍頭", cSym: "TWS:2345:STOCK" },
+      { symbol: "2049.TW", name: "上銀", role: "精密滾珠螺桿與機器人龍頭", cSym: "TWS:2049:STOCK" }
+    ]
+  },
+  {
+    key: "FIN_TEL",
+    label: "🏦 金融金控與電信防禦龍頭",
+    desc: "高股息護城河與官股護盤重心，適合低吸高拋與第一水庫核心配置。",
+    stocks: [
+      { symbol: "2881.TW", name: "富邦金", role: "壽險金控獲利王龍頭", cSym: "TWS:2881:STOCK" },
+      { symbol: "2882.TW", name: "國泰金", role: "最大資產規模金控龍頭", cSym: "TWS:2882:STOCK" },
+      { symbol: "2891.TW", name: "中信金", role: "民營消費金融與高息龍頭", cSym: "TWS:2891:STOCK" },
+      { symbol: "2886.TW", name: "兆豐金", role: "公股金控與外匯龍頭", cSym: "TWS:2886:STOCK" },
+      { symbol: "2885.TW", name: "元大金", role: "台灣證券與 ETF 龍頭", cSym: "TWS:2885:STOCK" },
+      { symbol: "2883.TW", name: "凱基金", role: "低基期壽險證券金控指標", cSym: "TWS:2883:STOCK" },
+      { symbol: "2412.TW", name: "中華電", role: "電信防禦定存股龍頭", cSym: "TWS:2412:STOCK" }
+    ]
+  },
+  {
+    key: "TRAD_SHIP_ELEC",
+    label: "🚢 航運、重電與傳產龍頭",
+    desc: "非電子族群景氣指標，電子股高檔震盪時的資金避風與輪動重心。",
+    stocks: [
+      { symbol: "2603.TW", name: "長榮", role: "貨櫃航運全球前七大龍頭", cSym: "TWS:2603:STOCK" },
+      { symbol: "2618.TW", name: "長榮航", role: "台灣國際航空客貨運龍頭", cSym: "TWS:2618:STOCK" },
+      { symbol: "1519.TW", name: "華城", role: "重電變壓器外銷龍頭", cSym: "TWS:1519:STOCK" },
+      { symbol: "1513.TW", name: "中興電", role: "GIS 高壓氣體開關龍頭", cSym: "TWS:1513:STOCK" },
+      { symbol: "2002.TW", name: "中鋼", role: "台灣鋼鐵產業龍頭", cSym: "TWS:2002:STOCK" },
+      { symbol: "1216.TW", name: "統一", role: "食品與零售通路龍頭", cSym: "TWS:1216:STOCK" },
+      { symbol: "2207.TW", name: "和泰車", role: "台灣汽車銷售龍頭", cSym: "TWS:2207:STOCK" }
+    ]
+  },
+  {
+    key: "ETF_LEADERS",
+    label: "💰 市值型與高股息 ETF 龍頭",
+    desc: "你第一水庫（長期核心）與第三水庫（急跌抄底）的主力配置標的。",
+    stocks: [
+      { symbol: "0050.TW", name: "元大台灣50", role: "台股最大市值型 ETF 龍頭", cSym: "TWS:0050:STOCK" },
+      { symbol: "006208.TW", name: "富邦台50", role: "低內扣費市值型 ETF 指標", cSym: "TWS:006208:STOCK" },
+      { symbol: "0056.TW", name: "元大高股息", role: "台灣歷史最悠久高息 ETF", cSym: "TWS:0056:STOCK" },
+      { symbol: "00878.TW", name: "國泰永續高股息", role: "受益人數最多 ESG 高息 ETF", cSym: "TWS:00878:STOCK" },
+      { symbol: "00919.TW", name: "群益台灣精選高息", role: "高配息率季配息 ETF 龍頭", cSym: "TWS:00919:STOCK" },
+      { symbol: "00713.TW", name: "元大台灣高息低波", role: "抗跌低波動高息 ETF 龍頭", cSym: "TWS:00713:STOCK" }
+    ]
+  }
+];
+
+/* ================= 內建備援上市類股清單（當動態全市場接口異常時自動啟用） ================= */
+const FALLBACK_SECTOR_CATEGORIES = {
   TW_INDEX: {
-    label: "🇹🇼 台股大盤與核心權值",
+    label: "🇹🇼 大盤與核心權值（備援精選）",
     shortLabel: "🇹🇼 大盤權值",
-    market: "TW",
-    desc: "觀察加權指數與前十大權值龍頭資金動向，判斷今日大盤為『權值拉抬』或『權值壓盤』。",
     items: [
       { symbol: "^TWII", name: "台灣加權指數", cSym: "TWS:TSE01:INDEX", isIndex: true },
       { symbol: "2330.TW", name: "台積電", cSym: "TWS:2330:STOCK" },
@@ -531,225 +620,76 @@ const SECTOR_CATEGORIES = {
       { symbol: "2308.TW", name: "台達電", cSym: "TWS:2308:STOCK" },
       { symbol: "2382.TW", name: "廣達", cSym: "TWS:2382:STOCK" },
       { symbol: "2881.TW", name: "富邦金", cSym: "TWS:2881:STOCK" },
-      { symbol: "2412.TW", name: "中華電", cSym: "TWS:2412:STOCK" }
+      { symbol: "2882.TW", name: "國泰金", cSym: "TWS:2882:STOCK" },
+      { symbol: "2412.TW", name: "中華電", cSym: "TWS:2412:STOCK" },
+      { symbol: "3711.TW", name: "日月光投控", cSym: "TWS:3711:STOCK" }
     ]
   },
   TW_SEMI: {
-    label: "🔬 台股半導體與 IC 設計",
+    label: "🔬 半導體與 IC 設計（備援精選）",
     shortLabel: "🔬 半導體IC",
-    market: "TW",
-    desc: "涵蓋晶圓代工、封測與高價 IC 設計指標股，觀察半導體族群是否呈現齊漲或分化。",
     items: [
       { symbol: "2330.TW", name: "台積電", cSym: "TWS:2330:STOCK" },
       { symbol: "2454.TW", name: "聯發科", cSym: "TWS:2454:STOCK" },
       { symbol: "2303.TW", name: "聯電", cSym: "TWS:2303:STOCK" },
       { symbol: "3711.TW", name: "日月光投控", cSym: "TWS:3711:STOCK" },
-      { symbol: "2379.TW", name: "瑞昱", cSym: "TWS:2379:STOCK" },
+      { symbol: "2449.TW", name: "京元電子", cSym: "TWS:2449:STOCK" },
       { symbol: "3034.TW", name: "聯詠", cSym: "TWS:3034:STOCK" },
+      { symbol: "2379.TW", name: "瑞昱", cSym: "TWS:2379:STOCK" },
       { symbol: "3661.TW", name: "世芯-KY", cSym: "TWS:3661:STOCK" },
-      { symbol: "2449.TW", name: "京元電子", cSym: "TWS:2449:STOCK" }
+      { symbol: "2344.TW", name: "華邦電", cSym: "TWS:2344:STOCK" },
+      { symbol: "2408.TW", name: "南亞科", cSym: "TWS:2408:STOCK" }
     ]
   },
   TW_AI: {
-    label: "🤖 台股 AI 伺服器與電腦周邊",
-    shortLabel: "🤖 AI伺服器",
-    market: "TW",
-    desc: "追蹤 AI 伺服器組裝、散熱與品牌電腦族群強弱，掌握電子主線攻擊力道。",
+    label: "🤖 AI 伺服器、散熱與 PCB（備援精選）",
+    shortLabel: "🤖 AI與PCB",
     items: [
       { symbol: "2382.TW", name: "廣達", cSym: "TWS:2382:STOCK" },
       { symbol: "3231.TW", name: "緯創", cSym: "TWS:3231:STOCK" },
       { symbol: "6669.TW", name: "緯穎", cSym: "TWS:6669:STOCK" },
       { symbol: "3017.TW", name: "奇鋐", cSym: "TWS:3017:STOCK" },
-      { symbol: "2357.TW", name: "華碩", cSym: "TWS:2357:STOCK" },
-      { symbol: "2376.TW", name: "技嘉", cSym: "TWS:2376:STOCK" },
-      { symbol: "2356.TW", name: "英業達", cSym: "TWS:2356:STOCK" },
-      { symbol: "3005.TW", name: "神基", cSym: "TWS:3005:STOCK" }
-    ]
-  },
-  TW_PCB: {
-    label: "🔌 台股 PCB 載板與電子零組件",
-    shortLabel: "🔌 PCB載板",
-    market: "TW",
-    desc: "追蹤 ABF 載板、銅箔基板 CCL、被動元件與連接器等 AI 上游硬體關鍵零組件。",
-    items: [
+      { symbol: "3653.TW", name: "健策", cSym: "TWS:3653:STOCK" },
       { symbol: "3037.TW", name: "欣興", cSym: "TWS:3037:STOCK" },
       { symbol: "2313.TW", name: "華通", cSym: "TWS:2313:STOCK" },
-      { symbol: "3044.TW", name: "健鼎", cSym: "TWS:3044:STOCK" },
       { symbol: "2383.TW", name: "台光電", cSym: "TWS:2383:STOCK" },
       { symbol: "2368.TW", name: "金像電", cSym: "TWS:2368:STOCK" },
-      { symbol: "2327.TW", name: "國巨", cSym: "TWS:2327:STOCK" },
-      { symbol: "3533.TW", name: "嘉澤", cSym: "TWS:3533:STOCK" },
-      { symbol: "2301.TW", name: "光寶科", cSym: "TWS:2301:STOCK" }
+      { symbol: "2345.TW", name: "智邦", cSym: "TWS:2345:STOCK" }
     ]
   },
-  TW_NET: {
-    label: "📡 台股網通、電信與低軌衛星",
-    shortLabel: "📡 網通衛星",
-    market: "TW",
-    desc: "追蹤高速交換器、低軌衛星地面設備與防禦型電信三雄。",
+  TW_FIN_ETF: {
+    label: "🏦 金融金控與上市 ETF（備援精選）",
+    shortLabel: "🏦 金融ETF",
     items: [
-      { symbol: "2345.TW", name: "智邦", cSym: "TWS:2345:STOCK" },
-      { symbol: "6285.TW", name: "啟碁", cSym: "TWS:6285:STOCK" },
-      { symbol: "5388.TW", name: "中磊", cSym: "TWS:5388:STOCK" },
-      { symbol: "3491.TWO", name: "昇達科", cSym: "TWS:3491:STOCK" },
-      { symbol: "2412.TW", name: "中華電", cSym: "TWS:2412:STOCK" },
-      { symbol: "3045.TW", name: "台灣大", cSym: "TWS:3045:STOCK" },
-      { symbol: "4904.TW", name: "遠傳", cSym: "TWS:4904:STOCK" }
-    ]
-  },
-  TW_OPTO: {
-    label: "🖥️ 台股光電面板與自動化機器人",
-    shortLabel: "🖥️ 光電機器人",
-    market: "TW",
-    desc: "觀察光學鏡頭、電子紙、面板雙虎及自動化檢測設備族群資金動向。",
-    items: [
-      { symbol: "3008.TW", name: "大立光", cSym: "TWS:3008:STOCK" },
-      { symbol: "8069.TWO", name: "元太", cSym: "TWS:8069:STOCK" },
-      { symbol: "2409.TW", name: "友達", cSym: "TWS:2409:STOCK" },
-      { symbol: "3481.TW", name: "群創", cSym: "TWS:3481:STOCK" },
-      { symbol: "2360.TW", name: "致茂", cSym: "TWS:2360:STOCK" },
-      { symbol: "2049.TW", name: "上銀", cSym: "TWS:2049:STOCK" },
-      { symbol: "2395.TW", name: "研華", cSym: "TWS:2395:STOCK" }
-    ]
-  },
-  TW_FIN: {
-    label: "🏦 台股金融與金控族群",
-    shortLabel: "🏦 金融金控",
-    market: "TW",
-    desc: "觀察壽險金控、銀行金控與證券金控在升息／降息預期下的資金避風表現。",
-    items: [
-      { symbol: "2885.TW", name: "元大金", cSym: "TWS:2885:STOCK" },
-      { symbol: "2883.TW", name: "凱基金", cSym: "TWS:2883:STOCK" },
-      { symbol: "2891.TW", name: "中信金", cSym: "TWS:2891:STOCK" },
-      { symbol: "2886.TW", name: "兆豐金", cSym: "TWS:2886:STOCK" },
       { symbol: "2881.TW", name: "富邦金", cSym: "TWS:2881:STOCK" },
       { symbol: "2882.TW", name: "國泰金", cSym: "TWS:2882:STOCK" },
-      { symbol: "2884.TW", name: "玉山金", cSym: "TWS:2884:STOCK" },
-      { symbol: "5880.TW", name: "合庫金", cSym: "TWS:5880:STOCK" }
-    ]
-  },
-  TW_ETF: {
-    label: "💰 台股高息與市值型 ETF",
-    shortLabel: "💰 台股ETF",
-    market: "TW",
-    desc: "追蹤國民高股息 ETF 與市值型 ETF 的即時折溢價與波段位階。",
-    items: [
+      { symbol: "2891.TW", name: "中信金", cSym: "TWS:2891:STOCK" },
+      { symbol: "2886.TW", name: "兆豐金", cSym: "TWS:2886:STOCK" },
+      { symbol: "2885.TW", name: "元大金", cSym: "TWS:2885:STOCK" },
+      { symbol: "2883.TW", name: "凱基金", cSym: "TWS:2883:STOCK" },
       { symbol: "0050.TW", name: "元大台灣50", cSym: "TWS:0050:STOCK" },
-      { symbol: "006208.TW", name: "富邦台50", cSym: "TWS:006208:STOCK" },
       { symbol: "00919.TW", name: "群益台灣精選高息", cSym: "TWS:00919:STOCK" },
       { symbol: "00878.TW", name: "國泰永續高股息", cSym: "TWS:00878:STOCK" },
-      { symbol: "0056.TW", name: "元大高股息", cSym: "TWS:0056:STOCK" },
-      { symbol: "00929.TW", name: "復華台灣科技優息", cSym: "TWS:00929:STOCK" },
-      { symbol: "00713.TW", name: "元大台灣高息低波", cSym: "TWS:00713:STOCK" }
+      { symbol: "0056.TW", name: "元大高股息", cSym: "TWS:0056:STOCK" }
     ]
   },
-  TW_SHIP: {
-    label: "🚢 台股航運與航空族群",
-    shortLabel: "🚢 航運航空",
-    market: "TW",
-    desc: "追蹤貨櫃三雄、散裝航運與航空雙雄的報價連動與景氣循環波動。",
+  TW_TRAD_SHIP: {
+    label: "🚢 航運、重電與傳產（備援精選）",
+    shortLabel: "🚢 航運重電",
     items: [
       { symbol: "2603.TW", name: "長榮", cSym: "TWS:2603:STOCK" },
       { symbol: "2609.TW", name: "陽明", cSym: "TWS:2609:STOCK" },
-      { symbol: "2615.TW", name: "萬海", cSym: "TWS:2615:STOCK" },
       { symbol: "2618.TW", name: "長榮航", cSym: "TWS:2618:STOCK" },
-      { symbol: "2610.TW", name: "華航", cSym: "TWS:2610:STOCK" },
-      { symbol: "2606.TW", name: "裕民", cSym: "TWS:2606:STOCK" }
-    ]
-  },
-  TW_ELEC: {
-    label: "⚡ 台股重電、綠能與電機",
-    shortLabel: "⚡ 重電綠能",
-    market: "TW",
-    desc: "追蹤台電強韌電網計畫受惠股、重電四雄與電源管理指標。",
-    items: [
       { symbol: "1519.TW", name: "華城", cSym: "TWS:1519:STOCK" },
       { symbol: "1513.TW", name: "中興電", cSym: "TWS:1513:STOCK" },
-      { symbol: "1503.TW", name: "士電", cSym: "TWS:1503:STOCK" },
-      { symbol: "1514.TW", name: "亞力", cSym: "TWS:1514:STOCK" },
-      { symbol: "1504.TW", name: "東元", cSym: "TWS:1504:STOCK" },
-      { symbol: "6282.TW", name: "康舒", cSym: "TWS:6282:STOCK" }
-    ]
-  },
-  TW_TRAD: {
-    label: "🏗️ 台股傳產（塑化/鋼鐵/水泥/食品）",
-    shortLabel: "🏗️ 傳產原物料",
-    market: "TW",
-    desc: "觀察油價、原物料報價與內需食品龍頭的資金輪動與防禦表現。",
-    items: [
-      { symbol: "1101.TW", name: "台泥", cSym: "TWS:1101:STOCK" },
-      { symbol: "1216.TW", name: "統一", cSym: "TWS:1216:STOCK" },
-      { symbol: "1301.TW", name: "台塑", cSym: "TWS:1301:STOCK" },
-      { symbol: "1303.TW", name: "南亞", cSym: "TWS:1303:STOCK" },
       { symbol: "2002.TW", name: "中鋼", cSym: "TWS:2002:STOCK" },
-      { symbol: "2207.TW", name: "和泰車", cSym: "TWS:2207:STOCK" }
-    ]
-  },
-  TW_BIO: {
-    label: "🧬 台股生技醫療與內需消費",
-    shortLabel: "🧬 生技消費",
-    market: "TW",
-    desc: "追蹤 CDMO 生技藥廠、隱形眼鏡與連鎖通路股，常在電子股休息時逆勢表現。",
-    items: [
-      { symbol: "6472.TW", name: "保瑞", cSym: "TWS:6472:STOCK" },
-      { symbol: "6446.TW", name: "藥華藥", cSym: "TWS:6446:STOCK" },
-      { symbol: "1795.TW", name: "美時", cSym: "TWS:1795:STOCK" },
-      { symbol: "6491.TW", name: "晶碩", cSym: "TWS:6491:STOCK" },
-      { symbol: "5904.TWO", name: "寶雅", cSym: "TWS:5904:STOCK" },
-      { symbol: "2912.TW", name: "統一超", cSym: "TWS:2912:STOCK" }
-    ]
-  },
-  US_TECH: {
-    label: "🇺🇸 美股科技巨頭與大盤指數",
-    shortLabel: "🇺🇸 美股巨頭",
-    market: "US",
-    desc: "追蹤 S&P 500、Nasdaq 100 與美股七巨頭隔夜收盤走勢，預判台股開盤風向。",
-    items: [
-      { symbol: "^GSPC", name: "S&P 500 指數", cSym: "USI:SPX:INDEX", isIndex: true },
-      { symbol: "^NDX", name: "Nasdaq 100 指數", cSym: "USI:NDX:INDEX", isIndex: true },
-      { symbol: "AAPL", name: "蘋果 Apple", cSym: "USS:AAPL:STOCK" },
-      { symbol: "MSFT", name: "微軟 Microsoft", cSym: "USS:MSFT:STOCK" },
-      { symbol: "NVDA", name: "輝達 NVIDIA", cSym: "USS:NVDA:STOCK" },
-      { symbol: "GOOGL", name: "谷歌 Alphabet", cSym: "USS:GOOGL:STOCK" },
-      { symbol: "AMZN", name: "亞馬遜 Amazon", cSym: "USS:AMZN:STOCK" },
-      { symbol: "META", name: "Meta 臉書", cSym: "USS:META:STOCK" },
-      { symbol: "TSLA", name: "特斯拉 Tesla", cSym: "USS:TSLA:STOCK" }
-    ]
-  },
-  US_SEMI: {
-    label: "🔥 美股費半與 AI 算力",
-    shortLabel: "🔥 美股費半",
-    market: "US",
-    desc: "直接連動台股電子權值的費城半導體 ETF（SOXX）、台積電 ADR 與 AI 算力龍頭。",
-    items: [
-      { symbol: "SOXX", name: "費城半導體 ETF", cSym: "USS:SOXX:STOCK" },
-      { symbol: "TSM", name: "台積電 ADR", cSym: "USS:TSM:STOCK" },
-      { symbol: "AVGO", name: "博通 Broadcom", cSym: "USS:AVGO:STOCK" },
-      { symbol: "AMD", name: "超微 AMD", cSym: "USS:AMD:STOCK" },
-      { symbol: "MU", name: "美光 Micron", cSym: "USS:MU:STOCK" },
-      { symbol: "ARM", name: "安謀 Arm Holdings", cSym: "USS:ARM:STOCK" },
-      { symbol: "SMCI", name: "美超微 Super Micro", cSym: "USS:SMCI:STOCK" },
-      { symbol: "PLTR", name: "帕蘭泰爾 Palantir", cSym: "USS:PLTR:STOCK" }
-    ]
-  },
-  GOLD_DEF: {
-    label: "🥇 黃金避險與防禦資產",
-    shortLabel: "🥇 黃金避險",
-    market: "MIXED",
-    desc: "在通膨黏著與升息緊縮期間，觀察國際黃金 ETF、金礦股與民生防禦龍頭的避險資金流向。",
-    items: [
-      { symbol: "GLD", name: "SPDR 黃金 ETF", cSym: "USS:GLD:STOCK", isUS: true },
-      { symbol: "NEM", name: "紐蒙特金礦 Newmont", cSym: "USS:NEM:STOCK", isUS: true },
-      { symbol: "00635U.TW", name: "期元大S&P黃金", cSym: "TWS:00635U:STOCK", isUS: false },
-      { symbol: "BRK-B", name: "波克夏 Berkshire", cSym: "USS:BRK.B:STOCK", isUS: true },
-      { symbol: "COST", name: "好市多 Costco", cSym: "USS:COST:STOCK", isUS: true },
-      { symbol: "WMT", name: "沃爾瑪 Walmart", cSym: "USS:WMT:STOCK", isUS: true },
-      { symbol: "LLY", name: "禮來 Eli Lilly", cSym: "USS:LLY:STOCK", isUS: true }
+      { symbol: "1216.TW", name: "統一", cSym: "TWS:1216:STOCK" },
+      { symbol: "2049.TW", name: "上銀", cSym: "TWS:2049:STOCK" }
     ]
   }
 };
 
-/* ================= 3. 飆股分析資料庫（2026 Q4 ～ 2027 Q1 市場消息面催化劑與爆發題材） ================= */
+/* ================= 3. 飆股分析資料庫 ================= */
 const BREAKOUT_CANDIDATES = [
   {
     symbol: "2049.TW",
@@ -939,8 +879,16 @@ const US_POOL_CONFIG = [
 
 let currentMarket = "QUOTE";
 let currentSectorKey = "ALL";
+let dynamicTwseUniverse = []; // 動態撈取的全上市 ~1,085 家公司清單
+let dynamicSectorMap = {};    // { industryName: [ { code, symbol, name, cSym }, ... ] }
+let batchQuoteMap = {};       // { cSym: { price, diff, pct, ts } }
+let isDynamicAllMode = false;
 let globalSeriesCache = {};
 let isSectorLoading = false;
+
+let currentLeaderGroup = "ALL";
+let isLeaderLoading = false;
+let leaderLastSyncTime = "";
 
 let currentBreakoutTheme = "ALL";
 let customBreakoutList = [];
@@ -968,113 +916,25 @@ const BUILTIN_STOCK_DIRECTORY = [
   { code: "2317", symbol: "2317.TW", name: "鴻海", market: "TW" },
   { code: "2308", symbol: "2308.TW", name: "台達電", market: "TW" },
   { code: "2382", symbol: "2382.TW", name: "廣達", market: "TW" },
-  { code: "2301", symbol: "2301.TW", name: "光寶科", market: "TW" },
-  { code: "2313", symbol: "2313.TW", name: "華通", market: "TW" },
-  { code: "2327", symbol: "2327.TW", name: "國巨", market: "TW" },
-  { code: "2344", symbol: "2344.TW", name: "華邦電", market: "TW" },
-  { code: "2345", symbol: "2345.TW", name: "智邦", market: "TW" },
-  { code: "2353", symbol: "2353.TW", name: "宏碁", market: "TW" },
-  { code: "2356", symbol: "2356.TW", name: "英業達", market: "TW" },
-  { code: "2357", symbol: "2357.TW", name: "華碩", market: "TW" },
-  { code: "2359", symbol: "2359.TW", name: "所羅門", market: "TW" },
-  { code: "2360", symbol: "2360.TW", name: "致茂", market: "TW" },
-  { code: "2368", symbol: "2368.TW", name: "金像電", market: "TW" },
-  { code: "2376", symbol: "2376.TW", name: "技嘉", market: "TW" },
-  { code: "2377", symbol: "2377.TW", name: "微星", market: "TW" },
-  { code: "2379", symbol: "2379.TW", name: "瑞昱", market: "TW" },
-  { code: "2383", symbol: "2383.TW", name: "台光電", market: "TW" },
-  { code: "2395", symbol: "2395.TW", name: "研華", market: "TW" },
   { code: "2454", symbol: "2454.TW", name: "聯發科", market: "TW" },
   { code: "2412", symbol: "2412.TW", name: "中華電", market: "TW" },
-  { code: "2408", symbol: "2408.TW", name: "南亞科", market: "TW" },
-  { code: "2409", symbol: "2409.TW", name: "友達", market: "TW" },
-  { code: "2474", symbol: "2474.TW", name: "可成", market: "TW" },
-  { code: "2492", symbol: "2492.TW", name: "華新科", market: "TW" },
-  { code: "2449", symbol: "2449.TW", name: "京元電子", market: "TW" },
-  { code: "2458", symbol: "2458.TW", name: "義隆", market: "TW" },
-  { code: "2404", symbol: "2404.TW", name: "漢唐", market: "TW" },
-  { code: "2421", symbol: "2421.TW", name: "建準", market: "TW" },
-  { code: "2481", symbol: "2481.TW", name: "強茂", market: "TW" },
-  { code: "2498", symbol: "2498.TW", name: "宏達電", market: "TW" },
   { code: "2881", symbol: "2881.TW", name: "富邦金", market: "TW" },
   { code: "2882", symbol: "2882.TW", name: "國泰金", market: "TW" },
-  { code: "2883", symbol: "2883.TW", name: "凱基金", market: "TW" },
-  { code: "2884", symbol: "2884.TW", name: "玉山金", market: "TW" },
-  { code: "2885", symbol: "2885.TW", name: "元大金", market: "TW" },
-  { code: "2886", symbol: "2886.TW", name: "兆豐金", market: "TW" },
-  { code: "2887", symbol: "2887.TW", name: "台新金", market: "TW" },
-  { code: "2890", symbol: "2890.TW", name: "永豐金", market: "TW" },
   { code: "2891", symbol: "2891.TW", name: "中信金", market: "TW" },
-  { code: "2892", symbol: "2892.TW", name: "第一金", market: "TW" },
-  { code: "5880", symbol: "5880.TW", name: "合庫金", market: "TW" },
-  { code: "5871", symbol: "5871.TW", name: "中租-KY", market: "TW" },
-  { code: "3005", symbol: "3005.TW", name: "神基", market: "TW" },
-  { code: "3008", symbol: "3008.TW", name: "大立光", market: "TW" },
-  { code: "3017", symbol: "3017.TW", name: "奇鋐", market: "TW" },
-  { code: "3019", symbol: "3019.TW", name: "亞光", market: "TW" },
-  { code: "3034", symbol: "3034.TW", name: "聯詠", market: "TW" },
-  { code: "3035", symbol: "3035.TW", name: "智原", market: "TW" },
+  { code: "2886", symbol: "2886.TW", name: "兆豐金", market: "TW" },
+  { code: "2885", symbol: "2885.TW", name: "元大金", market: "TW" },
+  { code: "2883", symbol: "2883.TW", name: "凱基金", market: "TW" },
   { code: "3037", symbol: "3037.TW", name: "欣興", market: "TW" },
-  { code: "3044", symbol: "3044.TW", name: "健鼎", market: "TW" },
-  { code: "3045", symbol: "3045.TW", name: "台灣大", market: "TW" },
-  { code: "3105", symbol: "3105.TWO", name: "穩懋", market: "TW" },
-  { code: "3163", symbol: "3163.TWO", name: "波若威", market: "TW" },
-  { code: "3231", symbol: "3231.TW", name: "緯創", market: "TW" },
-  { code: "3363", symbol: "3363.TWO", name: "上詮", market: "TW" },
-  { code: "3443", symbol: "3443.TW", name: "創意", market: "TW" },
-  { code: "3481", symbol: "3481.TW", name: "群創", market: "TW" },
-  { code: "3491", symbol: "3491.TWO", name: "昇達科", market: "TW" },
-  { code: "3533", symbol: "3533.TW", name: "嘉澤", market: "TW" },
-  { code: "3653", symbol: "3653.TW", name: "健策", market: "TW" },
-  { code: "3661", symbol: "3661.TW", name: "世芯-KY", market: "TW" },
-  { code: "3711", symbol: "3711.TW", name: "日月光投控", market: "TW" },
-  { code: "4904", symbol: "4904.TW", name: "遠傳", market: "TW" },
-  { code: "4938", symbol: "4938.TW", name: "和碩", market: "TW" },
-  { code: "4979", symbol: "4979.TWO", name: "華星光", market: "TW" },
-  { code: "6239", symbol: "6239.TW", name: "力成", market: "TW" },
-  { code: "6282", symbol: "6282.TW", name: "康舒", market: "TW" },
-  { code: "6285", symbol: "6285.TW", name: "啟碁", market: "TW" },
-  { code: "5388", symbol: "5388.TW", name: "中磊", market: "TW" },
-  { code: "6669", symbol: "6669.TW", name: "緯穎", market: "TW" },
-  { code: "8299", symbol: "8299.TWO", name: "群聯", market: "TW" },
-  { code: "8069", symbol: "8069.TWO", name: "元太", market: "TW" },
-  { code: "5347", symbol: "5347.TWO", name: "世界先進", market: "TW" },
-  { code: "6488", symbol: "6488.TWO", name: "環球晶", market: "TW" },
+  { code: "3005", symbol: "3005.TW", name: "神基", market: "TW" },
   { code: "2049", symbol: "2049.TW", name: "上銀", market: "TW" },
-  { code: "6472", symbol: "6472.TW", name: "保瑞", market: "TW" },
-  { code: "6446", symbol: "6446.TW", name: "藥華藥", market: "TW" },
-  { code: "1795", symbol: "1795.TW", name: "美時", market: "TW" },
-  { code: "6491", symbol: "6491.TW", name: "晶碩", market: "TW" },
-  { code: "5904", symbol: "5904.TWO", name: "寶雅", market: "TW" },
-  { code: "2912", symbol: "2912.TW", name: "統一超", market: "TW" },
-  { code: "2603", symbol: "2603.TW", name: "長榮", market: "TW" },
-  { code: "2609", symbol: "2609.TW", name: "陽明", market: "TW" },
-  { code: "2615", symbol: "2615.TW", name: "萬海", market: "TW" },
-  { code: "2618", symbol: "2618.TW", name: "長榮航", market: "TW" },
-  { code: "2610", symbol: "2610.TW", name: "華航", market: "TW" },
-  { code: "2606", symbol: "2606.TW", name: "裕民", market: "TW" },
-  { code: "1513", symbol: "1513.TW", name: "中興電", market: "TW" },
-  { code: "1519", symbol: "1519.TW", name: "華城", market: "TW" },
-  { code: "1503", symbol: "1503.TW", name: "士電", market: "TW" },
-  { code: "1514", symbol: "1514.TW", name: "亞力", market: "TW" },
-  { code: "1504", symbol: "1504.TW", name: "東元", market: "TW" },
-  { code: "1605", symbol: "1605.TW", name: "華新", market: "TW" },
-  { code: "2002", symbol: "2002.TW", name: "中鋼", market: "TW" },
-  { code: "1101", symbol: "1101.TW", name: "台泥", market: "TW" },
-  { code: "1216", symbol: "1216.TW", name: "統一", market: "TW" },
-  { code: "1301", symbol: "1301.TW", name: "台塑", market: "TW" },
-  { code: "1303", symbol: "1303.TW", name: "南亞", market: "TW" },
-  { code: "2207", symbol: "2207.TW", name: "和泰車", market: "TW" },
+  { code: "2359", symbol: "2359.TW", name: "所羅門", market: "TW" },
+  { code: "3363", symbol: "3363.TWO", name: "上詮", market: "TW" },
+  { code: "3163", symbol: "3163.TWO", name: "波若威", market: "TW" },
+  { code: "3491", symbol: "3491.TWO", name: "昇達科", market: "TW" },
   { code: "0050", symbol: "0050.TW", name: "元大台灣50", market: "TW" },
-  { code: "0056", symbol: "0056.TW", name: "元大高股息", market: "TW" },
-  { code: "00878", symbol: "00878.TW", name: "國泰永續高股息", market: "TW" },
   { code: "00919", symbol: "00919.TW", name: "群益台灣精選高息", market: "TW" },
-  { code: "00929", symbol: "00929.TW", name: "復華台灣科技優息", market: "TW" },
-  { code: "00940", symbol: "00940.TW", name: "元大台灣價值高息", market: "TW" },
-  { code: "006208", symbol: "006208.TW", name: "富邦台50", market: "TW" },
-  { code: "00713", symbol: "00713.TW", name: "元大台灣高息低波", market: "TW" },
-  { code: "00635U", symbol: "00635U.TW", name: "期元大S&P黃金", market: "TW" },
-  { code: "00679B", symbol: "00679B.TWO", name: "元大美債20年", market: "TW" },
+  { code: "00878", symbol: "00878.TW", name: "國泰永續高股息", market: "TW" },
+  { code: "0056", symbol: "0056.TW", name: "元大高股息", market: "TW" },
   { code: "AAPL", symbol: "AAPL", name: "蘋果 Apple", market: "US" },
   { code: "MSFT", symbol: "MSFT", name: "微軟 Microsoft", market: "US" },
   { code: "NVDA", symbol: "NVDA", name: "輝達 NVIDIA", market: "US" },
@@ -1088,20 +948,7 @@ const BUILTIN_STOCK_DIRECTORY = [
   { code: "MU", symbol: "MU", name: "美光 Micron", market: "US" },
   { code: "PLTR", symbol: "PLTR", name: "帕蘭泰爾 Palantir", market: "US" },
   { code: "CRWD", symbol: "CRWD", name: "CrowdStrike 資安", market: "US" },
-  { code: "MDB", symbol: "MDB", name: "MongoDB AI資料庫", market: "US" },
-  { code: "SOFI", symbol: "SOFI", name: "SoFi 金融科技", market: "US" },
-  { code: "ARM", symbol: "ARM", name: "安謀 Arm Holdings", market: "US" },
-  { code: "SMCI", symbol: "SMCI", name: "美超微 Super Micro", market: "US" },
-  { code: "NFLX", symbol: "NFLX", name: "網飛 Netflix", market: "US" },
-  { code: "CRM", symbol: "CRM", name: "賽富時 Salesforce", market: "US" },
-  { code: "UBER", symbol: "UBER", name: "優步 Uber", market: "US" },
-  { code: "COIN", symbol: "COIN", name: "Coinbase 交易所", market: "US" },
-  { code: "JPM", symbol: "JPM", name: "摩根大通 JPMorgan", market: "US" },
   { code: "BRK-B", symbol: "BRK-B", name: "波克夏 Berkshire", market: "US" },
-  { code: "COST", symbol: "COST", name: "好市多 Costco", market: "US" },
-  { code: "WMT", symbol: "WMT", name: "沃爾瑪 Walmart", market: "US" },
-  { code: "LLY", symbol: "LLY", name: "禮來 Eli Lilly", market: "US" },
-  { code: "NEM", symbol: "NEM", name: "紐蒙特金礦 Newmont", market: "US" },
   { code: "GLD", symbol: "GLD", name: "SPDR 黃金 ETF", market: "US" },
   { code: "SPY", symbol: "SPY", name: "標普500 ETF", market: "US" },
   { code: "QQQ", symbol: "QQQ", name: "納斯達克100 ETF", market: "US" },
@@ -1519,255 +1366,313 @@ function setGithubToken() {
   }
 }
 
-/* ================= 1. 即時行情（全部股票類別總覽 ＋ 分類趨勢雷達）核心引擎 ================= */
-function renderSectorPills() {
-  const container = document.getElementById("sectorQuickPills");
-  if (!container) return;
-  const allPill = `<button class="qt-pill ${currentSectorKey === 'ALL' ? 'active' : ''}" onclick="selectSector('ALL')">🌐 全部類股 (${Object.keys(SECTOR_CATEGORIES).length})</button>`;
-  const otherPills = Object.keys(SECTOR_CATEGORIES).map(key => {
-    const cat = SECTOR_CATEGORIES[key];
-    return `<button class="qt-pill ${currentSectorKey === key ? 'active' : ''}" onclick="selectSector('${key}')">${cat.shortLabel}</button>`;
-  }).join("");
-  container.innerHTML = allPill + otherPills;
+/* ================= 1. 動態撈取全上市 ~1,085 家公司（主力）＋ 內建 140 檔精選（備援） ================= */
+async function fetchAllTwseUniverseList(force = false) {
+  try {
+    if (!force) {
+      const cached = JSON.parse(localStorage.getItem("twse_all_listed_universe_v1") || "null");
+      if (cached && cached.ts && (Date.now() - cached.ts < 7 * 24 * 3600 * 1000) && Array.isArray(cached.items) && cached.items.length >= 800) {
+        return cached.items;
+      }
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 9000);
+    const resp = await fetch("https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo", {
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+    if (!resp.ok) return null;
+
+    const json = await resp.json();
+    const rows = json?.data;
+    if (!Array.isArray(rows) || rows.length < 800) return null;
+
+    const seen = new Set();
+    const items = [];
+    rows.forEach(r => {
+      if (r.type !== "twse") return; // 只取台灣證券交易所「上市公司」
+      if (!r.stock_id || !r.stock_name) return;
+      if (!/^\d{4}[A-Z]?$/.test(r.stock_id)) return;
+      if (seen.has(r.stock_id)) return;
+      seen.add(r.stock_id);
+      const industry = (r.industry_category && r.industry_category.trim()) ? r.industry_category.trim() : "其他上市類股";
+      items.push({
+        code: r.stock_id,
+        symbol: `${r.stock_id}.TW`,
+        name: r.stock_name.trim(),
+        industry,
+        cSym: `TWS:${r.stock_id}:STOCK`
+      });
+    });
+
+    if (items.length >= 800) {
+      localStorage.setItem("twse_all_listed_universe_v1", JSON.stringify({
+        ts: Date.now(),
+        items
+      }));
+      return items;
+    }
+  } catch (e) {}
+  return null;
+}
+
+// 批次快速抓取多檔即時報價（一次 75 檔，1,085 檔約 15 次請求、2 秒完成）
+async function fetchCnyesBatchQuotes(cSymList) {
+  if (!cSymList || !cSymList.length) return {};
+  const resultMap = {};
+  const chunkSize = 75;
+
+  for (let i = 0; i < cSymList.length; i += chunkSize) {
+    const chunk = cSymList.slice(i, i + chunkSize);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const url = `https://ws.api.cnyes.com/ws/api/v1/quote/quotes/${chunk.map(encodeURIComponent).join(",")}`;
+      const resp = await fetch(url, { cache: "no-store", signal: controller.signal });
+      clearTimeout(timer);
+      if (!resp.ok) continue;
+      const json = await resp.json();
+      const arr = json?.data;
+      if (Array.isArray(arr)) {
+        arr.forEach(q => {
+          const symKey = q["0"];
+          const price = q["6"] != null ? Math.round(Number(q["6"]) * 100) / 100 : null;
+          const diff  = q["11"] != null ? Math.round(Number(q["11"]) * 100) / 100 : 0;
+          const pct   = q["56"] != null ? Math.round(Number(q["56"]) * 100) / 100 : 0;
+          if (symKey && price != null && price > 0) {
+            resultMap[symKey] = {
+              price,
+              diff,
+              pct,
+              name: q["200009"] || "",
+              ts: Date.now()
+            };
+          }
+        });
+      }
+    } catch (e) {
+      clearTimeout(timer);
+    }
+  }
+  return resultMap;
+}
+
+function buildDynamicSectorMenu() {
+  const sel = document.getElementById("sectorSelect");
+  const pillsEl = document.getElementById("sectorQuickPills");
+  if (!sel || !pillsEl) return;
+
+  if (isDynamicAllMode && Object.keys(dynamicSectorMap).length > 0) {
+    const industries = Object.keys(dynamicSectorMap).sort((a, b) => dynamicSectorMap[b].length - dynamicSectorMap[a].length);
+    let optHtml = `<option value="ALL">🌐 全部上市類股總覽（動態載入 ${dynamicTwseUniverse.length} 家上市公司・${industries.length} 大產業）</option>`;
+    industries.forEach(ind => {
+      optHtml += `<option value="DYN:${ind}">🏢 ${ind}（共 ${dynamicSectorMap[ind].length} 家上市公司）</option>`;
+    });
+    sel.innerHTML = optHtml;
+    if (Array.from(sel.options).some(o => o.value === currentSectorKey)) {
+      sel.value = currentSectorKey;
+    } else {
+      currentSectorKey = "ALL";
+      sel.value = "ALL";
+    }
+
+    const allPill = `<button class="qt-pill ${currentSectorKey === 'ALL' ? 'active' : ''}" onclick="selectSector('ALL')">🌐 全部上市 (${dynamicTwseUniverse.length}家)</button>`;
+    const topPills = industries.slice(0, 14).map(ind => {
+      const k = `DYN:${ind}`;
+      return `<button class="qt-pill ${currentSectorKey === k ? 'active' : ''}" onclick="selectSector('${k.replace(/'/g, "")}')">${ind} (${dynamicSectorMap[ind].length})</button>`;
+    }).join("");
+    pillsEl.innerHTML = allPill + topPills;
+  } else {
+    // 備援模式選單
+    const keys = Object.keys(FALLBACK_SECTOR_CATEGORIES);
+    let optHtml = `<option value="ALL">🌐 全部上市類股總覽（備援模式：精選 140+ 檔上市龍頭）</option>`;
+    keys.forEach(k => {
+      const c = FALLBACK_SECTOR_CATEGORIES[k];
+      optHtml += `<option value="${k}">${c.label}（${c.items.length} 檔）</option>`;
+    });
+    sel.innerHTML = optHtml;
+    if (Array.from(sel.options).some(o => o.value === currentSectorKey)) {
+      sel.value = currentSectorKey;
+    } else {
+      currentSectorKey = "ALL";
+      sel.value = "ALL";
+    }
+
+    const allPill = `<button class="qt-pill ${currentSectorKey === 'ALL' ? 'active' : ''}" onclick="selectSector('ALL')">🌐 全部精選類股</button>`;
+    const otherPills = keys.map(k => {
+      const c = FALLBACK_SECTOR_CATEGORIES[k];
+      return `<button class="qt-pill ${currentSectorKey === k ? 'active' : ''}" onclick="selectSector('${k}')">${c.shortLabel}</button>`;
+    }).join("");
+    pillsEl.innerHTML = allPill + otherPills;
+  }
 }
 
 function selectSector(key) {
   currentSectorKey = key;
   const sel = document.getElementById("sectorSelect");
   if (sel) sel.value = key;
-  renderSectorPills();
-  loadSectorQuotes(false);
+  buildDynamicSectorMenu();
+  loadDynamicAllTwseQuotes(false);
 }
 
 function onSelectSector() {
   const sel = document.getElementById("sectorSelect");
   if (sel) currentSectorKey = sel.value;
-  renderSectorPills();
-  loadSectorQuotes(false);
+  buildDynamicSectorMenu();
+  loadDynamicAllTwseQuotes(false);
 }
 
-async function loadSectorQuotes(force = false) {
-  renderSectorPills();
-  const targetKeys = currentSectorKey === "ALL"
-    ? Object.keys(SECTOR_CATEGORIES)
-    : [currentSectorKey];
+async function loadDynamicAllTwseQuotes(force = false) {
+  if (isSectorLoading) return;
+  isSectorLoading = true;
 
-  const uniqueCSyms = new Set();
-  targetKeys.forEach(k => {
-    SECTOR_CATEGORIES[k].items.forEach(item => uniqueCSyms.add(item.cSym));
-  });
-
-  const nowTs = Date.now();
-  const toFetch = Array.from(uniqueCSyms).filter(cSym => {
-    const cached = globalSeriesCache[cSym];
-    return force || !cached || (nowTs - cached.ts > 3 * 60 * 1000);
-  });
-
-  if (toFetch.length > 0) {
-    if (isSectorLoading) return;
-    isSectorLoading = true;
-    const btn = document.getElementById("quoteRefreshBtn");
-    const summaryEl = document.getElementById("sectorTrendSummary");
-    const tablesEl = document.getElementById("sectorTablesContainer");
-
-    if (btn) {
-      btn.disabled = true;
-      btn.innerText = "⏳ 同步全市場類股中...";
-    }
-    if (summaryEl && Object.keys(globalSeriesCache).length === 0) {
-      summaryEl.innerHTML = `
-        <div class="qt-summary-banner">
-          <div style="font-weight:bold; color:#34d399;">⏳ 正在直連同步全市場 15 大類股即時行情（0 / ${toFetch.length} 檔｜零 GitHub 點數消耗）...</div>
-          <div style="font-size:0.82rem; color:#94a3b8; margin-top:4px;">完成後將自動排出今日強弱類股趨勢排行榜與各類股成分明細。</div>
-        </div>
-      `;
-    }
-    if (tablesEl && Object.keys(globalSeriesCache).length === 0) {
-      tablesEl.innerHTML = "";
-    }
-
-    for (let i = 0; i < toFetch.length; i += 8) {
-      const batch = toFetch.slice(i, i + 8);
-      if (summaryEl && Object.keys(globalSeriesCache).length < toFetch.length) {
-        const doneCnt = Math.min(i + 8, toFetch.length);
-        summaryEl.innerHTML = `
-          <div class="qt-summary-banner">
-            <div style="font-weight:bold; color:#34d399;">⚡ 正在同步全市場類股即時報價（${doneCnt} / ${toFetch.length} 檔｜零 GitHub 點數）...</div>
-            <div class="progress-track" style="margin-top:8px; height:7px;">
-              <div class="progress-fill" style="width:${Math.round((doneCnt / toFetch.length) * 100)}%; background:#10b981;"></div>
-            </div>
-          </div>
-        `;
-      }
-      await Promise.all(batch.map(async (cSym) => {
-        const series = await fetchCnyesHistorySeries(cSym);
-        if (series) {
-          globalSeriesCache[cSym] = { series, ts: Date.now() };
-        }
-      }));
-    }
-
-    isSectorLoading = false;
-    if (btn) {
-      btn.disabled = false;
-      btn.innerText = "⚡ 刷新全部類股行情 (0點數)";
-    }
-  }
-
-  const now = new Date();
-  const pad = (n) => String(n).padStart(2, "0");
-  const updatedStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-
-  renderSectorView(targetKeys, updatedStr);
-}
-
-function buildRowsForSector(cat) {
-  const rows = [];
-  for (const item of cat.items) {
-    const entry = globalSeriesCache[item.cSym];
-    if (!entry || !entry.series) continue;
-    const s = entry.series;
-    const [d7, p7]     = calcPeriodChangeJS(s.curr, s.closes, 7);
-    const [d30, p30]   = calcPeriodChangeJS(s.curr, s.closes, 30);
-    const [d120, p120] = calcPeriodChangeJS(s.curr, s.closes, 120);
-    const isUSItem = item.isUS != null ? item.isUS : (cat.market === "US");
-    rows.push({
-      symbol: item.symbol,
-      name: item.name,
-      isIndex: !!item.isIndex,
-      isUS: isUSItem,
-      price: s.curr,
-      diff: s.diff,
-      pct: s.pct,
-      diff_7d: d7, pct_7d: p7,
-      diff_30d: d30, pct_30d: p30,
-      diff_120d: d120, pct_120d: p120
-    });
-  }
-  return rows;
-}
-
-function computeSectorStats(cat, rows) {
-  if (!rows.length) return { avgPct: 0, upCnt: 0, dnCnt: 0, flatCnt: 0, leader: null, laggard: null };
-  const stockOnly = rows.filter(r => !r.isIndex);
-  const base = stockOnly.length ? stockOnly : rows;
-  const avgPct = Math.round((base.reduce((a, b) => a + b.pct, 0) / base.length) * 100) / 100;
-  const upCnt = base.filter(r => r.pct > 0).length;
-  const dnCnt = base.filter(r => r.pct < 0).length;
-  const flatCnt = base.length - upCnt - dnCnt;
-  const sorted = [...base].sort((a, b) => b.pct - a.pct);
-  return {
-    avgPct,
-    upCnt,
-    dnCnt,
-    flatCnt,
-    leader: sorted[0],
-    laggard: sorted[sorted.length - 1]
-  };
-}
-
-function buildSectorTableCardHtml(cat, rows, stats, updatedStr) {
-  const isTwColor = cat.market === "TW";
-  const avgCls = stats.avgPct > 0 ? (isTwColor ? "red-text" : "green-text") : (stats.avgPct < 0 ? (isTwColor ? "green-text" : "red-text") : "");
-  const avgSign = stats.avgPct > 0 ? "+" : "";
-
-  const fmtCell = (diffVal, pctVal, isUSItem) => {
-    if (diffVal == null || pctVal == null) return { cls: "", text: "—" };
-    let cls = "";
-    if (diffVal > 0) cls = isUSItem ? "green-text" : "red-text";
-    else if (diffVal < 0) cls = isUSItem ? "red-text" : "green-text";
-    const s = diffVal > 0 ? "+" : "";
-    return { cls, text: `${s}${diffVal} (${s}${pctVal}%)` };
-  };
-
-  const bodyHtml = rows.map(r => {
-    const pfx = (r.isUS && !r.isIndex) ? "$" : "";
-    const cDay  = fmtCell(r.diff, r.pct, r.isUS);
-    const c7    = fmtCell(r.diff_7d, r.pct_7d, r.isUS);
-    const c30   = fmtCell(r.diff_30d, r.pct_30d, r.isUS);
-    const c120  = fmtCell(r.diff_120d, r.pct_120d, r.isUS);
-
-    const actionHtml = r.isIndex
-      ? `<span class="badge" style="color:#38bdf8;">大盤指標</span>`
-      : `<button class="btn-jump-diag" onclick="jumpToSingleDiag('${r.symbol}', '${r.name.replace(/'/g, "")}')">🔍 個股診斷</button>`;
-
-    return `
-      <tr>
-        <td class="stock-header">
-          <span><strong>${r.symbol}</strong> ${r.name}</span>
-          <span class="badge">${r.isIndex ? "指數" : (r.isUS ? "美股" : "台股")}</span>
-        </td>
-        <td data-label="最新現價" class="${cDay.cls}"><strong>${pfx}${r.price}</strong></td>
-        <td data-label="今日漲跌(%)" class="${cDay.cls}">${cDay.text}</td>
-        <td data-label="7日漲跌(%)" class="${c7.cls}">${c7.text}</td>
-        <td data-label="30日漲跌(%)" class="${c30.cls}">${c30.text}</td>
-        <td data-label="半年漲跌(%)" class="${c120.cls}">${c120.text}</td>
-        <td class="action-cell">${actionHtml}</td>
-      </tr>
-    `;
-  }).join("");
-
-  return `
-    <div class="card">
-      <h2 style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-        <span>${cat.label}（均漲跌 <span class="${avgCls}">${avgSign}${stats.avgPct}%</span> ｜ 漲${stats.upCnt} 跌${stats.dnCnt}）</span>
-        <span style="font-size:0.76rem; color:#94a3b8; font-weight:normal;">更新：${updatedStr}</span>
-      </h2>
-      <table>
-        <thead>
-          <tr>
-            <th>代號 / 名稱</th>
-            <th>最新現價</th>
-            <th>今日漲跌(%)</th>
-            <th>7日漲跌(%)</th>
-            <th>30日漲跌(%)</th>
-            <th>半年漲跌(%)</th>
-            <th>深度診斷</th>
-          </tr>
-        </thead>
-        <tbody>${bodyHtml}</tbody>
-      </table>
-    </div>
-  `;
-}
-
-function renderSectorView(targetKeys, updatedStr) {
+  const btn = document.getElementById("quoteRefreshBtn");
   const summaryEl = document.getElementById("sectorTrendSummary");
   const tablesEl = document.getElementById("sectorTablesContainer");
 
-  const sectorBundles = targetKeys.map(k => {
-    const cat = SECTOR_CATEGORIES[k];
-    const rows = buildRowsForSector(cat);
-    const stats = computeSectorStats(cat, rows);
-    return { key: k, cat, rows, stats };
-  }).filter(b => b.rows.length > 0);
-
-  if (!sectorBundles.length) {
-    if (summaryEl) {
-      summaryEl.innerHTML = `<div class="qt-summary-banner"><span class="red-text">⚠️ 暫時無法取得即時行情，請點擊上方「⚡ 刷新全部類股行情」重試。</span></div>`;
-    }
-    if (tablesEl) tablesEl.innerHTML = "";
-    return;
+  if (btn) {
+    btn.disabled = true;
+    btn.innerText = "⏳ 動態撈取全上市行情...";
   }
 
-  if (currentSectorKey === "ALL") {
-    const ranked = [...sectorBundles].sort((a, b) => b.stats.avgPct - a.stats.avgPct);
-    const strongest = ranked[0];
-    const weakest = ranked[ranked.length - 1];
+  try {
+    // 1. 嘗試動態撈取全部 ~1,085 家上市公司名單
+    if (!dynamicTwseUniverse.length || force) {
+      if (summaryEl && Object.keys(batchQuoteMap).length === 0) {
+        summaryEl.innerHTML = `
+          <div class="qt-summary-banner">
+            <div style="font-weight:bold; color:#34d399;">⏳ 步驟 1/2：正在動態撈取臺灣證券交易所全體上市公司名單（零 GitHub 點數）...</div>
+            <div style="font-size:0.82rem; color:#94a3b8; margin-top:4px;">若外部全市場接口繁忙，系統將自動無縫切換為內建精選上市清單。</div>
+          </div>
+        `;
+      }
+      const fetchedUniverse = await fetchAllTwseUniverseList(false);
+      if (fetchedUniverse && fetchedUniverse.length >= 800) {
+        dynamicTwseUniverse = fetchedUniverse;
+        const grouped = {};
+        fetchedUniverse.forEach(item => {
+          if (!grouped[item.industry]) grouped[item.industry] = [];
+          grouped[item.industry].push(item);
+        });
+        dynamicSectorMap = grouped;
+        isDynamicAllMode = true;
+        rebuildSearchDirectory(); // 同步更新智慧搜尋字典
+      } else {
+        isDynamicAllMode = false;
+      }
+    }
 
-    const rankCardsHtml = ranked.map((b, idx) => {
-      const isTw = b.cat.market === "TW";
-      const cls = b.stats.avgPct > 0 ? (isTw ? "red-text" : "green-text") : (b.stats.avgPct < 0 ? (isTw ? "green-text" : "red-text") : "");
-      const sgn = b.stats.avgPct > 0 ? "+" : "";
-      const leadText = b.stats.leader ? `領漲：${b.stats.leader.name} (${b.stats.leader.pct > 0 ? "+" : ""}${b.stats.leader.pct}%)` : "";
+    buildDynamicSectorMenu();
+
+    // 2. 若成功取得全上市 ~1,085 家名單，執行批次報價抓取
+    if (isDynamicAllMode && dynamicTwseUniverse.length >= 800) {
+      const nowTs = Date.now();
+      const allCSyms = ["TWS:TSE01:INDEX", ...dynamicTwseUniverse.map(x => x.cSym)];
+      const needFetch = allCSyms.filter(sym => force || !batchQuoteMap[sym] || (nowTs - batchQuoteMap[sym].ts > 3 * 60 * 1000));
+
+      if (needFetch.length > 0) {
+        if (summaryEl && Object.keys(batchQuoteMap).length < 100) {
+          summaryEl.innerHTML = `
+            <div class="qt-summary-banner">
+              <div style="font-weight:bold; color:#34d399;">⚡ 步驟 2/2：正在批次同步全市場 ${dynamicTwseUniverse.length} 家上市公司即時報價（零點數）...</div>
+              <div style="font-size:0.82rem; color:#94a3b8; margin-top:4px;">分批高速拉取中，請稍候 2～3 秒...</div>
+            </div>
+          `;
+        }
+        const batchRes = await fetchCnyesBatchQuotes(needFetch);
+        Object.assign(batchQuoteMap, batchRes);
+      }
+
+      // 確認批次報價是否成功抓回足夠數量；若外部批次接口被擋則自動退回備援模式
+      if (Object.keys(batchQuoteMap).length >= 300) {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, "0");
+        const updatedStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+        await renderDynamicAllTwseView(updatedStr);
+        return;
+      } else {
+        isDynamicAllMode = false;
+        buildDynamicSectorMenu();
+      }
+    }
+
+    // 3. 自動容錯備援：當動態全市場接口抓不到時，啟用內建精選上市類股清單
+    await runFallbackSectorMode(force);
+  } finally {
+    isSectorLoading = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.innerText = "⚡ 刷新全上市即時行情 (0點數)";
+    }
+  }
+}
+
+async function renderDynamicAllTwseView(updatedStr) {
+  const summaryEl = document.getElementById("sectorTrendSummary");
+  const tablesEl = document.getElementById("sectorTablesContainer");
+
+  // 統計全市場 30+ 產業強弱與全體上市漲跌家數
+  let totalUp = 0, totalDn = 0, totalFlat = 0;
+  const allLiveStocks = [];
+  const sectorRanks = [];
+
+  Object.keys(dynamicSectorMap).forEach(ind => {
+    const list = dynamicSectorMap[ind];
+    const liveItems = [];
+    list.forEach(it => {
+      const q = batchQuoteMap[it.cSym];
+      if (q && q.price > 0) {
+        const rec = { ...it, price: q.price, diff: q.diff, pct: q.pct };
+        liveItems.push(rec);
+        allLiveStocks.push(rec);
+        if (q.pct > 0) totalUp++;
+        else if (q.pct < 0) totalDn++;
+        else totalFlat++;
+      }
+    });
+    if (liveItems.length > 0) {
+      const avgPct = Math.round((liveItems.reduce((a, b) => a + b.pct, 0) / liveItems.length) * 100) / 100;
+      const upCnt = liveItems.filter(x => x.pct > 0).length;
+      const dnCnt = liveItems.filter(x => x.pct < 0).length;
+      const sorted = [...liveItems].sort((a, b) => b.pct - a.pct);
+      sectorRanks.push({
+        key: `DYN:${ind}`,
+        industry: ind,
+        count: liveItems.length,
+        avgPct,
+        upCnt,
+        dnCnt,
+        leader: sorted[0],
+        laggard: sorted[sorted.length - 1],
+        items: sorted
+      });
+    }
+  });
+
+  sectorRanks.sort((a, b) => b.avgPct - a.avgPct);
+  const idxQuote = batchQuoteMap["TWS:TSE01:INDEX"];
+  const idxStr = idxQuote
+    ? `加權指數：<strong>${idxQuote.price}</strong>（<span class="${idxQuote.pct >= 0 ? 'red-text' : 'green-text'}">${idxQuote.pct >= 0 ? '+' : ''}${idxQuote.pct}%</span>）`
+    : "";
+
+  // 檢視 A：全部上市類股總覽
+  if (currentSectorKey === "ALL" || !currentSectorKey.startsWith("DYN:")) {
+    const strongest = sectorRanks[0];
+    const weakest = sectorRanks[sectorRanks.length - 1];
+
+    const rankCardsHtml = sectorRanks.map((s, idx) => {
+      const cls = s.avgPct > 0 ? "red-text" : (s.avgPct < 0 ? "green-text" : "");
+      const sgn = s.avgPct > 0 ? "+" : "";
+      const leadText = s.leader ? `領漲：${s.leader.name} (${s.leader.pct > 0 ? "+" : ""}${s.leader.pct}%)` : "";
       return `
-        <div class="qt-rank-card" onclick="selectSector('${b.key}')" title="點擊單獨檢視此類股">
+        <div class="qt-rank-card" onclick="selectSector('${s.key.replace(/'/g, "")}')" title="點擊展開此產業全部 ${s.count} 家上市公司">
           <div class="qt-rank-top">
-            <span>#${idx + 1} ${b.cat.shortLabel}</span>
-            <span class="${cls}">${sgn}${b.stats.avgPct}%</span>
+            <span>#${idx + 1} ${s.industry} (${s.count})</span>
+            <span class="${cls}">${sgn}${s.avgPct}%</span>
           </div>
           <div class="qt-rank-sub">
-            <span>漲 ${b.stats.upCnt} / 跌 ${b.stats.dnCnt}</span>
+            <span>漲 ${s.upCnt} / 跌 ${s.dnCnt}</span>
             <span>${leadText}</span>
           </div>
         </div>
@@ -1778,81 +1683,395 @@ function renderSectorView(targetKeys, updatedStr) {
       summaryEl.innerHTML = `
         <div class="qt-summary-banner">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <div style="font-size:1rem; font-weight:bold; color:#f8fafc;">🌐 今日全市場 15 大類股強弱趨勢總覽（點擊卡片可單獨篩選）</div>
-            <span style="font-size:0.78rem; color:#34d399;">資料時間：${updatedStr}（零點數消耗）</span>
+            <div style="font-size:1rem; font-weight:bold; color:#f8fafc;">🌐 台灣證交所全上市動態行情（已即時同步 ${allLiveStocks.length} / ${dynamicTwseUniverse.length} 家公司）</div>
+            <span style="font-size:0.78rem; color:#34d399;">更新：${updatedStr}（動態全市場・零點數）</span>
           </div>
-          <div style="font-size:0.82rem; color:#cbd5e1; margin-top:4px;">
-            🔥 今日最強族群：<strong>${strongest.cat.label}（${strongest.stats.avgPct > 0 ? "+" : ""}${strongest.stats.avgPct}%）</strong> ｜
-            ❄️ 今日最弱族群：<strong>${weakest.cat.label}（${weakest.stats.avgPct > 0 ? "+" : ""}${weakest.stats.avgPct}%）</strong>
+          <div style="font-size:0.83rem; color:#cbd5e1; margin-top:5px;">
+            ${idxStr ? idxStr + " ｜ " : ""}
+            全市場家數：<span class="red-text">上漲 ${totalUp} 家</span> ／ <span class="green-text">下跌 ${totalDn} 家</span> ／ 平盤 ${totalFlat} 家<br>
+            🔥 今日最強產業：<strong>${strongest ? strongest.industry : "-"}（${strongest && strongest.avgPct > 0 ? "+" : ""}${strongest ? strongest.avgPct : 0}%）</strong> ｜
+            ❄️ 今日最弱產業：<strong>${weakest ? weakest.industry : "-"}（${weakest && weakest.avgPct > 0 ? "+" : ""}${weakest ? weakest.avgPct : 0}%）</strong>
           </div>
           <div class="qt-rank-grid">${rankCardsHtml}</div>
         </div>
       `;
     }
 
+    // 下方顯示「今日全上市漲幅前 15 名」與「今日全上市跌幅前 15 名」
+    const topGainers = [...allLiveStocks].sort((a, b) => b.pct - a.pct).slice(0, 15);
+    const topLosers  = [...allLiveStocks].sort((a, b) => a.pct - b.pct).slice(0, 15);
+
+    const buildMiniMoverTable = (title, list) => {
+      const rowsHtml = list.map(r => {
+        const cls = r.pct > 0 ? "red-text" : (r.pct < 0 ? "green-text" : "");
+        const sgn = r.pct > 0 ? "+" : "";
+        return `
+          <tr>
+            <td class="stock-header">
+              <span><strong>${r.symbol}</strong> ${r.name}</span>
+              <span class="badge">${r.industry}</span>
+            </td>
+            <td data-label="最新現價" class="${cls}"><strong>${r.price}</strong></td>
+            <td data-label="今日漲跌(%)" class="${cls}">${sgn}${r.diff} (${sgn}${r.pct}%)</td>
+            <td class="action-cell"><button class="btn-jump-diag" onclick="jumpToSingleDiag('${r.symbol}', '${r.name.replace(/'/g, "")}')">🔍 個股診斷</button></td>
+          </tr>
+        `;
+      }).join("");
+      return `
+        <div class="card" style="margin-bottom:0;">
+          <h2>${title}</h2>
+          <table>
+            <thead>
+              <tr><th>代號 / 名稱</th><th>現價</th><th>今日漲跌(%)</th><th>診斷</th></tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+    };
+
     if (tablesEl) {
-      tablesEl.innerHTML = ranked.map(b => buildSectorTableCardHtml(b.cat, b.rows, b.stats, updatedStr)).join("");
+      tablesEl.innerHTML = `
+        <div class="qt-movers-grid">
+          ${buildMiniMoverTable("🔥 今日全上市強勢領漲 Top 15", topGainers)}
+          ${buildMiniMoverTable("❄️ 今日全上市弱勢領跌 Top 15", topLosers)}
+        </div>
+      `;
     }
     return;
   }
 
-  const b = sectorBundles[0];
-  const { cat, rows, stats } = b;
-  const isTwColor = cat.market === "TW";
-  const avgCls = stats.avgPct > 0 ? (isTwColor ? "red-text" : "green-text") : (stats.avgPct < 0 ? (isTwColor ? "green-text" : "red-text") : "");
-  const avgSign = stats.avgPct > 0 ? "+" : "";
+  // 檢視 B：點選單一動態產業，列出該產業全部上市公司明細
+  const indName = currentSectorKey.replace(/^DYN:/, "");
+  const secData = sectorRanks.find(s => s.industry === indName);
+  if (!secData) return;
 
-  let trendMood = "";
-  if (stats.avgPct >= 1.5 && stats.upCnt > stats.dnCnt) trendMood = "🔥 強勢多頭領攻格局（資金明顯湧入此族群）";
-  else if (stats.avgPct > 0.2 && stats.upCnt >= stats.dnCnt) trendMood = "📈 偏多穩健輪動格局（多數成分股收紅）";
-  else if (stats.avgPct <= -1.5 && stats.dnCnt > stats.upCnt) trendMood = "❄️ 明顯回檔修正壓力（留意支撐與風險控管）";
-  else if (stats.avgPct < -0.2 && stats.dnCnt >= stats.upCnt) trendMood = "📉 偏弱震盪整理格局（個股表現分化）";
-  else trendMood = "⚖️ 多空平盤拉鋸整理（等待方向表態）";
-
-  const fmtPctBadge = (item) => {
-    if (!item) return "—";
-    const cls = item.pct > 0 ? (item.isUS ? "green-text" : "red-text") : (item.pct < 0 ? (item.isUS ? "red-text" : "green-text") : "");
-    const s = item.pct > 0 ? "+" : "";
-    return `<span class="${cls}">${item.name} (${s}${item.pct}%)</span>`;
-  };
+  const avgCls = secData.avgPct > 0 ? "red-text" : (secData.avgPct < 0 ? "green-text" : "");
+  const avgSgn = secData.avgPct > 0 ? "+" : "";
 
   if (summaryEl) {
     summaryEl.innerHTML = `
       <div class="qt-summary-banner">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <div style="font-size:1rem; font-weight:bold; color:#f8fafc;">🧭 今日族群風向：${trendMood}</div>
-          <button class="qt-pill active" onclick="selectSector('ALL')" style="padding:4px 10px; font-size:0.76rem;">↩ 返回全部類股總覽</button>
+          <div style="font-size:1.05rem; font-weight:bold; color:#f8fafc;">🏢 上市【${indName}】全產業即時行情（共 ${secData.count} 家上市公司）</div>
+          <button class="qt-pill active" onclick="selectSector('ALL')" style="padding:5px 12px; font-size:0.78rem;">↩ 返回全上市 30+ 產業總覽</button>
         </div>
-        <div style="font-size:0.82rem; color:#94a3b8; margin-top:4px;">${cat.desc}</div>
         <div class="qt-kpi-row">
           <div class="qt-kpi-box">
-            <div class="qt-kpi-lbl">族群今日平均漲跌</div>
-            <div class="qt-kpi-val ${avgCls}">${avgSign}${stats.avgPct}%</div>
+            <div class="qt-kpi-lbl">產業今日平均漲跌</div>
+            <div class="qt-kpi-val ${avgCls}">${avgSgn}${secData.avgPct}%</div>
           </div>
           <div class="qt-kpi-box">
-            <div class="qt-kpi-lbl">漲跌家數分布</div>
+            <div class="qt-kpi-lbl">產業漲跌家數</div>
             <div class="qt-kpi-val" style="font-size:0.9rem;">
-              <span class="${isTwColor ? 'red-text' : 'green-text'}">漲 ${stats.upCnt}</span> ｜
-              <span class="${isTwColor ? 'green-text' : 'red-text'}">跌 ${stats.dnCnt}</span> ｜
-              <span style="color:#94a3b8;">平 ${stats.flatCnt}</span>
+              <span class="red-text">漲 ${secData.upCnt} 家</span> ｜ <span class="green-text">跌 ${secData.dnCnt} 家</span>
             </div>
           </div>
           <div class="qt-kpi-box">
-            <div class="qt-kpi-lbl">今日最強領頭羊</div>
-            <div class="qt-kpi-val" style="font-size:0.9rem;">${fmtPctBadge(stats.leader)}</div>
+            <div class="qt-kpi-lbl">產業最強領頭羊</div>
+            <div class="qt-kpi-val red-text" style="font-size:0.9rem;">${secData.leader.name} (${secData.leader.pct > 0 ? "+" : ""}${secData.leader.pct}%)</div>
           </div>
           <div class="qt-kpi-box">
-            <div class="qt-kpi-lbl">今日最弱勢標的</div>
-            <div class="qt-kpi-val" style="font-size:0.9rem;">${fmtPctBadge(stats.laggard)}</div>
+            <div class="qt-kpi-lbl">產業最弱勢標的</div>
+            <div class="qt-kpi-val green-text" style="font-size:0.9rem;">${secData.laggard.name} (${secData.laggard.pct > 0 ? "+" : ""}${secData.laggard.pct}%)</div>
           </div>
         </div>
       </div>
     `;
   }
 
+  const rowsHtml = secData.items.map(r => {
+    const cls = r.pct > 0 ? "red-text" : (r.pct < 0 ? "green-text" : "");
+    const sgn = r.pct > 0 ? "+" : "";
+    return `
+      <tr>
+        <td class="stock-header">
+          <span><strong>${r.symbol}</strong> ${r.name}</span>
+          <span class="badge">上市・${indName}</span>
+        </td>
+        <td data-label="最新現價" class="${cls}"><strong>${r.price}</strong></td>
+        <td data-label="今日漲跌(%)" class="${cls}">${sgn}${r.diff} (${sgn}${r.pct}%)</td>
+        <td class="action-cell"><button class="btn-jump-diag" onclick="jumpToSingleDiag('${r.symbol}', '${r.name.replace(/'/g, "")}')">🔍 深度診斷與箱體</button></td>
+      </tr>
+    `;
+  }).join("");
+
   if (tablesEl) {
-    tablesEl.innerHTML = buildSectorTableCardHtml(cat, rows, stats, updatedStr);
+    tablesEl.innerHTML = `
+      <div class="card">
+        <h2>📋 【${indName}】全部上市公司明細（依今日漲跌幅排序｜更新：${updatedStr}）</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>代號 / 名稱</th>
+              <th>最新現價 (TWD)</th>
+              <th>今日漲跌(%)</th>
+              <th>波段診斷</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    `;
   }
+}
+
+// 備援模式：當動態全市場接口抓不到時，退回內建精選上市類股清單
+async function runFallbackSectorMode(force) {
+  const targetKeys = (currentSectorKey === "ALL" || !FALLBACK_SECTOR_CATEGORIES[currentSectorKey])
+    ? Object.keys(FALLBACK_SECTOR_CATEGORIES)
+    : [currentSectorKey];
+
+  const uniqueCSyms = new Set();
+  targetKeys.forEach(k => FALLBACK_SECTOR_CATEGORIES[k].items.forEach(it => uniqueCSyms.add(it.cSym)));
+
+  const nowTs = Date.now();
+  const toFetch = Array.from(uniqueCSyms).filter(cSym => force || !globalSeriesCache[cSym] || (nowTs - globalSeriesCache[cSym].ts > 3 * 60 * 1000));
+
+  for (let i = 0; i < toFetch.length; i += 8) {
+    const batch = toFetch.slice(i, i + 8);
+    await Promise.all(batch.map(async (cSym) => {
+      const s = await fetchCnyesHistorySeries(cSym);
+      if (s) globalSeriesCache[cSym] = { series: s, ts: Date.now() };
+    }));
+  }
+
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const updatedStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+
+  const summaryEl = document.getElementById("sectorTrendSummary");
+  const tablesEl = document.getElementById("sectorTablesContainer");
+
+  const bundles = targetKeys.map(k => {
+    const cat = FALLBACK_SECTOR_CATEGORIES[k];
+    const rows = cat.items.map(it => {
+      const s = globalSeriesCache[it.cSym]?.series;
+      if (!s) return null;
+      const [d7, p7] = calcPeriodChangeJS(s.curr, s.closes, 7);
+      const [d30, p30] = calcPeriodChangeJS(s.curr, s.closes, 30);
+      return { ...it, price: s.curr, diff: s.diff, pct: s.pct, diff_7d: d7, pct_7d: p7, diff_30d: d30, pct_30d: p30 };
+    }).filter(Boolean);
+    const stats = computeSectorStats(rows);
+    return { key: k, cat, rows, stats };
+  }).filter(b => b.rows.length > 0);
+
+  if (summaryEl) {
+    summaryEl.innerHTML = `
+      <div class="qt-summary-banner">
+        <div style="font-size:0.96rem; font-weight:bold; color:#fbbf24;">🛡️ 已自動啟用「內建精選上市類股備援清單」（更新：${updatedStr}｜零點數）</div>
+        <div style="font-size:0.8rem; color:#94a3b8; margin-top:4px;">外部全市場清單接口暫時忙碌，已無縫顯示內建精選上市龍頭類股行情。</div>
+      </div>
+    `;
+  }
+
+  if (tablesEl) {
+    tablesEl.innerHTML = bundles.map(b => {
+      const bodyHtml = b.rows.map(r => {
+        const cls = r.pct > 0 ? "red-text" : (r.pct < 0 ? "green-text" : "");
+        const sgn = r.pct > 0 ? "+" : "";
+        return `
+          <tr>
+            <td class="stock-header"><span><strong>${r.symbol}</strong> ${r.name}</span><span class="badge">${r.isIndex ? "指數" : "上市"}</span></td>
+            <td data-label="最新現價" class="${cls}"><strong>${r.price}</strong></td>
+            <td data-label="今日漲跌(%)" class="${cls}">${sgn}${r.diff} (${sgn}${r.pct}%)</td>
+            <td data-label="7日漲跌(%)">${r.pct_7d != null ? (r.pct_7d > 0 ? "+" : "") + r.pct_7d + "%" : "—"}</td>
+            <td data-label="30日漲跌(%)">${r.pct_30d != null ? (r.pct_30d > 0 ? "+" : "") + r.pct_30d + "%" : "—"}</td>
+            <td class="action-cell">${r.isIndex ? `<span class="badge">大盤指標</span>` : `<button class="btn-jump-diag" onclick="jumpToSingleDiag('${r.symbol}', '${r.name}')">🔍 個股診斷</button>`}</td>
+          </tr>
+        `;
+      }).join("");
+      return `
+        <div class="card">
+          <h2>${b.cat.label}（均漲跌 ${b.stats.avgPct > 0 ? "+" : ""}${b.stats.avgPct}%）</h2>
+          <table>
+            <thead><tr><th>代號 / 名稱</th><th>現價</th><th>今日漲跌(%)</th><th>7日(%)</th><th>30日(%)</th><th>診斷</th></tr></thead>
+            <tbody>${bodyHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }).join("");
+  }
+}
+
+function computeSectorStats(rows) {
+  if (!rows.length) return { avgPct: 0, upCnt: 0, dnCnt: 0, flatCnt: 0, leader: null, laggard: null };
+  const stockOnly = rows.filter(r => !r.isIndex);
+  const base = stockOnly.length ? stockOnly : rows;
+  const avgPct = Math.round((base.reduce((a, b) => a + b.pct, 0) / base.length) * 100) / 100;
+  const upCnt = base.filter(r => r.pct > 0).length;
+  const dnCnt = base.filter(r => r.pct < 0).length;
+  const flatCnt = base.length - upCnt - dnCnt;
+  const sorted = [...base].sort((a, b) => b.pct - a.pct);
+  return { avgPct, upCnt, dnCnt, flatCnt, leader: sorted[0], laggard: sorted[sorted.length - 1] };
+}
+
+/* ================= 2. 👑 龍頭股區間專區核心引擎 ================= */
+function filterLeaderGroup(groupKey) {
+  currentLeaderGroup = groupKey;
+  renderLeaderPage();
+}
+
+async function syncLeaderQuotesAndRanges(force = false) {
+  if (isLeaderLoading) return;
+  isLeaderLoading = true;
+  renderLeaderPage();
+
+  const uniqueCSyms = new Set();
+  LEADER_GROUPS.forEach(g => g.stocks.forEach(s => uniqueCSyms.add(s.cSym)));
+
+  const nowTs = Date.now();
+  const toFetch = Array.from(uniqueCSyms).filter(cSym => force || !globalSeriesCache[cSym] || (nowTs - globalSeriesCache[cSym].ts > 3 * 60 * 1000));
+
+  for (let i = 0; i < toFetch.length; i += 6) {
+    const batch = toFetch.slice(i, i + 6);
+    await Promise.all(batch.map(async (cSym) => {
+      const series = await fetchCnyesHistorySeries(cSym);
+      if (series) {
+        globalSeriesCache[cSym] = { series, ts: Date.now() };
+      }
+    }));
+  }
+
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  leaderLastSyncTime = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  isLeaderLoading = false;
+  if (currentMarket === "LEADER") renderLeaderPage();
+}
+
+function calcLeaderBoxStats(series) {
+  if (!series || !series.closes || series.closes.length < 20) return null;
+  const { curr, diff, pct, highs, lows } = series;
+  const days = Math.min(60, highs.length);
+  const subH = [...highs.slice(-days)].sort((a, b) => b - a);
+  const subL = [...lows.slice(-days)].sort((a, b) => a - b);
+  const trim = days >= 60 ? 2 : 0;
+  const bHigh = subH[trim] || curr * 1.08;
+  const bLow  = subL[trim] || curr * 0.92;
+  const bMid  = (bHigh + bLow) / 2;
+  const posPct = bHigh > bLow ? Math.round(((curr - bLow) / (bHigh - bLow)) * 1000) / 10 : 50;
+  const buy1 = Math.round(bLow * 1.02 * 100) / 100;
+  const buy2 = Math.round(bLow * 1.008 * 100) / 100;
+  const sell1 = Math.round(bMid * 100) / 100;
+  const sell2 = Math.round(bHigh * 0.985 * 100) / 100;
+
+  let zoneTag = "🟡 箱體中軸震盪";
+  let barColor = "#fbbf24";
+  if (posPct <= 25) {
+    zoneTag = "🟢 箱底低吸黃金區";
+    barColor = "#4ade80";
+  } else if (posPct >= 75) {
+    zoneTag = "🔴 箱頂高拋警戒區";
+    barColor = "#f87171";
+  }
+
+  return {
+    curr, diff, pct,
+    boxRange: `${Math.round(bLow * 10) / 10} ~ ${Math.round(bHigh * 10) / 10}`,
+    buyZone: `${buy2} ~ ${buy1}`,
+    sellZone: `${sell1} ~ ${sell2}`,
+    posPct,
+    zoneTag,
+    barColor
+  };
+}
+
+function renderLeaderPage() {
+  const container = document.getElementById("leaderSection");
+  if (!container) return;
+
+  const groups = currentLeaderGroup === "ALL"
+    ? LEADER_GROUPS
+    : LEADER_GROUPS.filter(g => g.key === currentLeaderGroup);
+
+  const pillsHtml = [
+    { key: "ALL", label: `👑 全部龍頭族群 (${LEADER_GROUPS.length})` },
+    { key: "SEMI_IC", label: "🔬 晶圓與IC龍頭" },
+    { key: "AI_HARDWARE", label: "🤖 AI伺服器電源" },
+    { key: "PCB_OPTO_NET", label: "🔌 載板光學網通" },
+    { key: "FIN_TEL", label: "🏦 金控電信龍頭" },
+    { key: "TRAD_SHIP_ELEC", label: "🚢 航運重電傳產" },
+    { key: "ETF_LEADERS", label: "💰 市值高息ETF" }
+  ].map(p => `<button class="ld-pill ${currentLeaderGroup === p.key ? 'active' : ''}" onclick="filterLeaderGroup('${p.key}')">${p.label}</button>`).join("");
+
+  const cardsHtml = groups.map(g => {
+    const rowsHtml = g.stocks.map(st => {
+      const s = globalSeriesCache[st.cSym]?.series;
+      const box = calcLeaderBoxStats(s);
+      if (!box) {
+        return `
+          <tr>
+            <td class="stock-header"><span><strong>${st.symbol}</strong> ${st.name}</span><span class="badge">${st.role}</span></td>
+            <td data-label="最新現價" colspan="5" style="color:#94a3b8;">正在計算區間報價...</td>
+            <td class="action-cell"><button class="btn-jump-diag" onclick="jumpToSingleDiag('${st.symbol}', '${st.name}')">🔍 診斷</button></td>
+          </tr>
+        `;
+      }
+
+      const chgCls = box.diff > 0 ? "red-text" : (box.diff < 0 ? "green-text" : "");
+      const sgn = box.diff > 0 ? "+" : "";
+      const clampPos = Math.max(0, Math.min(100, box.posPct));
+
+      return `
+        <tr>
+          <td class="stock-header">
+            <span><strong>${st.symbol}</strong> ${st.name} <span style="font-size:0.75rem; color:#94a3b8; font-weight:normal;">(${st.role})</span></span>
+            <span class="badge" style="color:${box.barColor};">${box.zoneTag}</span>
+          </td>
+          <td data-label="最新現價" class="${chgCls}"><strong>${box.curr}</strong> (${sgn}${box.pct}%)</td>
+          <td data-label="60日波段區間">
+            <div>${box.boxRange}（<strong>${box.posPct}%</strong>）</div>
+            <div class="ld-mini-bar"><div class="ld-mini-fill" style="width:${clampPos}%; background:${box.barColor};"></div></div>
+          </td>
+          <td data-label="低吸買區" class="green-text">${box.buyZone}</td>
+          <td data-label="高拋賣區" class="gold-text">${box.sellZone}</td>
+          <td class="action-cell"><button class="btn-jump-diag" onclick="jumpToSingleDiag('${st.symbol}', '${st.name}')">🔍 深度診斷</button></td>
+        </tr>
+      `;
+    }).join("");
+
+    return `
+      <div class="card">
+        <h2 style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+          <span>${g.label}</span>
+          <span style="font-size:0.76rem; color:#94a3b8; font-weight:normal;">${g.desc}</span>
+        </h2>
+        <table>
+          <thead>
+            <tr>
+              <th>龍頭代號 / 名稱 / 產業地位</th>
+              <th>最新現價 (今日漲跌)</th>
+              <th>60日波段區間 (目前水位%)</th>
+              <th>🟢 分批低吸買區</th>
+              <th>🟡 分批高拋賣區</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    `;
+  }).join("");
+
+  container.innerHTML = `
+    <div class="ld-banner">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <div style="font-size:1.05rem; font-weight:bold; color:#fef3c7;">👑 台灣各產業龍頭股・即時波段區間與水位定位</div>
+          <div style="font-size:0.8rem; color:#cbd5e1; margin-top:2px;">
+            獨立追蹤 40 檔台股各領域龍頭股與核心 ETF 的 60 日箱體區間、水位百分比與高拋低吸價帶（更新：${leaderLastSyncTime || "同步中"}｜零點數）
+          </div>
+        </div>
+        <button class="btn btn-amber" onclick="syncLeaderQuotesAndRanges(true)" ${isLeaderLoading ? "disabled" : ""} style="padding:7px 13px; font-size:0.84rem;">
+          ${isLeaderLoading ? "⏳ 更新龍頭區間中..." : "⚡ 刷新龍頭股報價與區間"}
+        </button>
+      </div>
+    </div>
+
+    <div class="ld-pills">${pillsHtml}</div>
+    ${cardsHtml}
+  `;
 }
 
 async function jumpToSingleDiag(symbol, name) {
@@ -1862,7 +2081,7 @@ async function jumpToSingleDiag(symbol, name) {
   await fetchCustomSingleStock(symbol, name);
 }
 
-/* ================= 3. 飆股分析（市場消息面＋爆發力＋入場出場時間預估）核心引擎 ================= */
+/* ================= 4. 飆股分析核心引擎 ================= */
 async function fetchLiveMarketHeadlines() {
   try {
     const url = "https://api.cnyes.com/media/api/v1/newslist/category/tw_stock?limit=5";
@@ -1985,25 +2204,20 @@ function calcBreakoutLevels(item, series) {
   const currVol = vols[vols.length - 1] || avgVol20;
   const volRatio = avgVol20 > 0 ? Math.round((currVol / avgVol20) * 10) / 10 : 1.0;
 
-  // 1. 拉回低吸入場區 (10MA ~ 20MA 之間，若股價已遠離均線則以現價 95%~98% 估算)
   const rawPullLow = Math.min(ma10, ma20);
   const rawPullHigh = Math.max(ma10, ma20);
   const pullLow = Math.round(Math.max(curr * 0.91, rawPullLow) * 100) / 100;
   const pullHigh = Math.round(Math.max(pullLow * 1.01, Math.min(curr * 0.99, rawPullHigh)) * 100) / 100;
 
-  // 2. 帶量突破追價區 (20日高點 ~ +2%)
   const brkLow = Math.round(high20 * 100) / 100;
   const brkHigh = Math.round(high20 * 1.02 * 100) / 100;
 
-  // 3. 出場目標價：第一目標 (+14%~18%) / 第二主升段目標 (+25%~32%)
   const refEntry = (pullHigh + brkLow) / 2;
   const target1 = Math.round(Math.max(high60 * 1.03, refEntry * 1.15) * 100) / 100;
   const target2 = Math.round(Math.max(high60 * 1.15, refEntry * 1.28) * 100) / 100;
 
-  // 4. 移動停損防守線 (-7%)
   const stopLoss = Math.round(Math.min(ma20 * 0.96, pullLow * 0.93) * 100) / 100;
 
-  // 目前狀態判定
   let statusBadge = "⏳ 蓄勢待發（接近買區）";
   let statusColor = "#fbbf24";
   if (curr >= brkLow && volRatio >= 1.3) {
@@ -2294,7 +2508,7 @@ async function fetchViaContentsApi(token) {
   return null;
 }
 
-/* ================= 本地直連計算引擎（100% 瀏覽器端執行，絕不自動觸發 GitHub） ================= */
+/* ================= 本地直連計算引擎 ================= */
 async function fetchCnyesHistorySeries(cnyesSymbol) {
   const nowSec = Math.floor(Date.now() / 1000) + 86400;
   const pastSec = nowSec - 420 * 86400;
@@ -2862,7 +3076,7 @@ async function manualTriggerGithubCloud() {
   }
 }
 
-/* ================= 2. 單一個股深度診斷與智慧聯想搜尋引擎（零點數消耗） ================= */
+/* ================= 3. 單一個股深度診斷與智慧聯想搜尋引擎（零點數消耗） ================= */
 function rebuildSearchDirectory() {
   const map = new Map();
 
@@ -2870,12 +3084,28 @@ function rebuildSearchDirectory() {
     map.set(item.symbol, { ...item, inPool: false });
   });
 
-  Object.values(SECTOR_CATEGORIES).forEach(cat => {
+  // 合併動態撈取的全上市 ~1,085 家公司名單
+  dynamicTwseUniverse.forEach(item => {
+    if (!map.has(item.symbol)) {
+      map.set(item.symbol, { code: item.code, symbol: item.symbol, name: item.name, market: "TW", inPool: false });
+    }
+  });
+
+  Object.values(FALLBACK_SECTOR_CATEGORIES).forEach(cat => {
     cat.items.forEach(item => {
       if (item.isIndex) return;
       const code = item.symbol.replace(/\.TWO?$/, "");
       if (!map.has(item.symbol)) {
-        map.set(item.symbol, { code, symbol: item.symbol, name: item.name, market: item.isUS ? "US" : (cat.market === "US" ? "US" : "TW"), inPool: false });
+        map.set(item.symbol, { code, symbol: item.symbol, name: item.name, market: "TW", inPool: false });
+      }
+    });
+  });
+
+  LEADER_GROUPS.forEach(g => {
+    g.stocks.forEach(item => {
+      const code = item.symbol.replace(/\.TWO?$/, "");
+      if (!map.has(item.symbol)) {
+        map.set(item.symbol, { code, symbol: item.symbol, name: item.name, market: "TW", inPool: false });
       }
     });
   });
@@ -3494,7 +3724,7 @@ function renderSingleStockReport() {
   `;
 }
 
-/* ================= 6. 仿幣安 APP 風格「名人持倉及水位」自動同步渲染引擎 ================= */
+/* ================= 7. 仿幣安 APP 風格「名人持倉及水位」自動同步渲染引擎 ================= */
 function loadGuruQuotesCache() {
   try {
     const saved = JSON.parse(localStorage.getItem("guru_live_quotes_v1") || "null");
@@ -3731,6 +3961,7 @@ function renderGuruPage() {
 async function switchMarket(market) {
   currentMarket = market;
   const tabQUOTE    = document.getElementById("tabQUOTE");
+  const tabLEADER   = document.getElementById("tabLEADER");
   const tabSINGLE   = document.getElementById("tabSINGLE");
   const tabBREAKOUT = document.getElementById("tabBREAKOUT");
   const tabTW       = document.getElementById("tabTW");
@@ -3738,6 +3969,7 @@ async function switchMarket(market) {
   const tabGURU     = document.getElementById("tabGURU");
 
   tabQUOTE.className    = "tab-btn" + (market === "QUOTE" ? " active-emerald" : "");
+  tabLEADER.className   = "tab-btn" + (market === "LEADER" ? " active-amber" : "");
   tabSINGLE.className   = "tab-btn" + (market === "SINGLE" ? " active-purple" : "");
   tabBREAKOUT.className = "tab-btn" + (market === "BREAKOUT" ? " active-rose" : "");
   tabTW.className       = "tab-btn" + (market === "TW" ? " active" : "");
@@ -3745,12 +3977,14 @@ async function switchMarket(market) {
   tabGURU.className     = "tab-btn" + (market === "GURU" ? " active-gold" : "");
 
   const quoteSection    = document.getElementById("quoteSection");
+  const leaderSection   = document.getElementById("leaderSection");
   const singleSection   = document.getElementById("singleSection");
   const breakoutSection = document.getElementById("breakoutSection");
   const stockSection    = document.getElementById("stockControlSection");
   const guruSection     = document.getElementById("guruSection");
 
   quoteSection.style.display    = "none";
+  leaderSection.style.display   = "none";
   singleSection.style.display   = "none";
   breakoutSection.style.display = "none";
   stockSection.style.display    = "none";
@@ -3758,7 +3992,14 @@ async function switchMarket(market) {
 
   if (market === "QUOTE") {
     quoteSection.style.display = "block";
-    await loadSectorQuotes(false);
+    await loadDynamicAllTwseQuotes(false);
+    return;
+  }
+
+  if (market === "LEADER") {
+    leaderSection.style.display = "block";
+    renderLeaderPage();
+    await syncLeaderQuotesAndRanges(false);
     return;
   }
 
