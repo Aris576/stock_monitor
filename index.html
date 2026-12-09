@@ -428,4 +428,931 @@ const FAMOUS_INVESTORS = [
       { ticker: "PBOC", name: "中國央行儲備", weight: "2,455.3噸", action: "連25月增持", actType: "up" },
       { ticker: "NBP", name: "波蘭國家銀行", weight: "年增+123噸", action: "全球買超王", actType: "up" },
       { ticker: "GLD", name: "SPDR黃金ETF", weight: "機構實物", action: "逢低吸納", actType: "up" },
-      { ticker: "IA
+      { ticker: "IAU", name: "iShares黃金", weight: "長線配置", action: "穩定持有", actType: "flat" },
+      { ticker: "XAUUSD", name: "現貨黃金", weight: "去美元化", action: "回檔買盤強", actType: "up" },
+      { ticker: "00635U", name: "期元大S&P黃金", weight: "台股連結", action: "波段低吸", actType: "up" }
+    ],
+    insight: "世界黃金協會 2026 年 12 月最新數據顯示，儘管聯準會升息壓抑短線金價，但全球央行 2026 Q3 淨購金仍高達 321 噸，中國央行更連續 25 個月增持至 2,455 噸躍居全球第三。央行『越跌越買』為黃金提供了極強的長線底部支撐。"
+  },
+  {
+    id: "gold_dalio",
+    avatar: "RD",
+    avatarType: "gold",
+    name: "瑞·達里歐 Ray Dalio (全天候抗通膨)",
+    fund: "全天候策略 All Weather 黃金抗通膨配置",
+    category: "GOLD",
+    styleTag: "🥇 黃金避險",
+    filingPeriod: "2026 年 12 月抗通膨資產框架",
+    stockWaterLevel: 65,
+    cashWaterLevel: 35,
+    aumText: "建議黃金＋抗通膨資產佔比 22%",
+    posture: "高通膨升息期・黃金優於純現金",
+    postureColor: "#fbbf24",
+    segments: [
+      { label: "短期公債與現金", pct: 35, color: "#38bdf8" },
+      { label: "股票核心資產", pct: 43, color: "#0ecb81" },
+      { label: "黃金與金礦股", pct: 22, color: "#fcd535" }
+    ],
+    holdings: [
+      { ticker: "GLD", name: "SPDR黃金ETF", weight: "14.0%", action: "核心抗通膨", actType: "up" },
+      { ticker: "NEM", name: "紐蒙特金礦", weight: "4.5%", action: "槓桿金價", actType: "up" },
+      { ticker: "AEM", name: "Agnico金礦", weight: "3.5%", action: "機構增持", actType: "up" },
+      { ticker: "TIP", name: "抗通膨公債", weight: "15.0%", action: "防禦收息", actType: "flat" },
+      { ticker: "SHV", name: "短期美債", weight: "20.0%", action: "高息現金池", actType: "up" },
+      { ticker: "00635U", name: "台股黃金ETF", weight: "台幣避險", action: "分批配置", actType: "up" }
+    ],
+    insight: "達里歐指出在『通膨黏著（3.7%）＋ 央行升息』的環境下，純現金實質購買力會被稀釋。若你想在三水庫之外增加避險部位，可從『第三水庫（20% 預備金）』中撥出 5%～10% 配置黃金 ETF（如美股 GLD 或台股 00635U），兼顧抗通膨與股市暴跌時的逆勢上漲保護。"
+  },
+  {
+    id: "buffett",
+    avatar: "WB",
+    name: "華倫·巴菲特 Warren Buffett",
+    fund: "波克夏海瑟威 Berkshire Hathaway",
+    category: "DEFENSE",
+    styleTag: "🛡️ 高現金防禦",
+    filingPeriod: "2026 Q3 13F / 季報",
+    stockWaterLevel: 46,
+    cashWaterLevel: 54,
+    aumText: "$3,042 億 (現金 $3,569 億)",
+    posture: "偏緊縮防禦・高現金待命",
+    postureColor: "#fcd535",
+    segments: [
+      { label: "AAPL 蘋果", pct: 23, color: "#fcd535" },
+      { label: "AXP 美國運通", pct: 16, color: "#0ecb81" },
+      { label: "BAC 美國銀行", pct: 11, color: "#38bdf8" },
+      { label: "KO 可口可樂", pct: 10, color: "#f6465d" },
+      { label: "CVX/OXY 能源", pct: 11, color: "#a855f7" },
+      { label: "其他持倉", pct: 29, color: "#475569" }
+    ],
+    holdings: [
+      { ticker: "AAPL", name: "蘋果", weight: "23.1%", action: "減持調節", actType: "down" },
+      { ticker: "AXP", name: "美國運通", weight: "16.4%", action: "持有不變", actType: "flat" },
+      { ticker: "BAC", name: "美國銀行", weight: "11.2%", action: "持續減持", actType: "down" },
+      { ticker: "KO", name: "可口可樂", weight: "9.8%", action: "持有不變", actType: "flat" },
+      { ticker: "CVX", name: "雪佛龍", weight: "6.5%", action: "核心持有", actType: "flat" },
+      { ticker: "OXY", name: "西方石油", weight: "4.6%", action: "逢低護盤", actType: "up" }
+    ],
+    insight: "股票水位壓低至 46%，現金部位高達 $3,569 億美元（54%）創歷史新高。顯示在聯準會重啟升息與高估值環境下，巴菲特寧可領短債利息、等待大盤出現真正深幅折價才出手，完全呼應『第三水庫保留預備金』的防禦紀律。"
+  },
+  {
+    id: "druckenmiller",
+    avatar: "SD",
+    name: "史丹利·德魯肯米勒 Druckenmiller",
+    fund: "Duquesne Family Office",
+    category: "MACRO",
+    styleTag: "⚖️ 宏觀輪動",
+    filingPeriod: "2026 Q3 13F",
+    stockWaterLevel: 68,
+    cashWaterLevel: 32,
+    aumText: "$44.7 億 (季報酬 +11.1%)",
+    posture: "大砍高估值晶片・轉進黃金抗通膨",
+    postureColor: "#fbbf24",
+    segments: [
+      { label: "NTRA 精準醫療", pct: 29, color: "#0ecb81" },
+      { label: "STX 希捷儲存", pct: 8, color: "#38bdf8" },
+      { label: "AMZN 亞馬遜", pct: 6, color: "#fcd535" },
+      { label: "NEM/AEM 金礦", pct: 9, color: "#f59e0b" },
+      { label: "其他輪動股", pct: 48, color: "#475569" }
+    ],
+    holdings: [
+      { ticker: "NTRA", name: "Natera醫療", weight: "29.2%", action: "第一重倉", actType: "flat" },
+      { ticker: "STX", name: "希捷科技", weight: "7.6%", action: "大增 +260%", actType: "up" },
+      { ticker: "NEM", name: "紐蒙特金礦", weight: "4.2%", action: "新建倉", actType: "up" },
+      { ticker: "AMZN", name: "亞馬遜", weight: "5.5%", action: "增持 +23%", actType: "up" },
+      { ticker: "TSM", name: "台積電ADR", weight: "0.4%", action: "大砍 -94%", actType: "down" },
+      { ticker: "TSLA", name: "特斯拉", weight: "1.8%", action: "減半 -50%", actType: "down" }
+    ],
+    insight: "宏觀操盤大師在 2026 年下半年大舉獲利了結台積電 ADR（減碼 94%）與特斯拉，同步建倉紐蒙特（NEM）、Agnico Eagle（AEM）等三大金礦股對抗通膨黏著與升息風險，展現『高檔箱頂果斷高拋、轉向防禦資產』的典型節奏。"
+  },
+  {
+    id: "bridgewater",
+    avatar: "BW",
+    name: "橋水基金 Bridgewater (Ray Dalio)",
+    fund: "Bridgewater Associates LP",
+    category: "MACRO",
+    styleTag: "⚖️ 宏觀輪動",
+    filingPeriod: "2026 Q3 13F",
+    stockWaterLevel: 72,
+    cashWaterLevel: 28,
+    aumText: "$230.0 億 (958 檔分散配置)",
+    posture: "減碼大盤ETF・精選AI硬體與能源",
+    postureColor: "#38bdf8",
+    segments: [
+      { label: "SPY/IVV 指數", pct: 16, color: "#38bdf8" },
+      { label: "NVDA 輝達", pct: 3, color: "#0ecb81" },
+      { label: "AVGO/LRCX 晶片", pct: 4, color: "#a855f7" },
+      { label: "MU/AMAT 記憶體", pct: 3, color: "#fcd535" },
+      { label: "能源與醫療防禦", pct: 74, color: "#475569" }
+    ],
+    holdings: [
+      { ticker: "SPY", name: "標普500 ETF", weight: "11.3%", action: "減持 -36%", actType: "down" },
+      { ticker: "NVDA", name: "輝達", weight: "2.7%", action: "減持 -30%", actType: "down" },
+      { ticker: "AVGO", name: "博通", weight: "2.0%", action: "核心持有", actType: "flat" },
+      { ticker: "MU", name: "美光科技", weight: "1.2%", action: "大增 +103%", actType: "up" },
+      { ticker: "AMAT", name: "應用材料", weight: "1.6%", action: "大增 +93%", actType: "up" },
+      { ticker: "OXY", name: "西方石油", weight: "0.9%", action: "新建倉", actType: "up" }
+    ],
+    insight: "橋水在 2026 Q3 大幅削減大盤指數 ETF（SPY 減持 36%、IVV 減半），將資金轉向具備定價權的半導體設備（應用材料 +93%）、HBM 記憶體（美光 +103%）及能源公用事業（西方石油、Dominion Energy）作為抗通膨護城河。"
+  },
+  {
+    id: "ackman",
+    avatar: "BA",
+    name: "比爾·艾克曼 Bill Ackman",
+    fund: "Pershing Square Capital",
+    category: "DEFENSE",
+    styleTag: "🛡️ 高現金防禦",
+    filingPeriod: "2026 Q3 13F",
+    stockWaterLevel: 85,
+    cashWaterLevel: 15,
+    aumText: "$308.0 億 (季報酬 +20.9%)",
+    posture: "精兵集中持股・重押壟斷型龍頭",
+    postureColor: "#0ecb81",
+    segments: [
+      { label: "UBER 優步", pct: 8, color: "#0ecb81" },
+      { label: "AMZN 亞馬遜", pct: 7, color: "#fcd535" },
+      { label: "GOOGL 谷歌", pct: 7, color: "#38bdf8" },
+      { label: "BN 博楓資產", pct: 8, color: "#a855f7" },
+      { label: "其他集中部位", pct: 70, color: "#475569" }
+    ],
+    holdings: [
+      { ticker: "UBER", name: "優步科技", weight: "7.6%", action: "重倉持有", actType: "flat" },
+      { ticker: "AMZN", name: "亞馬遜", weight: "6.9%", action: "核心配置", actType: "up" },
+      { ticker: "GOOGL", name: "Alphabet", weight: "6.8%", action: "穩定持有", actType: "flat" },
+      { ticker: "BN", name: "Brookfield", weight: "7.5%", action: "核心持有", actType: "flat" },
+      { ticker: "HLT", name: "希爾頓酒店", weight: "6.2%", action: "長線持有", actType: "flat" },
+      { ticker: "CMG", name: "墨式燒烤", weight: "5.4%", action: "小幅調節", actType: "down" }
+    ],
+    insight: "艾克曼採取『少而精』策略（全基金僅 16 檔標的），鎖定現金流極強、不受短期利率波動摧毀的平台壟斷企業（UBER、AMZN、GOOGL），與你『第一水庫長期核心只買 0050 + 00919 雙龍頭』的集中管理思維高度一致。"
+  },
+  {
+    id: "cathiewood",
+    avatar: "CW",
+    name: "凱西·伍德 Cathie Wood",
+    fund: "ARK Invest 方舟投資",
+    category: "TECH",
+    styleTag: "🚀 科技抄底",
+    filingPeriod: "2026/12/08 最新每日交易",
+    stockWaterLevel: 95,
+    cashWaterLevel: 5,
+    aumText: "$174.0 億 (高波動成長)",
+    posture: "滿倉積極運作・趁12月急跌逆勢抄底",
+    postureColor: "#f6465d",
+    segments: [
+      { label: "TSLA 特斯拉", pct: 7, color: "#f6465d" },
+      { label: "AMD 超微", pct: 5, color: "#0ecb81" },
+      { label: "COIN/HOOD 金融科技", pct: 9, color: "#fcd535" },
+      { label: "CRSP/RXRX AI生技", pct: 8, color: "#a855f7" },
+      { label: "其他破壞式創新", pct: 71, color: "#475569" }
+    ],
+    holdings: [
+      { ticker: "TSLA", name: "特斯拉", weight: "6.9%", action: "第一大重倉", actType: "flat" },
+      { ticker: "AMD", name: "超微半導體", weight: "4.5%", action: "12/8逆勢加碼", actType: "up" },
+      { ticker: "CRWV", name: "CoreWeave", weight: "2.8%", action: "12/8逢低買進", actType: "up" },
+      { ticker: "META", name: "Meta臉書", weight: "3.1%", action: "12月減碼換股", actType: "down" },
+      { ticker: "PLTR", name: "Palantir", weight: "3.4%", action: "高檔減持", actType: "down" },
+      { ticker: "CRSP", name: "CRISPR基因", weight: "3.9%", action: "持續加碼", actType: "up" }
+    ],
+    insight: "木頭姐長年維持 95% 以上高持股水位，2026 年 12 月初趁科技股急跌時大舉賣出高檔的 Meta 與 Palantir，逆勢抄底重挫的 AMD 與 AI 算力股 CoreWeave。注意：她的風格屬於極度激進左側抄底，一般投資人僅適合用『第三水庫（20% 預備金）』小比例參考，切勿把全部身家跟單滿倉。"
+  }
+];
+
+function getTodayKey() {
+  return new Date().toLocaleDateString("zh-TW");
+}
+
+function getRateState() {
+  const today = getTodayKey();
+  let state = { date: today, count: 0, lastTriggerTs: 0 };
+  try {
+    const saved = JSON.parse(localStorage.getItem("gh_safe_rate") || "null");
+    if (saved && saved.date === today) {
+      state = saved;
+    } else if (saved) {
+      state.lastTriggerTs = saved.lastTriggerTs || 0;
+    }
+  } catch (e) {}
+  return state;
+}
+
+function saveRateState(state) {
+  localStorage.setItem("gh_safe_rate", JSON.stringify(state));
+}
+
+function updateGuardUI() {
+  const state = getRateState();
+  const btn = document.getElementById("triggerBtn");
+  const quotaEl = document.getElementById("quotaDisplay");
+  const hintEl = document.getElementById("cooldownHint");
+
+  const remainingQuota = Math.max(0, SAFE_LIMITS.MAX_DAILY_TRIGGERS - state.count);
+  quotaEl.innerText = `${state.count} / ${SAFE_LIMITS.MAX_DAILY_TRIGGERS} 次`;
+  quotaEl.style.color = remainingQuota <= 2 ? "#f87171" : "#4ade80";
+
+  if (isUpdatingNow) return;
+
+  if (state.count >= SAFE_LIMITS.MAX_DAILY_TRIGGERS) {
+    btn.disabled = true;
+    btn.innerText = "🔒 今日額度已滿 (12/12)";
+    hintEl.innerText = "（明日重置）";
+    return;
+  }
+
+  const elapsedSec = Math.floor((Date.now() - state.lastTriggerTs) / 1000);
+  const remainSec = SAFE_LIMITS.TRIGGER_COOLDOWN_SEC - elapsedSec;
+
+  if (remainSec > 0) {
+    btn.disabled = true;
+    const min = Math.floor(remainSec / 60);
+    const sec = String(remainSec % 60).padStart(2, "0");
+    btn.innerText = `⏳ 冷卻中 (${min}:${sec})`;
+    hintEl.innerText = `(${min}:${sec}後可更新)`;
+  } else {
+    btn.disabled = false;
+    btn.innerText = "⚡ 雲端更新報價";
+    hintEl.innerText = "";
+  }
+}
+
+setInterval(updateGuardUI, 1000);
+
+function setGithubToken() {
+  const current = localStorage.getItem("gh_pat") || "";
+  const token = prompt("請貼上你的 GitHub Personal Access Token (ghp_...)：", current);
+  if (token !== null) {
+    localStorage.setItem("gh_pat", token.trim());
+    alert("✅ 金鑰已儲存！");
+  }
+}
+
+function formatLoadedItemsSummary(market, data) {
+  const marketLabel = market === "TW" ? "台股" : "美股";
+  const prices = data?.swing_60?.prices || data?.swing?.prices || [];
+  const totalCount = prices.length;
+  const s60Strict = data?.swing_60?.strict?.length || 0;
+  const s60Relaxed = data?.swing_60?.relaxed?.length || 0;
+  const s120Strict = data?.swing_120?.strict?.length || 0;
+  const s120Relaxed = data?.swing_120?.relaxed?.length || 0;
+  return `${marketLabel} ${totalCount}檔 ｜ 60日(${s60Strict}+${s60Relaxed}) ｜ 120日(${s120Strict}+${s120Relaxed})`;
+}
+
+async function handleManualRefresh() {
+  const now = Date.now();
+  if (now - lastRefreshTs < SAFE_LIMITS.REFRESH_COOLDOWN_SEC * 1000) {
+    const wait = Math.ceil((SAFE_LIMITS.REFRESH_COOLDOWN_SEC * 1000 - (now - lastRefreshTs)) / 1000);
+    document.getElementById("statusText").innerHTML = `🛡️ 請等待 ${wait} 秒後再刷新`;
+    return;
+  }
+  lastRefreshTs = now;
+  await fetchLatestJson();
+}
+
+async function fetchLatestJson() {
+  const m = currentMarket;
+  if (m === "GURU") return null;
+
+  const marketLabel = m === "TW" ? "台股" : "美股";
+  const fileName = m === "TW" ? "data.json" : "us_data.json";
+  const statusEl = document.getElementById("statusText");
+  const token = localStorage.getItem("gh_pat");
+
+  statusEl.innerHTML = `⏳ 讀取【${marketLabel}】數據中...`;
+
+  const urls = [
+    `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/main/${fileName}?t=${Date.now()}`,
+    `./${fileName}?t=${Date.now()}`
+  ];
+
+  for (const url of urls) {
+    try {
+      const resp = await fetch(url, { cache: "no-store" });
+      if (!resp.ok) continue;
+      const data = await resp.json();
+      cachedData[m] = data;
+      renderFromCache();
+      return data.updated_at;
+    } catch (e) {}
+  }
+
+  if (token) {
+    try {
+      const apiUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${fileName}?ref=main&_=${Date.now()}`;
+      const resp = await fetch(apiUrl, {
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Accept": "application/vnd.github.raw+json"
+        },
+        cache: "no-store"
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        cachedData[m] = data;
+        renderFromCache();
+        return data.updated_at;
+      }
+    } catch (e) {}
+  }
+
+  statusEl.innerHTML = `⚠️ 讀取【${marketLabel} ${fileName}】失敗`;
+  return null;
+}
+
+async function fetchViaContentsApi(token) {
+  const m = currentMarket;
+  const fileName = m === "TW" ? "data.json" : "us_data.json";
+  try {
+    const apiUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${fileName}?ref=main&_=${Date.now()}`;
+    const resp = await fetch(apiUrl, {
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Accept": "application/vnd.github.raw+json"
+      },
+      cache: "no-store"
+    });
+    if (resp.ok) {
+      const data = await resp.json();
+      cachedData[m] = data;
+      renderFromCache();
+      return data.updated_at;
+    }
+  } catch (e) {}
+  return null;
+}
+
+async function triggerCloudUpdate() {
+  const state = getRateState();
+
+  if (state.count >= SAFE_LIMITS.MAX_DAILY_TRIGGERS) {
+    alert(`🛡️ 安全保護：今日已達最大更新次數上限（${SAFE_LIMITS.MAX_DAILY_TRIGGERS} 次），請明日再試。`);
+    return;
+  }
+
+  const elapsedSec = Math.floor((Date.now() - state.lastTriggerTs) / 1000);
+  if (elapsedSec < SAFE_LIMITS.TRIGGER_COOLDOWN_SEC) {
+    const remain = SAFE_LIMITS.TRIGGER_COOLDOWN_SEC - elapsedSec;
+    alert(`🛡️ 安全保護：請再等待 ${remain} 秒以防止觸發 GitHub 頻率限制。`);
+    return;
+  }
+
+  let token = localStorage.getItem("gh_pat");
+  if (!token) {
+    setGithubToken();
+    token = localStorage.getItem("gh_pat");
+    if (!token) return;
+  }
+
+  state.count += 1;
+  state.lastTriggerTs = Date.now();
+  saveRateState(state);
+  isUpdatingNow = true;
+  updateGuardUI();
+
+  const btn = document.getElementById("triggerBtn");
+  const statusEl = document.getElementById("statusText");
+  const oldUpdatedTime = cachedData[currentMarket]?.updated_at || "";
+
+  btn.disabled = true;
+  btn.innerText = "⏳ 雲端運算中...";
+  statusEl.innerHTML = "🚀 已送出更新指令，等待 12 秒完成抓取...";
+
+  try {
+    const apiUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/${WORKFLOW_FILE}/dispatches`;
+    const resp = await fetch(apiUrl, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ ref: "main" })
+    });
+
+    if (!resp.ok) {
+      throw new Error(`觸發失敗 (HTTP ${resp.status})`);
+    }
+
+    setTimeout(() => {
+      let attempts = 0;
+      const timer = setInterval(async () => {
+        attempts++;
+        statusEl.innerHTML = `🔄 檢查最新檔案中（${attempts}/${SAFE_LIMITS.MAX_POLL_ATTEMPTS}）...`;
+
+        const latestTime = await fetchViaContentsApi(token);
+
+        if (latestTime && latestTime !== oldUpdatedTime) {
+          clearInterval(timer);
+          isUpdatingNow = false;
+          updateGuardUI();
+        } else if (attempts >= SAFE_LIMITS.MAX_POLL_ATTEMPTS) {
+          clearInterval(timer);
+          isUpdatingNow = false;
+          updateGuardUI();
+          statusEl.innerHTML = `⏱️ 雲端收尾中，請稍候 10 秒按「🔄 刷新畫面」`;
+        }
+      }, SAFE_LIMITS.POLL_INTERVAL_MS);
+    }, SAFE_LIMITS.INITIAL_WAIT_MS);
+
+  } catch (err) {
+    isUpdatingNow = false;
+    updateGuardUI();
+    statusEl.innerHTML = `❌ ${err.message}`;
+  }
+}
+
+/* ================= 仿幣安 APP 風格「名人與台股/黃金主力持倉及水位」渲染引擎 ================= */
+function filterGuru(cat) {
+  currentGuruFilter = cat;
+  renderGuruPage();
+}
+
+function renderGuruPage() {
+  const container = document.getElementById("guruSection");
+  const list = currentGuruFilter === "ALL"
+    ? FAMOUS_INVESTORS
+    : FAMOUS_INVESTORS.filter(g => g.category === currentGuruFilter);
+
+  const avgStockLevel = Math.round(
+    FAMOUS_INVESTORS.reduce((acc, g) => acc + g.stockWaterLevel, 0) / FAMOUS_INVESTORS.length
+  );
+  const avgCashLevel = 100 - avgStockLevel;
+
+  const filterPills = [
+    { key: "ALL", label: `全部 (${FAMOUS_INVESTORS.length})` },
+    { key: "TW_GURU", label: "🇹🇼 台股法人" },
+    { key: "GOLD", label: "🥇 黃金避險" },
+    { key: "DEFENSE", label: "🛡️ 高現金防禦" },
+    { key: "MACRO", label: "⚖️ 宏觀輪動" },
+    { key: "TECH", label: "🚀 科技抄底" }
+  ].map(p => `<button class="bn-pill ${currentGuruFilter === p.key ? 'active' : ''}" onclick="filterGuru('${p.key}')">${p.label}</button>`).join("");
+
+  const cardsHtml = list.map(g => {
+    const levelColor = g.stockWaterLevel >= 85 ? "#f6465d" : (g.stockWaterLevel >= 65 ? "#fcd535" : "#0ecb81");
+    const avatarCls = g.avatarType === "tw" ? "bn-avatar tw" : (g.avatarType === "gold" ? "bn-avatar gold" : "bn-avatar");
+
+    const segsHtml = g.segments.map(s =>
+      `<div class="bn-seg" style="width:${s.pct}%; background:${s.color};" title="${s.label} ${s.pct}%"></div>`
+    ).join("");
+
+    const legendHtml = g.segments.slice(0, 4).map(s =>
+      `<span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${s.color};margin-right:4px;"></span>${s.label} ${s.pct}%</span>`
+    ).join("");
+
+    const holdingsHtml = g.holdings.map(h => {
+      const actClass = h.actType === "up" ? "bn-act-up" : (h.actType === "down" ? "bn-act-down" : "bn-act-flat");
+      return `
+        <div class="bn-hold-chip">
+          <div>
+            <div style="font-weight:bold; font-size:0.88rem; color:#eaecef;">${h.ticker} <span style="font-weight:normal; font-size:0.78rem; color:#848e9c;">${h.name}</span></div>
+            <div style="font-size:0.76rem; color:#fcd535; font-weight:600;">水位 ${h.weight}</div>
+          </div>
+          <span class="${actClass}">${h.action}</span>
+        </div>
+      `;
+    }).join("");
+
+    return `
+      <div class="bn-trader-card">
+        <div class="bn-card-head">
+          <div class="bn-profile">
+            <div class="${avatarCls}">${g.avatar}</div>
+            <div>
+              <div class="bn-name">
+                <span>${g.name}</span>
+                <span class="bn-tag">${g.styleTag}</span>
+              </div>
+              <div class="bn-sub">${g.fund} ｜ 資料基準：${g.filingPeriod}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bn-kpi-grid">
+          <div class="bn-kpi-item">
+            <span class="bn-kpi-label">配置水位 / 現金</span>
+            <span class="bn-kpi-val" style="color:${levelColor};">${g.stockWaterLevel}% <span style="font-size:0.78rem; color:#848e9c; font-weight:normal;">/ ${g.cashWaterLevel}%現</span></span>
+          </div>
+          <div class="bn-kpi-item">
+            <span class="bn-kpi-label">機構規模與儲備</span>
+            <span class="bn-kpi-val" style="font-size:0.86rem;">${g.aumText}</span>
+          </div>
+          <div class="bn-kpi-item">
+            <span class="bn-kpi-label">最新操作姿態</span>
+            <span class="bn-kpi-val" style="color:${g.postureColor}; font-size:0.85rem;">${g.posture}</span>
+          </div>
+        </div>
+
+        <div class="bn-alloc-wrap">
+          <div class="bn-alloc-title">
+            <span>📊 投資組合資產水位分布</span>
+            <span style="color:${levelColor}; font-weight:bold;">配置水位 ${g.stockWaterLevel}%</span>
+          </div>
+          <div class="bn-multi-bar">${segsHtml}</div>
+          <div style="display:flex; flex-wrap:wrap; gap:10px; font-size:0.74rem; color:#848e9c; margin-top:6px;">
+            ${legendHtml}
+          </div>
+        </div>
+
+        <div style="font-size:0.8rem; color:#848e9c; margin-bottom:6px; font-weight:600;">🎯 核心重倉標的與最新增減持動向</div>
+        <div class="bn-holdings-grid">${holdingsHtml}</div>
+
+        <div class="bn-insight">
+          💡 <strong>聰明錢解讀與三水庫對照：</strong>${g.insight}
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  container.innerHTML = `
+    <div class="bn-banner">
+      <div class="bn-banner-top">
+        <div>
+          <div style="font-size:1rem; font-weight:bold; color:#eaecef;">🏆 全球名人・台股法人・黃金央行持倉水位雷達</div>
+          <div style="font-size:0.8rem; color:#848e9c; margin-top:2px;">整合美股 13F 巨頭、台股外資投信籌碼、以及世界黃金協會（WGC）2026 Q3/Q4 數據（零點數消耗）</div>
+        </div>
+        <span class="bn-tag">平均配置水位 ${avgStockLevel}% ｜ 現金 ${avgCashLevel}%</span>
+      </div>
+      <div class="progress-track" style="height:9px; background:#2b3139; margin-bottom:6px;">
+        <div class="progress-fill" style="width:${avgStockLevel}%; background:linear-gradient(90deg, #0ecb81, #fcd535);"></div>
+      </div>
+      <div style="font-size:0.82rem; color:#cbd5e1;">
+        🧭 <strong>跨市場風向總結：</strong>美股價值派（巴菲特 46%）與台股外資（62%）目前皆採<strong>偏緊縮高現金防禦</strong>；內資投信（88%）集中作帳 AI 載板與金控；<strong>全球央行則趁金價回檔連續增持黃金</strong>作為抗通膨護城河。
+      </div>
+    </div>
+
+    <div class="bn-filter-bar">${filterPills}</div>
+    ${cardsHtml}
+  `;
+}
+
+async function switchMarket(market) {
+  currentMarket = market;
+  const tabTW = document.getElementById("tabTW");
+  const tabUS = document.getElementById("tabUS");
+  const tabGURU = document.getElementById("tabGURU");
+
+  tabTW.className = "tab-btn" + (market === "TW" ? " active" : "");
+  tabUS.className = "tab-btn" + (market === "US" ? " active" : "");
+  tabGURU.className = "tab-btn" + (market === "GURU" ? " active-gold" : "");
+
+  const stockSection = document.getElementById("stockControlSection");
+  const guruSection = document.getElementById("guruSection");
+
+  if (market === "GURU") {
+    stockSection.style.display = "none";
+    guruSection.style.display = "block";
+    renderGuruPage();
+    return;
+  }
+
+  stockSection.style.display = "block";
+  guruSection.style.display = "none";
+
+  const sel = document.getElementById("strategySelect");
+  if (market === "TW") {
+    sel.options[2].text = "3️⃣ 台股急跌落底偵測（20%左側試單 ＋ 80%右側站穩主力單｜0050 / 00919）";
+    document.getElementById("marketTableTitle").innerText = "台股監控標的價格總表 (TWD)";
+    document.getElementById("priceColHeader").innerText = "現價 (TWD)";
+  } else {
+    sel.options[2].text = "3️⃣ 美股急跌落底偵測（20%左側試單 ＋ 80%右側站穩主力單｜SPY / QQQ）";
+    document.getElementById("marketTableTitle").innerText = "美股監控標的價格總表 (USD)";
+    document.getElementById("priceColHeader").innerText = "現價 (USD)";
+  }
+
+  if (cachedData[market]) renderFromCache();
+  else await fetchLatestJson();
+}
+
+function updateStrategyNote(mode) {
+  const noteEl = document.getElementById("strategyNoteArea");
+  if (mode === "swing60") {
+    noteEl.innerHTML = "📌 <strong>60日季箱體（振幅 12~25%）：</strong>波段黃金週期，支撐壓力紮實。點擊卡片下方 <strong>「🔍 深度分析」</strong> 查看盈虧比與分批劇本（零點數消耗）。";
+  } else if (mode === "swing120") {
+    noteEl.innerHTML = "📌 <strong>120日半年箱體（振幅 20~35%+）：</strong>中長線大波段，適合權值股與高息 ETF。點擊 <strong>「🔍 深度分析」</strong> 查看箱體水位與實戰劇本。";
+  } else {
+    noteEl.innerHTML = "📌 <strong>雙階段抄底（第三水庫 20%）：</strong>① <strong>20% 左側試單</strong>（回檔 ≥15% 且 RSI ≤25）；② <strong>80% 右側主力單</strong>（連 2 日站穩 5MA 且翻揚）。";
+  }
+}
+
+function renderMarketLevelPanel(data) {
+  const panel = document.getElementById("marketLevelPanel");
+  const lvl = data?.market_level;
+  if (!lvl || !lvl.half_year || !lvl.one_year) {
+    panel.style.display = "none";
+    return;
+  }
+
+  panel.style.display = "block";
+  document.getElementById("levelTitle").innerText = `🧭 ${lvl.name} (${lvl.symbol}) 水位定位`;
+  document.getElementById("levelZoneBadge").innerText = lvl.zone_label || "-";
+
+  const hy = lvl.half_year;
+  const oy = lvl.one_year;
+  const hyClamp = Math.max(0, Math.min(100, hy.pos_pct));
+  const oyClamp = Math.max(0, Math.min(100, oy.pos_pct));
+
+  document.getElementById("halfYearPosText").innerText = `${hy.pos_pct}% 水位`;
+  document.getElementById("halfYearBar").style.width = `${hyClamp}%`;
+  document.getElementById("halfYearLow").innerText = `低: ${hy.low}`;
+  document.getElementById("halfYearCurr").innerText = `現: ${lvl.curr}`;
+  document.getElementById("halfYearHigh").innerText = `高: ${hy.high}`;
+
+  document.getElementById("oneYearPosText").innerText = `${oy.pos_pct}% 水位`;
+  document.getElementById("oneYearBar").style.width = `${oyClamp}%`;
+  document.getElementById("oneYearBar").style.background = oy.pos_pct >= 80 ? "#f87171" : (oy.pos_pct < 35 ? "#4ade80" : "#fbbf24");
+  document.getElementById("oneYearLow").innerText = `低: ${oy.low}`;
+  document.getElementById("oneYearCurr").innerText = `現: ${lvl.curr}`;
+  document.getElementById("oneYearHigh").innerText = `高: ${oy.high}`;
+
+  document.getElementById("levelAdviceText").innerText = lvl.invest_advice || "-";
+}
+
+function renderFromCache() {
+  const mode = document.getElementById("strategySelect").value;
+  updateStrategyNote(mode);
+
+  const data = cachedData[currentMarket];
+  if (!data) return;
+
+  const summary = formatLoadedItemsSummary(currentMarket, data);
+  document.getElementById("statusText").innerHTML = `✅ <strong>${summary}</strong>`;
+
+  const prefix = currentMarket === "US" ? "$" : "";
+  document.getElementById("livePricesCard").style.display = "block";
+  document.getElementById("updateTime").innerText = data.updated_at || "-";
+
+  renderMarketLevelPanel(data);
+
+  if (mode === "swing60" || mode === "swing120") {
+    const is120 = mode === "swing120";
+    const s = is120 ? (data.swing_120 || data.swing) : (data.swing_60 || data.swing);
+    const dayLabel = is120 ? "120日箱體" : "60日箱體";
+
+    document.getElementById("strategyResultArea").innerHTML =
+      buildSwingTable(`★ 高標準核心組 (${dayLabel})`, s.strict, prefix, dayLabel, "strict") +
+      buildSwingTable(`☆ 放寬優選組 (${dayLabel} Top 5)`, s.relaxed, prefix, dayLabel, "relaxed");
+    renderPrices(s.prices, prefix, dayLabel);
+  } else {
+    const c = data.crash;
+    const info = c.index_info;
+    const idxTitle = currentMarket === "TW" ? "加權指數 (^TWII)" : "S&P 500 (^GSPC)";
+    const longMaLabel = currentMarket === "TW" ? `年線(240MA) = <strong>${info.ma240}</strong>` : `年線(200MA) = <strong>${info.ma200}</strong>`;
+
+    const targets = info.etf_targets || [];
+    const targetRowsHtml = targets.map(t => `<tr>
+      <td class="stock-header"><span><strong>${t.symbol}</strong> ${t.name}</span><span class="badge">${t.dip_action}</span></td>
+      <td data-label="目前現價"><strong>${prefix}${t.price}</strong></td>
+      <td data-label="20%左側試單價" class="green-text">${t.left_20_zone}</td>
+      <td data-label="80%右側站穩價" class="gold-text">${t.right_80_zone}</td>
+    </tr>`).join("");
+
+    const etfTableHtml = targets.length ? `
+      <div style="margin-top:14px;">
+        <h3 style="font-size:0.95rem; color:#38bdf8; margin:0 0 8px 0;">🎯 抄底標的買入價位（20%試單 vs 80%站穩）</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>抄底標的</th>
+              <th>現價</th>
+              <th>🟢 20% 左側試單買入價</th>
+              <th>🔥 80% 右側站穩買入價</th>
+            </tr>
+          </thead>
+          <tbody>${targetRowsHtml}</tbody>
+        </table>
+      </div>` : "";
+
+    document.getElementById("strategyResultArea").innerHTML = `
+      <div class="card">
+        <h2>🛡️ 大盤急跌與雙階段抄底診斷（${idxTitle}）</h2>
+        <div class="verdict-box">
+          <strong>系統判定：${info.verdict || "尚無數據"}</strong><br>
+          • 目前點位：<strong>${info.index_now}</strong>（半年高 ${info.peak_120}，回檔 <strong>${info.dd_pct}%</strong>）<br>
+          • 防守位階：5MA = <strong>${info.ma5}</strong> ｜ ${longMaLabel} ｜ RSI = <strong>${info.rsi}</strong>
+        </div>
+
+        <div class="dip-grid">
+          <div class="dip-stage-box ${info.left_20_active ? 'active-left' : ''}">
+            <div style="color:#4ade80; font-weight:bold; margin-bottom:4px;">🟢 20% 左側極端超跌試單</div>
+            <div style="font-size:0.85rem; color:#cbd5e1;">
+              • 條件：回檔 ≥ 15% 且 RSI ≤ 25<br>
+              • 大盤觸發線：<strong>≤ ${info.left_20_price || "-"} 點</strong>
+            </div>
+          </div>
+          <div class="dip-stage-box ${info.right_80_active ? 'active-right' : ''}">
+            <div style="color:#fbbf24; font-weight:bold; margin-bottom:4px;">🔥 80% 右側四重止跌主力單</div>
+            <div style="font-size:0.85rem; color:#cbd5e1;">
+              • 條件：連 2 日站穩 5MA ＋ 翻揚<br>
+              • 大盤站穩買入帶：<strong>${info.right_80_zone || "-"} 點</strong>
+            </div>
+          </div>
+        </div>
+        ${etfTableHtml}
+      </div>`;
+    renderPrices(c.prices, prefix, "60日箱體");
+  }
+}
+
+function generateSwingDeepAnalysis(r, prefix, dayLabel, groupType) {
+  if (!r.box || !r.buy_zone || !r.sell_zone) {
+    return `
+      <div class="analysis-box">
+        <div class="analysis-script" style="border-left-color:#38bdf8;">
+          🧭 <strong>大盤指標診斷（${r.symbol} ${r.name}）：</strong>${r.reject_reason || r.status || "大盤指數僅作為第三水庫（20% 急跌抄底預備金）觸發依據，不進行個股箱體高拋低吸。"}
+        </div>
+      </div>
+    `;
+  }
+
+  const [boxLow, boxHigh] = r.box.split("~").map(s => parseFloat(s.trim()));
+  const [buy2, buy1] = r.buy_zone.split("~").map(s => parseFloat(s.trim()));
+  const [sellMid, sellTop] = r.sell_zone.split("~").map(s => parseFloat(s.trim()));
+  const curr = parseFloat(r.price);
+  const stop = parseFloat(r.stop_loss);
+
+  const posPct = boxHigh > boxLow ? Math.round(((curr - boxLow) / (boxHigh - boxLow)) * 1000) / 10 : 50;
+  const clampedPos = Math.max(0, Math.min(100, posPct));
+  let posLabel = "";
+  let posColor = "#38bdf8";
+  if (posPct <= 25) {
+    posLabel = "🟢 箱底低吸黃金區";
+    posColor = "#4ade80";
+  } else if (posPct >= 75) {
+    posLabel = "🔴 箱頂高拋警戒區";
+    posColor = "#f87171";
+  } else {
+    posLabel = "🟡 箱體中軸震盪區";
+    posColor = "#fbbf24";
+  }
+
+  const upsidePct = curr > 0 ? Math.round(((sellTop - curr) / curr) * 1000) / 10 : 0;
+  const downsidePct = curr > 0 ? Math.round(((curr - stop) / curr) * 1000) / 10 : 0;
+  const rrRatio = downsidePct > 0 ? Math.round((upsidePct / downsidePct) * 100) / 100 : 9.9;
+
+  let rrVerdict = "";
+  let rrColor = "#4ade80";
+  if (rrRatio >= 2.0) {
+    rrVerdict = `✅ 盈虧比極佳（${rrRatio} 倍），下檔風險有限、上檔空間充足`;
+    rrColor = "#4ade80";
+  } else if (rrRatio >= 1.2) {
+    rrVerdict = `⚖️ 盈虧比尚可（${rrRatio} 倍），建議嚴格等回測買區再分批進場`;
+    rrColor = "#fbbf24";
+  } else {
+    rrVerdict = `⚠️ 盈虧比偏低（僅 ${rrRatio} 倍），距離停損過遠或接近箱頂，嚴禁追高`;
+    rrColor = "#f87171";
+  }
+
+  let actionScript = "";
+  if (curr <= stop) {
+    actionScript = `🚨 <strong>已跌破箱底停損線（${prefix}${stop}）</strong>：代表原本的橫盤箱體結構已遭破壞，若持有部位應無條件執行停損收回現金，空手者切勿摸底。`;
+  } else if (curr <= buy2) {
+    actionScript = `🟢🟢 <strong>進入第二批極限低吸區（≤ ${prefix}${buy2}）</strong>：可將該檔波段預算（第一批 50% ＋ 第二批 50%）分批建倉完畢，防守線設於 <strong>${prefix}${stop}</strong>；反彈至中軸 <strong>${prefix}${sellMid}</strong> 先出一半保本，剩餘一半看箱頂 <strong>${prefix}${sellTop}</strong>。`;
+  } else if (curr <= buy1) {
+    actionScript = `🟢 <strong>進入第一批低吸區（${prefix}${buy2} ~ ${prefix}${buy1}）</strong>：先動用該檔預算的 <strong>50% 建立底倉</strong>，剩餘 50% 預留掛單在 <strong>${prefix}${buy2}</strong> 附近等二次回測加碼；第一停利目標看中軸 <strong>${prefix}${sellMid}</strong>。`;
+  } else if (curr >= sellTop) {
+    actionScript = `🔴🔴 <strong>觸及箱頂高拋區（≥ ${prefix}${sellTop}）</strong>：波段空間已滿足，持有部位建議分批全數獲利了結，將資金轉回現金池等待下一次回測箱底；空手者嚴禁在此追高。`;
+  } else if (curr >= sellMid) {
+    actionScript = `🟠 <strong>突破箱體中軸（${prefix}${sellMid} ~ ${prefix}${sellTop}）</strong>：已進入獲利收割帶，持有者建議先<strong>減碼 50% 鎖定利潤</strong>，剩餘 50% 移動停利看箱頂 <strong>${prefix}${sellTop}</strong>；空手者耐心等拉回 <strong>${prefix}${buy1}</strong> 以下再考慮。`;
+  } else {
+    const distToBuy = Math.round(((curr - buy1) / curr) * 1000) / 10;
+    actionScript = `⏳ <strong>箱體中軸以下震盪整理中</strong>：距離第一批買點（<strong>${prefix}${buy1}</strong>）還差約 <strong>${distToBuy}%</strong> 回檔空間。建議先將買單預掛在 <strong>${prefix}${buy2} ~ ${prefix}${buy1}</strong> 耐心等待，不需在中間價位提前進場。`;
+  }
+
+  const scoreVal = r.score != null ? Math.round(r.score * 10) / 10 : "-";
+  let groupExplain = "";
+  if (r.status === "★ 高標準組" || groupType === "strict") {
+    groupExplain = `★ <strong>高標準核心組（綜合斜率乖離分：${scoreVal}）</strong>：10/20/60日均線高度糾結且箱體走勢平穩，屬於標準橫盤震盪股，高拋低吸可靠性最高。`;
+  } else if (r.status === "☆ 放寬優選" || groupType === "relaxed") {
+    groupExplain = `☆ <strong>放寬優選組（綜合斜率乖離分：${scoreVal}）</strong>：具備足夠成交量且站穩長均線之上，但均線斜率或振幅略大於高標準門檻，建議以「縮減單筆倉位、嚴守箱底買區」方式操作。`;
+  } else {
+    groupExplain = `⚪ <strong>未入選提示（綜合分：${scoreVal}）</strong>：${r.reject_reason || "未達橫盤篩選門檻"}（若仍要執行上方波段劇本，建議縮小部位並嚴守停損）。`;
+  }
+
+  return `
+    <div class="analysis-box">
+      <div class="analysis-grid">
+        <div class="analysis-metric">
+          <div style="font-size:0.8rem; color:#94a3b8; margin-bottom:4px;">📐 箱體位置水位（${dayLabel}｜振幅 ${r.amp}%）</div>
+          <div style="font-weight:bold; color:${posColor}; margin-bottom:6px; font-size:0.9rem;">${posLabel}（${posPct}%）</div>
+          <div class="progress-track" style="margin-bottom:4px;">
+            <div class="progress-fill" style="width:${clampedPos}%; background:${posColor};"></div>
+          </div>
+          <div style="font-size:0.76rem; color:#94a3b8; display:flex; justify-content:space-between;">
+            <span>底 ${prefix}${boxLow}</span>
+            <span>頂 ${prefix}${boxHigh}</span>
+          </div>
+        </div>
+
+        <div class="analysis-metric">
+          <div style="font-size:0.8rem; color:#94a3b8; margin-bottom:4px;">⚖️ 即時風險報酬比（盈虧比）</div>
+          <div style="font-weight:bold; color:${rrColor}; margin-bottom:4px; font-size:0.88rem;">${rrVerdict}</div>
+          <div style="font-size:0.8rem; color:#cbd5e1;">
+            買區：<strong>${prefix}${r.buy_zone}</strong> ｜ 賣區：<strong>${prefix}${r.sell_zone}</strong><br>
+            空間：<span class="green-text">+${upsidePct}%</span> ｜ 停損(${prefix}${stop})：<span class="red-text">-${downsidePct}%</span>
+          </div>
+        </div>
+
+        <div class="analysis-metric">
+          <div style="font-size:0.8rem; color:#94a3b8; margin-bottom:4px;">🧭 技術結構與篩選分級</div>
+          <div style="font-size:0.82rem; color:#cbd5e1;">${groupExplain}</div>
+        </div>
+      </div>
+
+      <div class="analysis-script">
+        🎯 <strong>第二水庫實戰操作劇本：</strong>${actionScript}
+      </div>
+    </div>
+  `;
+}
+
+function toggleSwingAnalysis(rowId, btnEl) {
+  const detailRow = document.getElementById(rowId);
+  if (!detailRow) return;
+  const isHidden = detailRow.style.display === "none";
+  detailRow.style.display = isHidden ? "" : "none";
+  btnEl.classList.toggle("active", isHidden);
+  btnEl.innerText = isHidden ? "🔼 收合分析" : "🔍 深度分析";
+}
+
+function buildSwingTable(title, list, prefix, dayLabel, groupType) {
+  if (!list || !list.length) {
+    return `<div class="card"><h2>${title}</h2><p style="color:#94a3b8; margin:0; font-size:0.88rem;">目前無符合此分級條件之標的。</p></div>`;
+  }
+  const rows = list.map((r, idx) => {
+    const detailRowId = `analysis_${groupType}_${idx}_${r.symbol.replace(/[^a-zA-Z0-9]/g, "")}`;
+    const analysisHtml = generateSwingDeepAnalysis(r, prefix, dayLabel, groupType);
+
+    return `<tr>
+      <td class="stock-header"><span><strong>${r.symbol}</strong> ${r.name}</span><span class="badge">${r.signal}</span></td>
+      <td data-label="目前現價"><strong>${prefix}${r.price}</strong></td>
+      <td data-label="${dayLabel}(振幅)">${prefix}${r.box} (${r.amp}%)</td>
+      <td data-label="分批低吸買區" style="color:#4ade80; font-weight:bold;">${prefix}${r.buy_zone}</td>
+      <td data-label="分批高拋賣區" style="color:#fbbf24; font-weight:bold;">${prefix}${r.sell_zone}</td>
+      <td data-label="破底停損(-5%)" class="red-text">${prefix}${r.stop_loss}</td>
+      <td class="action-cell"><button class="btn-analyze" onclick="toggleSwingAnalysis('${detailRowId}', this)">🔍 深度分析</button></td>
+    </tr>
+    <tr id="${detailRowId}" class="analysis-row" style="display:none;">
+      <td colspan="7">${analysisHtml}</td>
+    </tr>`;
+  }).join("");
+
+  return `<div class="card"><h2>${title}（共 ${list.length} 檔）</h2>
+    <table>
+      <thead>
+        <tr><th>代號 / 名稱</th><th>現價</th><th>${dayLabel}(振幅)</th><th>分批買區</th><th>分批賣區</th><th>停損(-5%)</th><th>操作分析</th></tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+}
+
+function formatChangeCell(diffVal, pctVal) {
+  if (diffVal == null || pctVal == null) {
+    return { cls: "", text: "—" };
+  }
+  let cls = "";
+  if (diffVal > 0) cls = currentMarket === "TW" ? "red-text" : "green-text";
+  else if (diffVal < 0) cls = currentMarket === "TW" ? "green-text" : "red-text";
+
+  const sign = diffVal > 0 ? "+" : "";
+  return {
+    cls,
+    text: `${sign}${diffVal} (${sign}${pctVal}%)`
+  };
+}
+
+function renderPrices(rows, prefix, dayLabel) {
+  document.getElementById("livePricesBody").innerHTML = rows.map((p, idx) => {
+    const dayChg  = formatChangeCell(p.diff, p.pct);
+    const chg7d   = formatChangeCell(p.diff_7d, p.pct_7d);
+    const chg30d  = formatChangeCell(p.diff_30d, p.pct_30d);
+    const chg120d = formatChangeCell(p.diff_120d, p.pct_120d);
+
+    const priceDisplay = typeof p.price === "number" ? `${prefix}${p.price}` : p.price;
+    const detailRowId = `all_analysis_${idx}_${p.symbol.replace(/[^a-zA-Z0-9]/g, "")}`;
+    const gType = p.status === "★ 高標準組" ? "strict" : (p.status === "☆ 放寬優選" ? "relaxed" : "unselected");
+    const analysisHtml = generateSwingDeepAnalysis(p, prefix, dayLabel || "60日箱體", gType);
+
+    return `<tr>
+      <td class="stock-header"><span><strong>${p.symbol}</strong> ${p.name}</span><span class="badge">${p.status}</span></td>
+      <td data-label="目前現價" class="${dayChg.cls}">${priceDisplay}</td>
+      <td data-label="當日漲跌(%)" class="${dayChg.cls}">${dayChg.text}</td>
+      <td data-label="7日漲跌(%)" class="${chg7d.cls}">${chg7d.text}</td>
+      <td data-label="30日漲跌(%)" class="${chg30d.cls}">${chg30d.text}</td>
+      <td data-label="半年漲跌(%)" class="${chg120d.cls}">${chg120d.text}</td>
+      <td class="action-cell"><button class="btn-analyze" onclick="toggleSwingAnalysis('${detailRowId}', this)">🔍 深度分析</button></td>
+    </tr>
+    <tr id="${detailRowId}" class="analysis-row" style="display:none;">
+      <td colspan="7">${analysisHtml}</td>
+    </tr>`;
+  }).join("");
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => {
+    updateGuardUI();
+    fetchLatestJson();
+  });
+} else {
+  updateGuardUI();
+  fetchLatestJson();
+}
+</script>
+</body>
+</html>
