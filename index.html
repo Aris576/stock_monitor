@@ -30,6 +30,9 @@
   .btn-refresh { background: #0284c7; }
   .btn-refresh:hover:not(:disabled) { background: #0369a1; }
   .btn-refresh:disabled { background: #475569; cursor: not-allowed; }
+  .btn-cloud { background: #b45309; }
+  .btn-cloud:hover:not(:disabled) { background: #92400e; }
+  .btn-cloud:disabled { background: #475569; color: #cbd5e1; cursor: not-allowed; }
   .btn-key { background: #334155; color: #cbd5e1; border: 1px solid #475569; }
   .btn-purple { background: #7c3aed; }
   .btn-purple:hover:not(:disabled) { background: #6d28d9; }
@@ -160,7 +163,7 @@
     select { width: 100%; min-width: 100%; font-size: 0.9rem; padding: 9px 10px; }
     .btn-group { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .btn-trigger { grid-column: 1 / -1; padding: 11px; font-size: 0.96rem; }
-    .btn-refresh, .btn-key { padding: 9px; text-align: center; font-size: 0.88rem; }
+    .btn-refresh, .btn-cloud, .btn-key { padding: 9px 6px; text-align: center; font-size: 0.82rem; }
 
     .sg-control-grid { grid-template-columns: 1fr; }
     .sg-perf-grid { grid-template-columns: repeat(2, 1fr); }
@@ -277,9 +280,10 @@
         <option value="crash">3️⃣ 大盤急跌落底偵測（20%左側試單 ＋ 80%右側站穩主力單）</option>
       </select>
       <div class="btn-group">
-        <button id="triggerBtn" class="btn btn-trigger" onclick="smartUpdateQuotes()">⚡ 即時更新報價</button>
+        <button id="triggerBtn" class="btn btn-trigger" onclick="runLocalDirectUpdate()">⚡ 即時更新報價 (0點數)</button>
+        <button id="cloudBtn" class="btn btn-cloud" onclick="manualTriggerGithubCloud()">☁️ 手動雲端備援</button>
         <button id="refreshBtn" class="btn btn-refresh" onclick="handleManualRefresh()">🔄 讀取雲端檔</button>
-        <button class="btn btn-key" onclick="setGithubToken()">🔑 設定金鑰</button>
+        <button class="btn btn-key" onclick="setGithubToken()">🔑 金鑰</button>
       </div>
     </div>
 
@@ -288,7 +292,7 @@
         <span id="statusText">⏳ 正在啟動控制台腳本...</span>
       </div>
       <div class="meta-row">
-        <span>更新時間：<strong id="updateTime" style="color:#38bdf8;">-</strong></span>
+        <span>資料時間：<strong id="updateTime" style="color:#38bdf8;">-</strong></span>
         <span>｜</span>
         <span>雲端備援額度：<strong id="quotaDisplay" style="color:#4ade80;">0 / 12 次</strong></span>
         <span id="cooldownHint" style="color:#fbbf24;"></span>
@@ -358,7 +362,7 @@
     </div>
   </div>
 
-  <!-- 3. 單一個股深度診斷分頁（支援智慧聯想搜尋 ＋ 零 GitHub 點數消耗） -->
+  <!-- 3. 單一個股深度診斷分頁 -->
   <div id="singleSection" style="display:none;">
     <div class="sg-control-grid">
       <div class="sg-box">
@@ -472,7 +476,8 @@ let currentMarket = "TW";
 let cachedData = { TW: null, US: null };
 let customSingleCache = {};
 let selectedSingleKey = "TW:2330.TW";
-let isUpdatingNow = false;
+let isLocalUpdating = false;
+let isCloudUpdating = false;
 let lastRefreshTs = 0;
 let currentGuruFilter = "ALL";
 let activeSuggestIndex = -1;
@@ -959,7 +964,8 @@ function saveRateState(state) {
 
 function updateGuardUI() {
   const state = getRateState();
-  const btn = document.getElementById("triggerBtn");
+  const localBtn = document.getElementById("triggerBtn");
+  const cloudBtn = document.getElementById("cloudBtn");
   const quotaEl = document.getElementById("quotaDisplay");
   const hintEl = document.getElementById("cooldownHint");
 
@@ -967,21 +973,32 @@ function updateGuardUI() {
   quotaEl.innerText = `${state.count} / ${SAFE_LIMITS.MAX_DAILY_TRIGGERS} 次`;
   quotaEl.style.color = remainingQuota <= 2 ? "#f87171" : "#4ade80";
 
-  if (isUpdatingNow) return;
+  if (!isLocalUpdating) {
+    localBtn.disabled = false;
+    localBtn.innerText = "⚡ 即時更新報價 (0點數)";
+  }
 
-  btn.disabled = false;
-  btn.innerText = "⚡ 即時更新報價";
+  if (isCloudUpdating) return;
+
+  if (state.count >= SAFE_LIMITS.MAX_DAILY_TRIGGERS) {
+    cloudBtn.disabled = true;
+    cloudBtn.innerText = "🔒 雲端額度已滿";
+    hintEl.innerText = "（本地直連仍可無限使用）";
+    return;
+  }
 
   const elapsedSec = Math.floor((Date.now() - state.lastTriggerTs) / 1000);
   const remainSec = SAFE_LIMITS.TRIGGER_COOLDOWN_SEC - elapsedSec;
-  if (state.count >= SAFE_LIMITS.MAX_DAILY_TRIGGERS) {
-    hintEl.innerText = "（本地直連暢通｜雲端備援額度已滿）";
-  } else if (remainSec > 0) {
+  if (remainSec > 0) {
+    cloudBtn.disabled = true;
     const min = Math.floor(remainSec / 60);
     const sec = String(remainSec % 60).padStart(2, "0");
-    hintEl.innerText = `（本地直連暢通｜雲端備援冷卻 ${min}:${sec}）`;
+    cloudBtn.innerText = `⏳ 雲端冷卻(${min}:${sec})`;
+    hintEl.innerText = "（左側綠色按鈕零點數隨時可用）";
   } else {
-    hintEl.innerText = "（優先本地直連・零點數消耗）";
+    cloudBtn.disabled = false;
+    cloudBtn.innerText = "☁️ 手動雲端備援";
+    hintEl.innerText = "（絕不自動消耗 GitHub 點數）";
   }
 }
 
@@ -1004,7 +1021,9 @@ function formatLoadedItemsSummary(market, data) {
   const s60Relaxed = data?.swing_60?.relaxed?.length || 0;
   const s120Strict = data?.swing_120?.strict?.length || 0;
   const s120Relaxed = data?.swing_120?.relaxed?.length || 0;
-  const modeBadge = data?._source === "CLIENT_DIRECT" ? "⚡本地直連(0點數)" : "☁️雲端存檔";
+  const modeBadge = data?._source === "CLIENT_DIRECT"
+    ? "⚡本地直連(0點數)"
+    : "☁️雲端存檔";
   return `${modeBadge} ｜ ${marketLabel} ${totalCount}檔 ｜ 60日(${s60Strict}+${s60Relaxed}) ｜ 120日(${s120Strict}+${s120Relaxed})`;
 }
 
@@ -1012,7 +1031,7 @@ async function handleManualRefresh() {
   const now = Date.now();
   if (now - lastRefreshTs < SAFE_LIMITS.REFRESH_COOLDOWN_SEC * 1000) {
     const wait = Math.ceil((SAFE_LIMITS.REFRESH_COOLDOWN_SEC * 1000 - (now - lastRefreshTs)) / 1000);
-    document.getElementById("statusText").innerHTML = `🛡️ 請等待 ${wait} 秒後再重新讀取`;
+    document.getElementById("statusText").innerHTML = `🛡️ 請等待 ${wait} 秒後再重新讀取雲端檔`;
     return;
   }
   lastRefreshTs = now;
@@ -1067,7 +1086,6 @@ async function fetchMarketJsonSilent(market, forceCloud = false) {
     } catch (e) {}
   }
 
-  // 若本地直連快取比 GitHub 雲端檔案更新，優先採用本地直連快取
   if (localSaved && (!cloudData || (localSaved.updated_at || "") >= (cloudData.updated_at || ""))) {
     cachedData[market] = localSaved;
     return localSaved;
@@ -1094,14 +1112,17 @@ async function fetchLatestJson(forceCloud = false) {
   const fileName = m === "TW" ? "data.json" : "us_data.json";
   const statusEl = document.getElementById("statusText");
 
-  statusEl.innerHTML = `⏳ 讀取【${marketLabel}】數據中...`;
+  statusEl.innerHTML = forceCloud
+    ? `⏳ 正在從 GitHub 讀取【${marketLabel} ${fileName}】雲端存檔...`
+    : `⏳ 讀取【${marketLabel}】數據中...`;
+
   const data = await fetchMarketJsonSilent(m, forceCloud);
   if (data) {
     renderFromCache();
     return data.updated_at;
   }
 
-  statusEl.innerHTML = `⚠️ 讀取【${marketLabel} ${fileName}】失敗，可按「⚡ 即時更新報價」直接抓取。`;
+  statusEl.innerHTML = `⚠️ 讀取【${marketLabel} ${fileName}】失敗，請按「⚡ 即時更新報價 (0點數)」直接抓取。`;
   return null;
 }
 
@@ -1127,7 +1148,7 @@ async function fetchViaContentsApi(token) {
   return null;
 }
 
-/* ================= 本地直連計算引擎（與 Python 後端 100% 同公式，零 GitHub 點數） ================= */
+/* ================= 本地直連計算引擎（100% 瀏覽器端執行，絕不自動觸發 GitHub） ================= */
 async function fetchCnyesHistorySeries(cnyesSymbol) {
   const nowSec = Math.floor(Date.now() / 1000) + 86400;
   const pastSec = nowSec - 420 * 86400;
@@ -1140,7 +1161,7 @@ async function fetchCnyesHistorySeries(cnyesSymbol) {
     if (!resp.ok) return null;
     const json = await resp.json();
     const d = json?.data;
-    if (!d || !Array.isArray(d.c) || d.c.length < 30) return null;
+    if (!d || !Array.isArray(d.c) || d.c.length < 20) return null;
 
     let closes = d.c.map(Number);
     let highs  = d.h.map(Number);
@@ -1164,7 +1185,7 @@ async function fetchCnyesHistorySeries(cnyesSymbol) {
         validV.push(isNaN(vols[i]) ? 5000 : vols[i]);
       }
     }
-    if (validC.length < 30) return null;
+    if (validC.length < 20) return null;
 
     const qInfo = d.quote || {};
     const curr = Math.round((qInfo["6"] != null ? Number(qInfo["6"]) : validC[validC.length - 1]) * 100) / 100;
@@ -1175,6 +1196,33 @@ async function fetchCnyesHistorySeries(cnyesSymbol) {
     return { curr, diff, pct, closes: validC, highs: validH, lows: validL, vols: validV };
   } catch (e) {
     clearTimeout(timer);
+    return null;
+  }
+}
+
+async function fetchFinMindSeriesOnly(bareCode) {
+  try {
+    const startDt = new Date(Date.now() - 380 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+    const priceUrl = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${encodeURIComponent(bareCode)}&start_date=${startDt}`;
+    const resp = await fetch(priceUrl);
+    if (!resp.ok) return null;
+    const json = await resp.json();
+    const rows = json?.data;
+    if (!Array.isArray(rows) || rows.length < 20) return null;
+    const valid = rows.filter(r => r.high != null && r.low != null && r.close != null && Number(r.close) > 0);
+    if (valid.length < 20) return null;
+    const recent = valid.slice(-250);
+    const closes = recent.map(r => parseFloat(r.close));
+    const highs  = recent.map(r => parseFloat(r.max));
+    const lows   = recent.map(r => parseFloat(r.min));
+    const last = recent[recent.length - 1];
+    const prevRow = recent[recent.length - 2];
+    const curr = Math.round(parseFloat(last.close) * 100) / 100;
+    const prev = prevRow ? Math.round(parseFloat(prevRow.close) * 100) / 100 : curr;
+    const diff = last.spread != null ? Math.round(parseFloat(last.spread) * 100) / 100 : Math.round((curr - prev) * 100) / 100;
+    const pct  = prev ? Math.round((diff / prev) * 10000) / 100 : 0;
+    return { curr, diff, pct, closes, highs, lows, vols: closes.map(() => 5000) };
+  } catch (e) {
     return null;
   }
 }
@@ -1356,37 +1404,54 @@ async function buildMarketDataClientSide(market) {
   const statusEl = document.getElementById("statusText");
 
   const stockRecords = [];
-  // 每批 5 檔併發抓取，兼顧速度與穩定性
-  for (let i = 0; i < pool.length; i += 5) {
-    const batch = pool.slice(i, i + 5);
-    statusEl.innerHTML = `⚡ 本地直連抓取中（${Math.min(i + 5, pool.length)} / ${pool.length} 檔｜零 GitHub 點數）...`;
+  // 每批 3 檔溫和抓取，避免被外部接口限流
+  for (let i = 0; i < pool.length; i += 3) {
+    const batch = pool.slice(i, i + 3);
+    statusEl.innerHTML = `⚡ 本地直連抓取中（${Math.min(i + 3, pool.length)} / ${pool.length} 檔｜零 GitHub 點數）...`;
     const results = await Promise.all(batch.map(async (item) => {
       const bare = item.symbol.replace(/\.TWO?$/, "").replace("-", ".");
       const cSym = isUS ? `USS:${bare}:STOCK` : `TWS:${bare}:STOCK`;
-      const series = await fetchCnyesHistorySeries(cSym);
+      let series = await fetchCnyesHistorySeries(cSym);
+      if (!series && !isUS) {
+        series = await fetchFinMindSeriesOnly(bare);
+      }
       return series ? { symbol: item.symbol, name: item.name, ...series } : null;
     }));
     results.forEach(r => { if (r) stockRecords.push(r); });
   }
 
-  // 至少抓回 60% 以上才算本地直連成功，否則自動轉走 GitHub 雲端備援
-  if (stockRecords.length < Math.floor(pool.length * 0.6)) {
+  if (stockRecords.length < 5) {
     return null;
   }
 
-  // 抓取大盤指數
+  // 抓取大盤指數（支援多組代號候補；若抓不到則沿用快取中的大盤位階，絕不因此失敗）
   const idxSpecs = isUS
-    ? [{ raw: "^GSPC", name: "S&P 500 指數", cSym: "USI:SPX:INDEX" }, { raw: "^NDX", name: "Nasdaq 100 指數", cSym: "USI:NDX:INDEX" }]
-    : [{ raw: "^TWII", name: "台灣加權指數", cSym: "TWS:TSE01:INDEX" }];
+    ? [
+        { raw: "^GSPC", name: "S&P 500 指數", cSyms: ["USI:SPX:INDEX", "USS:SPY:STOCK"] },
+        { raw: "^NDX", name: "Nasdaq 100 指數", cSyms: ["USI:NDX:INDEX", "USS:QQQ:STOCK"] }
+      ]
+    : [
+        { raw: "^TWII", name: "台灣加權指數", cSyms: ["TWS:TSE01:INDEX", "TWS:0050:STOCK"] }
+      ];
 
   const crashPrices = [];
-  let indexInfo = {};
-  let marketLevel = {};
+  let indexInfo = cachedData[market]?.crash?.index_info || {};
+  let marketLevel = cachedData[market]?.market_level || {};
 
   for (const idx of idxSpecs) {
-    const idxData = await fetchCnyesHistorySeries(idx.cSym);
+    let idxData = null;
+    for (const symCandidate of idx.cSyms) {
+      idxData = await fetchCnyesHistorySeries(symCandidate);
+      if (idxData) {
+        // 若用 ETF 代理指數，僅更新漲跌參考，保留原指數點位結構
+        if (symCandidate.endsWith(":STOCK")) idxData = null;
+        break;
+      }
+    }
+
     if (!idxData) {
-      if (idx.raw === "^TWII" || idx.raw === "^GSPC") return null; // 主指數失敗則退回雲端備援
+      const oldIdxRow = (cachedData[market]?.crash?.prices || []).find(p => p.symbol === idx.raw);
+      if (oldIdxRow) crashPrices.push(oldIdxRow);
       continue;
     }
 
@@ -1538,13 +1603,13 @@ async function buildMarketDataClientSide(market) {
   };
 }
 
-/* ================= 雙軌更新入口：優先本地直連（0點數）-> 失敗才走 GitHub 雲端 ================= */
-async function smartUpdateQuotes() {
-  if (isUpdatingNow) return;
+/* ================= 1. 純本地直連更新（絕不自動觸發 GitHub Actions） ================= */
+async function runLocalDirectUpdate() {
+  if (isLocalUpdating) return;
   const m = currentMarket;
   if (m !== "TW" && m !== "US") return;
 
-  isUpdatingNow = true;
+  isLocalUpdating = true;
   const btn = document.getElementById("triggerBtn");
   const statusEl = document.getElementById("statusText");
   btn.disabled = true;
@@ -1555,61 +1620,59 @@ async function smartUpdateQuotes() {
     if (localResult) {
       cachedData[m] = localResult;
       saveLocalStoredMarketData(m, localResult);
-      isUpdatingNow = false;
+      isLocalUpdating = false;
       updateGuardUI();
       renderFromCache();
       return;
     }
-  } catch (e) {}
-
-  // 若本地直連失敗，自動啟動第二軌：GitHub Actions 雲端備援
-  statusEl.innerHTML = "⚠️ 本地直連受阻，自動切換為「GitHub 雲端備援」...";
-  await triggerGithubCloudFallback();
+    statusEl.innerHTML = "⚠️ 本地直連暫時抓不到完整報價（不會自動扣 GitHub 點數）。如確實需要，可點擊右側「☁️ 手動雲端備援」。";
+  } catch (e) {
+    statusEl.innerHTML = `⚠️ 本地直連異常：${e.message}（不會自動扣 GitHub 點數）。`;
+  } finally {
+    isLocalUpdating = false;
+    updateGuardUI();
+  }
 }
 
-async function triggerGithubCloudFallback() {
+/* ================= 2. 獨立手動雲端備援（必須親自點擊 ＋ 二次確認才會觸發） ================= */
+async function manualTriggerGithubCloud() {
   const state = getRateState();
-  const statusEl = document.getElementById("statusText");
 
   if (state.count >= SAFE_LIMITS.MAX_DAILY_TRIGGERS) {
-    isUpdatingNow = false;
-    updateGuardUI();
-    statusEl.innerHTML = `🔒 本地連線異常且今日雲端備援額度已滿（${SAFE_LIMITS.MAX_DAILY_TRIGGERS} 次），請稍後再試。`;
+    alert(`🛡️ 安全保護：今日雲端備援額度已達上限（${SAFE_LIMITS.MAX_DAILY_TRIGGERS} 次），請使用左側「⚡ 即時更新報價 (0點數)」。`);
     return;
   }
 
   const elapsedSec = Math.floor((Date.now() - state.lastTriggerTs) / 1000);
   if (elapsedSec < SAFE_LIMITS.TRIGGER_COOLDOWN_SEC) {
     const remain = SAFE_LIMITS.TRIGGER_COOLDOWN_SEC - elapsedSec;
-    isUpdatingNow = false;
-    updateGuardUI();
-    statusEl.innerHTML = `🛡️ 本地連線異常，雲端備援冷卻中（請再等 ${remain} 秒）。`;
+    alert(`🛡️ 安全保護：雲端備援冷卻中，請再等待 ${remain} 秒。`);
     return;
   }
+
+  const ok = confirm("☁️ 確定要啟動「GitHub Actions 雲端備援更新」嗎？\n\n• 此操作會消耗 1 次今日雲端額度（並更新 GitHub 上的 data.json）\n• 平時建議按左側綠色「⚡ 即時更新報價 (0點數)」即可免費更新");
+  if (!ok) return;
 
   let token = localStorage.getItem("gh_pat");
   if (!token) {
     setGithubToken();
     token = localStorage.getItem("gh_pat");
-    if (!token) {
-      isUpdatingNow = false;
-      updateGuardUI();
-      statusEl.innerHTML = "⚠️ 未設定 GitHub 金鑰，無法執行雲端備援。";
-      return;
-    }
+    if (!token) return;
   }
 
   state.count += 1;
   state.lastTriggerTs = Date.now();
   saveRateState(state);
+  isCloudUpdating = true;
   updateGuardUI();
 
-  const btn = document.getElementById("triggerBtn");
+  const cloudBtn = document.getElementById("cloudBtn");
+  const statusEl = document.getElementById("statusText");
   const oldUpdatedTime = cachedData[currentMarket]?.updated_at || "";
 
-  btn.disabled = true;
-  btn.innerText = "⏳ 雲端備援運算中...";
-  statusEl.innerHTML = "🚀 已啟動 GitHub 雲端備援抓取，等待 12 秒...";
+  cloudBtn.disabled = true;
+  cloudBtn.innerText = "⏳ 雲端運算中...";
+  statusEl.innerHTML = "🚀 已送出 GitHub 雲端備援指令，等待 12 秒...";
 
   try {
     const apiUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/${WORKFLOW_FILE}/dispatches`;
@@ -1631,25 +1694,25 @@ async function triggerGithubCloudFallback() {
       let attempts = 0;
       const timer = setInterval(async () => {
         attempts++;
-        statusEl.innerHTML = `🔄 檢查雲端備援檔案中（${attempts}/${SAFE_LIMITS.MAX_POLL_ATTEMPTS}）...`;
+        statusEl.innerHTML = `🔄 檢查雲端檔案中（${attempts}/${SAFE_LIMITS.MAX_POLL_ATTEMPTS}）...`;
 
         const latestTime = await fetchViaContentsApi(token);
 
         if (latestTime && latestTime !== oldUpdatedTime) {
           clearInterval(timer);
-          isUpdatingNow = false;
+          isCloudUpdating = false;
           updateGuardUI();
         } else if (attempts >= SAFE_LIMITS.MAX_POLL_ATTEMPTS) {
           clearInterval(timer);
-          isUpdatingNow = false;
+          isCloudUpdating = false;
           updateGuardUI();
-          statusEl.innerHTML = `⏱️ 雲端仍在收尾中，請稍候 10 秒按「🔄 讀取雲端檔」`;
+          statusEl.innerHTML = `⏱️ 雲端收尾中，請稍候 10 秒按「🔄 讀取雲端檔」`;
         }
       }, SAFE_LIMITS.POLL_INTERVAL_MS);
     }, SAFE_LIMITS.INITIAL_WAIT_MS);
 
   } catch (err) {
-    isUpdatingNow = false;
+    isCloudUpdating = false;
     updateGuardUI();
     statusEl.innerHTML = `❌ ${err.message}`;
   }
@@ -1912,219 +1975,6 @@ function buildBoxPairFromSeries(symbol, name, curr, diff, pct, closes, highs, lo
   };
 }
 
-async function fetchViaCnyesDirect(rawInput, isTwCode, presetName) {
-  const bareCode = rawInput.replace(/\.TWO?$/, "");
-  const cnyesSymbols = isTwCode
-    ? [`TWS:${bareCode}:STOCK`]
-    : [`USS:${rawInput.replace("-", ".")}:STOCK`, `USS:${rawInput}:STOCK`];
-
-  const nowSec = Math.floor(Date.now() / 1000) + 86400;
-  const pastSec = nowSec - 380 * 86400;
-
-  for (const cSym of cnyesSymbols) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
-    try {
-      const url = `https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=D&symbol=${encodeURIComponent(cSym)}&from=${nowSec}&to=${pastSec}`;
-      const resp = await fetch(url, { cache: "no-store", signal: controller.signal });
-      clearTimeout(timer);
-      if (!resp.ok) continue;
-
-      const json = await resp.json();
-      const d = json?.data;
-      if (!d || !Array.isArray(d.c) || d.c.length < 10) continue;
-
-      let closes = d.c.map(Number);
-      let highs  = d.h.map(Number);
-      let lows   = d.l.map(Number);
-      const times = Array.isArray(d.t) ? d.t.map(Number) : [];
-
-      if (times.length >= 2 && times[0] > times[times.length - 1]) {
-        closes = closes.reverse();
-        highs  = highs.reverse();
-        lows   = lows.reverse();
-      }
-
-      const validCloses = [], validHighs = [], validLows = [];
-      for (let i = 0; i < closes.length; i++) {
-        if (!isNaN(closes[i]) && !isNaN(highs[i]) && !isNaN(lows[i]) && closes[i] > 0) {
-          validCloses.push(closes[i]);
-          validHighs.push(highs[i]);
-          validLows.push(lows[i]);
-        }
-      }
-      if (validCloses.length < 10) continue;
-
-      const qInfo = d.quote || {};
-      const curr = Math.round((qInfo["6"] != null ? Number(qInfo["6"]) : validCloses[validCloses.length - 1]) * 100) / 100;
-      const prev = Math.round((validCloses[validCloses.length - 2] || curr) * 100) / 100;
-      const diff = qInfo["11"] != null ? Math.round(Number(qInfo["11"]) * 100) / 100 : Math.round((curr - prev) * 100) / 100;
-      const pct  = qInfo["56"] != null ? Math.round(Number(qInfo["56"]) * 100) / 100 : (prev ? Math.round((diff / prev) * 10000) / 100 : 0);
-
-      const dirMatch = fullStockDirectory.find(x => x.code === bareCode || x.symbol === rawInput);
-      const matchedSymbol = isTwCode
-        ? (dirMatch ? dirMatch.symbol : (rawInput.endsWith(".TWO") ? `${bareCode}.TWO` : `${bareCode}.TW`))
-        : rawInput;
-      const stockName = presetName || qInfo["200009"] || (dirMatch ? dirMatch.name : matchedSymbol);
-
-      const boxPair = buildBoxPairFromSeries(
-        matchedSymbol, stockName, curr, diff, pct,
-        validCloses, validHighs, validLows,
-        "鉅亨網全球行情 API 直連運算（免代理、零 GitHub 點數消耗）"
-      );
-      return {
-        market: isTwCode ? "TW" : "US",
-        symbol: matchedSymbol,
-        name: stockName,
-        ...boxPair
-      };
-    } catch (e) {
-      clearTimeout(timer);
-    }
-  }
-  return null;
-}
-
-async function fetchTwViaFinMindSingle(bareCode, presetName) {
-  try {
-    const startDt = new Date(Date.now() - 380 * 24 * 3600 * 1000).toISOString().slice(0, 10);
-    const priceUrl = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${encodeURIComponent(bareCode)}&start_date=${startDt}`;
-    const resp = await fetch(priceUrl);
-    if (!resp.ok) return null;
-
-    const priceJson = await resp.json();
-    const rows = priceJson?.data;
-    if (!Array.isArray(rows) || rows.length < 15) return null;
-
-    const valid = rows.filter(r => r.high != null && r.low != null && r.close != null && Number(r.close) > 0);
-    if (valid.length < 15) return null;
-
-    const recent = valid.slice(-250);
-    const closes = recent.map(r => parseFloat(r.close));
-    const highs  = recent.map(r => parseFloat(r.max));
-    const lows   = recent.map(r => parseFloat(r.min));
-
-    const last = recent[recent.length - 1];
-    const prevRow = recent[recent.length - 2];
-    const curr = Math.round(parseFloat(last.close) * 100) / 100;
-    const prev = prevRow ? Math.round(parseFloat(prevRow.close) * 100) / 100 : curr;
-    const diff = last.spread != null ? Math.round(parseFloat(last.spread) * 100) / 100 : Math.round((curr - prev) * 100) / 100;
-    const pct  = prev ? Math.round((diff / prev) * 10000) / 100 : 0;
-
-    const dirMatch = fullStockDirectory.find(x => x.code === bareCode);
-    const matchedSymbol = dirMatch ? dirMatch.symbol : `${bareCode}.TW`;
-    const stockName = presetName || (dirMatch ? dirMatch.name : matchedSymbol);
-
-    const boxPair = buildBoxPairFromSeries(
-      matchedSymbol, stockName, curr, diff, pct,
-      closes, highs, lows,
-      "FinMind 台股歷史資料庫運算（零 GitHub 點數消耗）"
-    );
-    return { market: "TW", symbol: matchedSymbol, name: stockName, ...boxPair };
-  } catch (e) {
-    return null;
-  }
-}
-
-async function fetchTwViaOfficialOpenApi(bareCode, presetName) {
-  try {
-    const dayResp = await fetch("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL").catch(() => null);
-    if (dayResp && dayResp.ok) {
-      const list = await dayResp.json();
-      const item = Array.isArray(list) ? list.find(x => x.Code === bareCode) : null;
-      if (item && item.ClosingPrice) {
-        const curr = parseFloat(item.ClosingPrice);
-        const cleanChg = String(item.Change || "0").replace(/[^0-9.-]/g, "");
-        const diff = parseFloat(cleanChg) || 0;
-        const prev = curr - diff;
-        const pct = prev > 0 ? Math.round((diff / prev) * 10000) / 100 : 0;
-        const bLow = Math.round(curr * 0.91 * 100) / 100;
-        const bHigh = Math.round(curr * 1.09 * 100) / 100;
-        const matchedSymbol = `${bareCode}.TW`;
-        const stockName = item.Name || presetName || bareCode;
-        const boxPair = buildBoxPairFromSeries(
-          matchedSymbol, stockName, curr, diff, pct,
-          [prev, curr], [bHigh, curr], [bLow, curr],
-          "臺灣證券交易所官方 OpenAPI 直連估算（零 GitHub 點數消耗）"
-        );
-        return { market: "TW", symbol: matchedSymbol, name: stockName, ...boxPair };
-      }
-    }
-
-    const tpexResp = await fetch("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes").catch(() => null);
-    if (tpexResp && tpexResp.ok) {
-      const list = await tpexResp.json();
-      const item = Array.isArray(list) ? list.find(x => x.SecuritiesCompanyCode === bareCode) : null;
-      if (item && item.Close) {
-        const curr = parseFloat(item.Close);
-        const cleanChg = String(item.Change || "0").replace(/[^0-9.-]/g, "");
-        const diff = parseFloat(cleanChg) || 0;
-        const prev = curr - diff;
-        const pct = prev > 0 ? Math.round((diff / prev) * 10000) / 100 : 0;
-        const bLow = Math.round(curr * 0.91 * 100) / 100;
-        const bHigh = Math.round(curr * 1.09 * 100) / 100;
-        const matchedSymbol = `${bareCode}.TWO`;
-        const stockName = item.CompanyName || presetName || bareCode;
-        const boxPair = buildBoxPairFromSeries(
-          matchedSymbol, stockName, curr, diff, pct,
-          [prev, curr], [bHigh, curr], [bLow, curr],
-          "櫃買中心官方 OpenAPI 直連估算（零 GitHub 點數消耗）"
-        );
-        return { market: "TW", symbol: matchedSymbol, name: stockName, ...boxPair };
-      }
-    }
-  } catch (e) {}
-  return null;
-}
-
-async function fetchYahooBackup(symbol, isTwCode, presetName) {
-  const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1y&interval=1d`;
-  const proxyUrls = [
-    `https://api.allorigins.win/raw?url=${encodeURIComponent(yahooUrl)}`,
-    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(yahooUrl)}`
-  ];
-
-  for (const pUrl of proxyUrls) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 7000);
-    try {
-      const resp = await fetch(pUrl, { cache: "no-store", signal: controller.signal });
-      clearTimeout(timer);
-      if (!resp.ok) continue;
-      const json = await resp.json();
-      const res = json?.chart?.result?.[0];
-      const q = res?.indicators?.quote?.[0];
-      if (!q || !q.close) continue;
-
-      const valid = [];
-      for (let i = 0; i < q.close.length; i++) {
-        if (q.high[i] != null && q.low[i] != null && q.close[i] != null) {
-          valid.push({ h: q.high[i], l: q.low[i], c: q.close[i] });
-        }
-      }
-      if (valid.length < 15) continue;
-
-      const meta = res.meta || {};
-      const closes = valid.map(x => x.c);
-      const curr = Math.round((meta.regularMarketPrice || closes[closes.length - 1]) * 100) / 100;
-      const prev = Math.round((meta.previousClose || closes[closes.length - 2] || curr) * 100) / 100;
-      const diff = Math.round((curr - prev) * 100) / 100;
-      const pct  = prev ? Math.round((diff / prev) * 10000) / 100 : 0;
-      const stockName = presetName || meta.shortName || symbol;
-
-      const boxPair = buildBoxPairFromSeries(
-        symbol, stockName, curr, diff, pct,
-        closes, valid.map(x => x.h), valid.map(x => x.l),
-        "Yahoo Finance 備援日線運算（零 GitHub 點數消耗）"
-      );
-      return { market: isTwCode ? "TW" : "US", symbol, name: stockName, ...boxPair };
-    } catch (e) {
-      clearTimeout(timer);
-    }
-  }
-  return null;
-}
-
 async function fetchCustomSingleStock(overrideSymbol, presetName) {
   const rawInput = (overrideSymbol || document.getElementById("customTickerInput").value || "").trim().toUpperCase();
   if (!rawInput) return;
@@ -2177,21 +2027,41 @@ async function fetchCustomSingleStock(overrideSymbol, presetName) {
   hintEl.innerHTML = `⏳ 正在直連行情庫抓取 <strong>${resolvedInput} ${resolvedName}</strong>（零 GitHub 消耗）...`;
 
   try {
-    let resultObj = await fetchViaCnyesDirect(resolvedInput, isTwCode, resolvedName);
-    if (!resultObj && isTwCode) {
-      resultObj = await fetchTwViaFinMindSingle(cleanBare, resolvedName);
+    const cSyms = isTwCode
+      ? [`TWS:${cleanBare}:STOCK`]
+      : [`USS:${resolvedInput.replace("-", ".")}:STOCK`, `USS:${resolvedInput}:STOCK`];
+
+    let series = null;
+    for (const cSym of cSyms) {
+      series = await fetchCnyesHistorySeries(cSym);
+      if (series) break;
     }
-    if (!resultObj && isTwCode) {
-      resultObj = await fetchTwViaOfficialOpenApi(cleanBare, resolvedName);
-    }
-    if (!resultObj) {
-      const ySym = isTwCode ? (resolvedInput.includes(".") ? resolvedInput : `${cleanBare}.TW`) : resolvedInput;
-      resultObj = await fetchYahooBackup(ySym, isTwCode, resolvedName);
+    if (!series && isTwCode) {
+      series = await fetchFinMindSeriesOnly(cleanBare);
     }
 
-    if (!resultObj) {
+    if (!series) {
       throw new Error(`找不到代號「${rawInput}」（台股請輸入數字代號如 3005、2454，美股如 PLTR）`);
     }
+
+    const dirMatch = fullStockDirectory.find(x => x.code === cleanBare || x.symbol === resolvedInput);
+    const matchedSymbol = isTwCode
+      ? (dirMatch ? dirMatch.symbol : (resolvedInput.endsWith(".TWO") ? `${cleanBare}.TWO` : `${cleanBare}.TW`))
+      : resolvedInput;
+    const stockName = resolvedName || (dirMatch ? dirMatch.name : matchedSymbol);
+
+    const boxPair = buildBoxPairFromSeries(
+      matchedSymbol, stockName, series.curr, series.diff, series.pct,
+      series.closes, series.highs, series.lows,
+      "瀏覽器直連行情庫即時運算（零 GitHub 點數消耗）"
+    );
+
+    const resultObj = {
+      market: isTwCode ? "TW" : "US",
+      symbol: matchedSymbol,
+      name: stockName,
+      ...boxPair
+    };
 
     const key = `CUSTOM:${resultObj.symbol}`;
     customSingleCache[key] = resultObj;
