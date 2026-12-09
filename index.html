@@ -11,10 +11,11 @@
 
   .header-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
   h1 { font-size: 1.35rem; color: #38bdf8; margin: 0; letter-spacing: 0.5px; }
-  .market-tabs { display: flex; gap: 8px; background: #1e293b; padding: 4px; border-radius: 10px; border: 1px solid #334155; }
-  .tab-btn { background: transparent; color: #94a3b8; border: none; padding: 7px 18px; border-radius: 7px; font-size: 0.92rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
+  .market-tabs { display: flex; gap: 6px; background: #1e293b; padding: 4px; border-radius: 10px; border: 1px solid #334155; }
+  .tab-btn { background: transparent; color: #94a3b8; border: none; padding: 7px 14px; border-radius: 7px; font-size: 0.9rem; font-weight: bold; cursor: pointer; transition: 0.2s; white-space: nowrap; }
   .tab-btn:hover { color: #f8fafc; }
   .tab-btn.active { background: #0284c7; color: #ffffff; box-shadow: 0 2px 6px rgba(2, 132, 199, 0.4); }
+  .tab-btn.active-gold { background: #eab308; color: #0f172a; box-shadow: 0 2px 8px rgba(234, 179, 8, 0.45); }
 
   .control-box { background: #1e293b; padding: 12px 14px; border-radius: 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; border: 1px solid #334155; }
   select, .btn { padding: 10px 14px; font-size: 0.92rem; border-radius: 8px; border: 1px solid #475569; }
@@ -69,13 +70,50 @@
   .dip-stage-box.active-left { border-color: #4ade80; box-shadow: 0 0 0 1px #4ade80; }
   .dip-stage-box.active-right { border-color: #fbbf24; box-shadow: 0 0 0 1px #fbbf24; }
 
+  /* ================= 幣安 APP 風格「名人持倉及水位」專屬樣式 ================= */
+  .bn-banner { background: linear-gradient(135deg, #1e2329 0%, #161a1e 100%); border: 1px solid rgba(252, 213, 53, 0.45); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+  .bn-banner-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .bn-filter-bar { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 14px; }
+  .bn-pill { background: #1e2329; color: #848e9c; border: 1px solid #2b3139; padding: 6px 13px; border-radius: 20px; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: 0.2s; }
+  .bn-pill:hover { color: #eaecef; border-color: #474d57; }
+  .bn-pill.active { background: #fcd535; color: #181a20; border-color: #fcd535; }
+
+  .bn-trader-card { background: #1e2329; border: 1px solid #2b3139; border-radius: 12px; padding: 16px; margin-bottom: 14px; transition: 0.2s; }
+  .bn-trader-card:hover { border-color: rgba(252, 213, 53, 0.5); }
+  .bn-card-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .bn-profile { display: flex; align-items: center; gap: 12px; }
+  .bn-avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #fcd535, #f0b90b); color: #181a20; font-weight: 800; font-size: 1.02rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .bn-avatar.tw { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #ffffff; }
+  .bn-avatar.gold { background: linear-gradient(135deg, #fbbf24, #d97706); color: #181a20; }
+  .bn-name { font-size: 1.05rem; font-weight: bold; color: #eaecef; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .bn-sub { font-size: 0.8rem; color: #848e9c; margin-top: 2px; }
+  .bn-tag { background: rgba(252, 213, 53, 0.14); color: #fcd535; border: 1px solid rgba(252, 213, 53, 0.35); padding: 2px 8px; border-radius: 4px; font-size: 0.74rem; font-weight: 600; }
+
+  .bn-kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; background: #161a1e; border: 1px solid #2b3139; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .bn-kpi-item { display: flex; flex-direction: column; }
+  .bn-kpi-label { font-size: 0.76rem; color: #848e9c; margin-bottom: 3px; }
+  .bn-kpi-val { font-size: 1.02rem; font-weight: bold; color: #eaecef; }
+
+  .bn-alloc-wrap { margin-bottom: 12px; }
+  .bn-alloc-title { display: flex; justify-content: space-between; font-size: 0.78rem; color: #848e9c; margin-bottom: 5px; }
+  .bn-multi-bar { display: flex; width: 100%; height: 9px; border-radius: 999px; overflow: hidden; background: #2b3139; gap: 2px; }
+  .bn-seg { height: 100%; transition: width 0.3s ease; }
+
+  .bn-holdings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .bn-hold-chip { background: #161a1e; border: 1px solid #2b3139; border-radius: 8px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .bn-act-up { background: rgba(14, 203, 129, 0.15); color: #0ecb81; padding: 2px 6px; border-radius: 4px; font-size: 0.74rem; font-weight: bold; white-space: nowrap; }
+  .bn-act-down { background: rgba(246, 70, 93, 0.15); color: #f6465d; padding: 2px 6px; border-radius: 4px; font-size: 0.74rem; font-weight: bold; white-space: nowrap; }
+  .bn-act-flat { background: #2b3139; color: #848e9c; padding: 2px 6px; border-radius: 4px; font-size: 0.74rem; font-weight: bold; white-space: nowrap; }
+
+  .bn-insight { background: #161a1e; border-left: 3px solid #fcd535; padding: 9px 12px; border-radius: 6px; font-size: 0.84rem; color: #cbd5e1; line-height: 1.55; }
+
   /* ================= 手機版專屬緊湊雙欄卡片排版 ================= */
   @media (max-width: 768px) {
     body { padding: 10px; }
     .header-bar { gap: 8px; margin-bottom: 10px; }
     h1 { font-size: 1.15rem; width: 100%; text-align: center; }
     .market-tabs { width: 100%; }
-    .tab-btn { flex: 1; text-align: center; padding: 9px 8px; font-size: 0.92rem; }
+    .tab-btn { flex: 1; text-align: center; padding: 9px 6px; font-size: 0.88rem; }
 
     .control-box { padding: 10px; gap: 8px; }
     select { width: 100%; min-width: 100%; font-size: 0.9rem; padding: 9px 10px; }
@@ -92,7 +130,11 @@
     .card { padding: 12px; border-radius: 10px; }
     .card h2 { font-size: 0.98rem; margin-bottom: 10px; }
 
-    /* 將表格轉為乾淨的「雙欄數據方塊卡片」 */
+    .bn-kpi-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 9px; }
+    .bn-kpi-val { font-size: 0.9rem; }
+    .bn-holdings-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
+    .bn-hold-chip { padding: 7px 8px; }
+
     table, thead, tbody, th, td, tr { display: block; width: 100%; }
     thead { display: none; }
 
@@ -108,7 +150,6 @@
     }
     tbody tr:last-child { margin-bottom: 0; }
 
-    /* 卡片頂部：股票名稱與狀態徽章橫跨兩欄 */
     tbody td.stock-header {
       grid-column: 1 / -1;
       display: flex;
@@ -123,7 +164,6 @@
     }
     tbody td.stock-header::before { display: none; }
 
-    /* 中間數據欄位：每格化身為獨立小方塊，兩兩並排 */
     tbody td:not(.stock-header):not(.action-cell) {
       display: flex;
       flex-direction: column;
@@ -144,7 +184,6 @@
       font-weight: normal;
     }
 
-    /* 卡片底部：滿版深度分析按鈕 */
     tbody td.action-cell {
       grid-column: 1 / -1;
       padding: 4px 0 0 0;
@@ -158,7 +197,6 @@
       text-align: center;
     }
 
-    /* 展開的深度分析面板無縫貼合卡片下方 */
     tbody tr.analysis-row {
       margin-top: -12px;
       margin-bottom: 12px;
@@ -180,134 +218,214 @@
     <div class="market-tabs">
       <button id="tabTW" class="tab-btn active" onclick="switchMarket('TW')">🇹🇼 台股市場</button>
       <button id="tabUS" class="tab-btn" onclick="switchMarket('US')">🇺🇸 美股市場</button>
+      <button id="tabGURU" class="tab-btn" onclick="switchMarket('GURU')">🏆 名人持倉</button>
     </div>
   </div>
 
-  <div class="control-box">
-    <select id="strategySelect" onchange="renderFromCache()">
-      <option value="swing60">1️⃣ 波段高拋低吸（60日季箱體｜3個月・振幅12~25%）</option>
-      <option value="swing120">2️⃣ 中長線大波段（120日半年箱體｜6個月・振幅20~35%+）</option>
-      <option value="crash">3️⃣ 大盤急跌落底偵測（20%左側試單 ＋ 80%右側站穩主力單）</option>
-    </select>
-    <div class="btn-group">
-      <button id="triggerBtn" class="btn btn-trigger" onclick="triggerCloudUpdate()">⚡ 雲端更新報價</button>
-      <button id="refreshBtn" class="btn btn-refresh" onclick="handleManualRefresh()">🔄 刷新畫面</button>
-      <button class="btn btn-key" onclick="setGithubToken()">🔑 設定金鑰</button>
-    </div>
-  </div>
-
-  <div class="meta-strip">
-    <div class="meta-row">
-      <span id="statusText">⏳ 正在啟動控制台腳本...</span>
-    </div>
-    <div class="meta-row">
-      <span>更新時間：<strong id="updateTime" style="color:#38bdf8;">-</strong></span>
-      <span>｜</span>
-      <span>今日額度：<strong id="quotaDisplay" style="color:#4ade80;">0 / 12 次</strong></span>
-      <span id="cooldownHint" style="color:#fbbf24;"></span>
-    </div>
-  </div>
-
-  <div id="marketLevelPanel" class="level-panel" style="display:none;">
-    <div class="level-header">
-      <span class="level-title" id="levelTitle">🧭 大盤位階定位</span>
-      <span class="badge" id="levelZoneBadge">-</span>
-    </div>
-    <div class="level-metrics">
-      <div class="level-box">
-        <div class="level-box-top">
-          <span style="color:#94a3b8;">半年區間水位 (120日)</span>
-          <strong id="halfYearPosText" style="color:#38bdf8;">-</strong>
-        </div>
-        <div class="progress-track">
-          <div id="halfYearBar" class="progress-fill" style="width:0%; background:#38bdf8;"></div>
-        </div>
-        <div class="level-range-labels">
-          <span id="halfYearLow">低: -</span>
-          <span id="halfYearCurr">現: -</span>
-          <span id="halfYearHigh">高: -</span>
-        </div>
-      </div>
-
-      <div class="level-box">
-        <div class="level-box-top">
-          <span style="color:#94a3b8;">一年區間水位 (240日)</span>
-          <strong id="oneYearPosText" style="color:#fbbf24;">-</strong>
-        </div>
-        <div class="progress-track">
-          <div id="oneYearBar" class="progress-fill" style="width:0%; background:#fbbf24;"></div>
-        </div>
-        <div class="level-range-labels">
-          <span id="oneYearLow">低: -</span>
-          <span id="oneYearCurr">現: -</span>
-          <span id="oneYearHigh">高: -</span>
-        </div>
+  <!-- 台美股操作控制區 -->
+  <div id="stockControlSection">
+    <div class="control-box">
+      <select id="strategySelect" onchange="renderFromCache()">
+        <option value="swing60">1️⃣ 波段高拋低吸（60日季箱體｜3個月・振幅12~25%）</option>
+        <option value="swing120">2️⃣ 中長線大波段（120日半年箱體｜6個月・振幅20~35%+）</option>
+        <option value="crash">3️⃣ 大盤急跌落底偵測（20%左側試單 ＋ 80%右側站穩主力單）</option>
+      </select>
+      <div class="btn-group">
+        <button id="triggerBtn" class="btn btn-trigger" onclick="triggerCloudUpdate()">⚡ 雲端更新報價</button>
+        <button id="refreshBtn" class="btn btn-refresh" onclick="handleManualRefresh()">🔄 刷新畫面</button>
+        <button class="btn btn-key" onclick="setGithubToken()">🔑 設定金鑰</button>
       </div>
     </div>
-    <div class="level-advice">
-      💡 <strong>配置建議：</strong><span id="levelAdviceText">-</span>
+
+    <div class="meta-strip">
+      <div class="meta-row">
+        <span id="statusText">⏳ 正在啟動控制台腳本...</span>
+      </div>
+      <div class="meta-row">
+        <span>更新時間：<strong id="updateTime" style="color:#38bdf8;">-</strong></span>
+        <span>｜</span>
+        <span>今日額度：<strong id="quotaDisplay" style="color:#4ade80;">0 / 12 次</strong></span>
+        <span id="cooldownHint" style="color:#fbbf24;"></span>
+      </div>
+    </div>
+
+    <div id="marketLevelPanel" class="level-panel" style="display:none;">
+      <div class="level-header">
+        <span class="level-title" id="levelTitle">🧭 大盤位階定位</span>
+        <span class="badge" id="levelZoneBadge">-</span>
+      </div>
+      <div class="level-metrics">
+        <div class="level-box">
+          <div class="level-box-top">
+            <span style="color:#94a3b8;">半年區間水位 (120日)</span>
+            <strong id="halfYearPosText" style="color:#38bdf8;">-</strong>
+          </div>
+          <div class="progress-track">
+            <div id="halfYearBar" class="progress-fill" style="width:0%; background:#38bdf8;"></div>
+          </div>
+          <div class="level-range-labels">
+            <span id="halfYearLow">低: -</span>
+            <span id="halfYearCurr">現: -</span>
+            <span id="halfYearHigh">高: -</span>
+          </div>
+        </div>
+
+        <div class="level-box">
+          <div class="level-box-top">
+            <span style="color:#94a3b8;">一年區間水位 (240日)</span>
+            <strong id="oneYearPosText" style="color:#fbbf24;">-</strong>
+          </div>
+          <div class="progress-track">
+            <div id="oneYearBar" class="progress-fill" style="width:0%; background:#fbbf24;"></div>
+          </div>
+          <div class="level-range-labels">
+            <span id="oneYearLow">低: -</span>
+            <span id="oneYearCurr">現: -</span>
+            <span id="oneYearHigh">高: -</span>
+          </div>
+        </div>
+      </div>
+      <div class="level-advice">
+        💡 <strong>配置建議：</strong><span id="levelAdviceText">-</span>
+      </div>
+    </div>
+
+    <div id="strategyNoteArea" class="strategy-note"></div>
+    <div id="strategyResultArea"></div>
+
+    <div class="card" id="livePricesCard" style="display:none;">
+      <h2>💹 <span id="marketTableTitle">台股監控標的價格總表 (TWD)</span></h2>
+      <table>
+        <thead>
+          <tr>
+            <th>代號 / 名稱</th>
+            <th id="priceColHeader">現價 (TWD)</th>
+            <th>當日漲跌(%)</th>
+            <th>7日漲跌(%)</th>
+            <th>30日漲跌(%)</th>
+            <th>半年漲跌(%)</th>
+            <th>操作分析</th>
+          </tr>
+        </thead>
+        <tbody id="livePricesBody"></tbody>
+      </table>
     </div>
   </div>
 
-  <div id="strategyNoteArea" class="strategy-note"></div>
-  <div id="strategyResultArea"></div>
-
-  <div class="card" id="livePricesCard" style="display:none;">
-    <h2>💹 <span id="marketTableTitle">台股監控標的價格總表 (TWD)</span></h2>
-    <table>
-      <thead>
-        <tr>
-          <th>代號 / 名稱</th>
-          <th id="priceColHeader">現價 (TWD)</th>
-          <th>當日漲跌(%)</th>
-          <th>7日漲跌(%)</th>
-          <th>30日漲跌(%)</th>
-          <th>半年漲跌(%)</th>
-          <th>操作分析</th>
-        </tr>
-      </thead>
-      <tbody id="livePricesBody"></tbody>
-    </table>
-  </div>
+  <!-- 仿幣安 APP 風格「🏆 投資名人與台股/黃金主力持倉及水位」獨立分頁 -->
+  <div id="guruSection" style="display:none;"></div>
 </div>
 
 <script>
 window.onerror = function(msg, url, line) {
   const el = document.getElementById("statusText");
-  if (el) el.innerHTML = `❌ 腳本錯誤 (第 ${line} 行)：${msg}`; };  const GITHUB_OWNER = window.location.hostname.split(".")[0]; const GITHUB_REPO  = window.location.pathname.split("/").filter(Boolean)[0] \vert{}\vert{} "tw-stock"; const WORKFLOW_FILE = "update_all.yml";  const SAFE_LIMITS = { TRIGGER_COOLDOWN_SEC: 300, MAX_DAILY_TRIGGERS: 12, REFRESH_COOLDOWN_SEC: 10, INITIAL_WAIT_MS: 12000, POLL_INTERVAL_MS: 10000, MAX_POLL_ATTEMPTS: 5 };  let currentMarket = "TW"; let cachedData = { TW: null, US: null }; let isUpdatingNow = false; let lastRefreshTs = 0;  function getTodayKey() { return new Date().toLocaleDateString("zh-TW"); }  function getRateState() { const today = getTodayKey(); let state = { date: today, count: 0, lastTriggerTs: 0 }; try { const saved = JSON.parse(localStorage.getItem("gh_safe_rate") \vert{}\vert{} "null"); if (saved && saved.date === today) { state = saved; } else if (saved) { state.lastTriggerTs = saved.lastTriggerTs \vert{}\vert{} 0; } } catch (e) {} return state; }  function saveRateState(state) { localStorage.setItem("gh_safe_rate", JSON.stringify(state)); }  function updateGuardUI() { const state = getRateState(); const btn = document.getElementById("triggerBtn"); const quotaEl = document.getElementById("quotaDisplay"); const hintEl = document.getElementById("cooldownHint");  const remainingQuota = Math.max(0, SAFE_LIMITS.MAX_DAILY_TRIGGERS - state.count); quotaEl.innerText = `${state.count} / ${SAFE_LIMITS.MAX_DAILY_TRIGGERS} 次`; quotaEl.style.color = remainingQuota <= 2 ? "#f87171" : "#4ade80";  if (isUpdatingNow) return;  if (state.count >= SAFE_LIMITS.MAX_DAILY_TRIGGERS) { btn.disabled = true; btn.innerText = "🔒 今日額度已滿 (12/12)"; hintEl.innerText = "（明日重置）"; return; }  const elapsedSec = Math.floor((Date.now() - state.lastTriggerTs) / 1000); const remainSec = SAFE_LIMITS.TRIGGER_COOLDOWN_SEC - elapsedSec;  if (remainSec > 0) { btn.disabled = true; const min = Math.floor(remainSec / 60); const sec = String(remainSec \% 60).padStart(2, "0"); btn.innerText = `⏳ 冷卻中 (${min}:${sec})`; hintEl.innerText = `(${min}:${sec}後可更新)`; } else { btn.disabled = false; btn.innerText = "⚡ 雲端更新報價"; hintEl.innerText = ""; } }  setInterval(updateGuardUI, 1000);  function setGithubToken() { const current = localStorage.getItem("gh_pat") \vert{}\vert{} ""; const token = prompt("請貼上你的 GitHub Personal Access Token (ghp_...)：", current); if (token !== null) { localStorage.setItem("gh_pat", token.trim()); alert("✅ 金鑰已儲存！"); } }  function formatLoadedItemsSummary(market, data) { const marketLabel = market === "TW" ? "台股" : "美股"; const prices = data?.swing_60?.prices \vert{}\vert{} data?.swing?.prices \vert{}\vert{} []; const totalCount = prices.length; const s60Strict = data?.swing_60?.strict?.length \vert{}\vert{} 0; const s60Relaxed = data?.swing_60?.relaxed?.length \vert{}\vert{} 0; const s120Strict = data?.swing_120?.strict?.length \vert{}\vert{} 0; const s120Relaxed = data?.swing_120?.relaxed?.length \vert{}\vert{} 0; return `${marketLabel} ${totalCount}檔 ｜ 60日(${s60Strict}+${s60Relaxed}) ｜ 120日(${s120Strict}+${s120Relaxed})`; }  async function handleManualRefresh() { const now = Date.now(); if (now - lastRefreshTs < SAFE_LIMITS.REFRESH_COOLDOWN_SEC * 1000) { const wait = Math.ceil((SAFE_LIMITS.REFRESH_COOLDOWN_SEC * 1000 - (now - lastRefreshTs)) / 1000); document.getElementById("statusText").innerHTML = `🛡️ 請等待 ${wait} 秒後再刷新`;
-    return;
-  }
-  lastRefreshTs = now;
-  await fetchLatestJson();
-}
+  if (el) el.innerHTML = `❌ 腳本錯誤 (第 ${line} 行)：${msg}`;
+};
 
-async function fetchLatestJson() {
-  const m = currentMarket;
-  const marketLabel = m === "TW" ? "台股" : "美股";
-  const fileName = m === "TW" ? "data.json" : "us_data.json";
-  const statusEl = document.getElementById("statusText");
-  const token = localStorage.getItem("gh_pat");
+const GITHUB_OWNER = window.location.hostname.split(".")[0];
+const GITHUB_REPO  = window.location.pathname.split("/").filter(Boolean)[0] || "tw-stock";
+const WORKFLOW_FILE = "update_all.yml";
 
-  statusEl.innerHTML = `⏳ 讀取【${marketLabel}】數據中...`;  const urls = [ `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/main/${fileName}?t=${Date.now()}`, `./${fileName}?t=${Date.now()}` ];  for (const url of urls) { try { const resp = await fetch(url, { cache: "no-store" }); if (!resp.ok) continue; const data = await resp.json(); cachedData[m] = data; renderFromCache(); return data.updated_at; } catch (e) {} }  if (token) { try { const apiUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${fileName}?ref=main&_=${Date.now()}`; const resp = await fetch(apiUrl, { headers: { "Authorization": `Bearer ${token}`,
-          "Accept": "application/vnd.github.raw+json"
-        },
-        cache: "no-store"
-      });
-      if (resp.ok) {
-        const data = await resp.json();
-        cachedData[m] = data;
-        renderFromCache();
-        return data.updated_at;
-      }
-    } catch (e) {}
-  }
+const SAFE_LIMITS = {
+  TRIGGER_COOLDOWN_SEC: 300,
+  MAX_DAILY_TRIGGERS: 12,
+  REFRESH_COOLDOWN_SEC: 10,
+  INITIAL_WAIT_MS: 12000,
+  POLL_INTERVAL_MS: 10000,
+  MAX_POLL_ATTEMPTS: 5
+};
 
-  statusEl.innerHTML = `⚠️ 讀取【${marketLabel}${fileName}】失敗`;
-  return null;
-}
+let currentMarket = "TW";
+let cachedData = { TW: null, US: null };
+let isUpdatingNow = false;
+let lastRefreshTs = 0;
+let currentGuruFilter = "ALL";
 
-async function fetchViaContentsApi(token) {
-  const m = currentMarket;
-  const fileName = m === "TW" ? "data.json" : "us_data.json";
-  try {
-    const apiUrl = `
+/* ================= 2026 Q3/Q4 美股名人 ＋ 台股法人 ＋ 黃金主力持倉資料庫 ================= */
+const FAMOUS_INVESTORS = [
+  {
+    id: "tw_trust",
+    avatar: "台投",
+    avatarType: "tw",
+    name: "台股投信年底作帳主力",
+    fund: "國內主動型台股基金與ETF投信群",
+    category: "TW_GURU",
+    styleTag: "🇹🇼 台股法人",
+    filingPeriod: "2026 年 12 月最新持股動向",
+    stockWaterLevel: 88,
+    cashWaterLevel: 12,
+    aumText: "國內主動基金與高息ETF資金池",
+    posture: "高水位作帳・鎖定AI載板與金控",
+    postureColor: "#38bdf8",
+    segments: [
+      { label: "2330 台積電", pct: 18, color: "#38bdf8" },
+      { label: "3037/2313 載板PCB", pct: 16, color: "#0ecb81" },
+      { label: "2308 台達電電源", pct: 12, color: "#fcd535" },
+      { label: "2891/2885 金控", pct: 22, color: "#a855f7" },
+      { label: "其他電子與內需", pct: 32, color: "#475569" }
+    ],
+    holdings: [
+      { ticker: "3037.TW", name: "欣興", weight: "重點作帳", action: "連續買超", actType: "up" },
+      { ticker: "2308.TW", name: "台達電", weight: "核心權值", action: "投信增持", actType: "up" },
+      { ticker: "2891.TW", name: "中信金", weight: "高息護城", action: "年底買盤", actType: "up" },
+      { ticker: "2885.TW", name: "元大金", weight: "金融主力", action: "穩定持有", actType: "flat" },
+      { ticker: "2313.TW", name: "華通", weight: "低軌AI", action: "波段加碼", actType: "up" },
+      { ticker: "3231.TW", name: "緯創", weight: "組裝代工", action: "調節換股", actType: "down" }
+    ],
+    insight: "國內投信受限法規最低持股 70% 門檻，水位維持在 88% 高檔。12 月底作帳重心明顯從純代工轉向『AI 上游載板 PCB（欣興、華通）＋ 高殖利率金控（中信金、元大金）』，與你的台股監控池重疊度極高，可作為第二水庫波段選股優先參考。"
+  },
+  {
+    id: "tw_fini",
+    avatar: "外資",
+    avatarType: "tw",
+    name: "外資機構台股配置 (FINI)",
+    fund: "摩根士丹利 / 高盛 / 挪威主權基金等",
+    category: "TW_GURU",
+    styleTag: "🇹🇼 台股法人",
+    filingPeriod: "2026 年 12 月外資買賣超結構",
+    stockWaterLevel: 62,
+    cashWaterLevel: 38,
+    aumText: "外資持有台股市值比重約 41.5%",
+    posture: "偏緊縮避險・減電子轉金融電信",
+    postureColor: "#fbbf24",
+    segments: [
+      { label: "2330 台積電", pct: 42, color: "#38bdf8" },
+      { label: "金融與高息股", pct: 20, color: "#0ecb81" },
+      { label: "2412 電信防禦", pct: 8, color: "#fcd535" },
+      { label: "AI伺服器電子", pct: 30, color: "#475569" }
+    ],
+    holdings: [
+      { ticker: "2330.TW", name: "台積電", weight: "第一核心", action: "高檔調節", actType: "down" },
+      { ticker: "2412.TW", name: "中華電", weight: "防禦避風", action: "逆勢買超", actType: "up" },
+      { ticker: "2883.TW", name: "凱基金", weight: "低基期金", action: "外資回補", actType: "up" },
+      { ticker: "2886.TW", name: "兆豐金", weight: "官股防禦", action: "穩健配置", actType: "flat" },
+      { ticker: "2382.TW", name: "廣達", weight: "AI伺服器", action: "區間操作", actType: "down" },
+      { ticker: "0050.TW", name: "台灣50", weight: "指數連動", action: "現貨避險", actType: "down" }
+    ],
+    insight: "外資因聯準會重啟升息與美元走強，將台股積極持股水位降至 62%，在 40,000 點之上對台積電與電子權值採取逢高調節，轉而買進中華電（2412）與凱基金（2883）避險。這提醒我們台股操作應偏緊縮，切勿在箱頂追高。"
+  },
+  {
+    id: "gold_cb",
+    avatar: "央行",
+    avatarType: "gold",
+    name: "全球央行購金聯盟 (WGC)",
+    fund: "中國人民銀行 / 波蘭央行 / 新興市場央行",
+    category: "GOLD",
+    styleTag: "🥇 黃金避險",
+    filingPeriod: "2026 Q3 報告 / 12 月最新儲備",
+    stockWaterLevel: 82,
+    cashWaterLevel: 18,
+    aumText: "2026 Q3 單季淨購金 321 噸",
+    posture: "趁金價回檔加速吸納・連25月增持",
+    postureColor: "#fcd535",
+    segments: [
+      { label: "美德義法傳統儲備", pct: 55, color: "#fcd535" },
+      { label: "中國央行(2455噸)", pct: 18, color: "#f6465d" },
+      { label: "波蘭與新興央行", pct: 15, color: "#0ecb81" },
+      { label: "黃金ETF機構庫存", pct: 12, color: "#38bdf8" }
+    ],
+    holdings: [
+      { ticker: "PBOC", name: "中國央行儲備", weight: "2,455.3噸", action: "連25月增持", actType: "up" },
+      { ticker: "NBP", name: "波蘭國家銀行", weight: "年增+123噸", action: "全球買超王", actType: "up" },
+      { ticker: "GLD", name: "SPDR黃金ETF", weight: "機構實物", action: "逢低吸納", actType: "up" },
+      { ticker: "IA
