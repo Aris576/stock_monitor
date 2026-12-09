@@ -33,6 +33,7 @@
   .btn-key { background: #334155; color: #cbd5e1; border: 1px solid #475569; }
   .btn-purple { background: #7c3aed; }
   .btn-purple:hover:not(:disabled) { background: #6d28d9; }
+  .btn-purple:disabled { background: #475569; cursor: not-allowed; }
 
   .meta-strip { background: #0f172a; border: 1px solid #334155; padding: 8px 12px; border-radius: 10px; margin-bottom: 12px; font-size: 0.82rem; color: #94a3b8; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
   .meta-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -346,7 +347,7 @@
           <button id="customFetchBtn" class="btn btn-purple" onclick="fetchCustomSingleStock()">查詢</button>
         </div>
         <div id="singleFetchHint" style="font-size:0.76rem; color:#94a3b8; margin-top:6px;">
-          🛡️ 純瀏覽器端運算，完全不消耗 GitHub Actions 使用點數。
+          🛡️ 支援多代理自動切換與上市(.TW)/上櫃(.TWO)辨識，完全不消耗 GitHub 點數。
         </div>
       </div>
 
@@ -983,7 +984,7 @@ async function triggerCloudUpdate() {
   }
 }
 
-/* ================= 3. 單一個股深度診斷頁面引擎（純前端零點數消耗） ================= */
+/* ================= 3. 單一個股深度診斷頁面引擎（純前端三層代理容錯，零點數消耗） ================= */
 async function initSingleStockPage() {
   if (!cachedData.TW) await fetchMarketJsonSilent("TW");
   if (!cachedData.US) await fetchMarketJsonSilent("US");
@@ -1038,7 +1039,7 @@ function populateSingleStockDropdown() {
 function onSelectSingleStock() {
   const sel = document.getElementById("singleStockSelect");
   selectedSingleKey = sel.value;
-  const isUS = selectedSingleKey.startsWith("US:");
+  const isUS = selectedSingleKey.startsWith("US:") || (customSingleCache[selectedSingleKey]?.market === "US");
   const budgetEl = document.getElementById("userBudgetInput");
   if (budgetEl) {
     if (isUS && parseFloat(budgetEl.value) === 100000) budgetEl.value = 3000;
@@ -1047,7 +1048,49 @@ function onSelectSingleStock() {
   renderSingleStockReport();
 }
 
-// 瀏覽器端直接計算任意代號的 60/120 日箱體（完全不觸發 GitHub Actions）
+// 帶逾時控制與三層 CORS 代理備援的 Yahoo 抓檔器
+async function fetchYahooWithMultiProxy(symbol) {
+  const targetUrl = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1y&interval=1d`;
+  const proxies = [
+    {
+      name: "線路1",
+      url: `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`,
+      parse: async (r) => await r.json()
+    },
+    {
+      name: "線路2",
+      url: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
+      parse: async (r) => await r.json()
+    },
+    {
+      name: "線路3",
+      url: `https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`,
+      parse: async (r) => {
+        const wrapper = await r.json();
+        return wrapper && wrapper.contents ? JSON.parse(wrapper.contents) : null;
+      }
+    }
+  ];
+
+  for (const p of proxies) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7000);
+    try {
+      const resp = await fetch(p.url, { cache: "no-store", signal: controller.signal });
+      clearTimeout(timer);
+      if (!resp.ok) continue;
+      const json = await p.parse(resp);
+      const res = json?.chart?.result?.[0];
+      if (res && res.indicators?.quote?.[0]?.close) {
+        return res;
+      }
+    } catch (e) {
+      clearTimeout(timer);
+    }
+  }
+  return null;
+}
+
 async function fetchCustomSingleStock() {
   const rawInput = (document.getElementById("customTickerInput").value || "").trim().toUpperCase();
   if (!rawInput) return;
@@ -1056,8 +1099,10 @@ async function fetchCustomSingleStock() {
   const btn = document.getElementById("customFetchBtn");
 
   // 1. 先檢查是否已存在於本地監控池快取中
-  const normalizedTw = /^\d{4,6}[A-Z]?$/.test(rawInput) ? `${rawInput}.TW` : rawInput;
-  const twMatch = (cachedData.TW?.swing_60?.prices || []).find(p => p.symbol === normalizedTw || p.symbol === rawInput);
+  const bareCode = rawInput.replace(/\.TWO?$/, "");
+  const twMatch = (cachedData.TW?.swing_60?.prices || []).find(
+    p => p.symbol === rawInput || p.symbol === `${bareCode}.TW` || p.symbol === `${bareCode}.TWO`
+  );
   if (twMatch) {
     selectedSingleKey = `TW:${twMatch.symbol}`;
     populateSingleStockDropdown();
@@ -1074,24 +1119,34 @@ async function fetchCustomSingleStock() {
     return;
   }
 
-  // 2. 若不在監控池中，透過瀏覽器端公開代理抓取 Yahoo 歷史日線（完全不經 GitHub）
-  const isTwCode = /^\d{4,6}[A-Z]?$/.test(rawInput) || rawInput.endsWith(".TW") || rawInput.endsWith(".TWO");
-  const yahooSym = /^\d{4,6}[A-Z]?$/.test(rawInput) ? `${rawInput}.TW` : rawInput;
+  // 2. 判斷台股或美股，台股純數字自動準備 [.TW, .TWO] 雙候補
+  const isTwPureNum = /^\d{4,6}[A-Z]?$/.test(rawInput);
+  const isTwExplicit = rawInput.endsWith(".TW") || rawInput.endsWith(".TWO");
+  const isTwCode = isTwPureNum || isTwExplicit;
+  const candidateSymbols = isTwPureNum
+    ? [`${rawInput}.TW`, `${rawInput}.TWO`]
+    : [rawInput];
   const market = isTwCode ? "TW" : "US";
 
   btn.disabled = true;
   btn.innerText = "查詢中...";
-  hintEl.innerHTML = `⏳ 正在透過瀏覽器端即時抓取 <strong>${yahooSym}</strong>（不消耗 GitHub 點數）...`;
+  hintEl.innerHTML = `⏳ 正在透過三層備援線路抓取 <strong>${candidateSymbols[0]}</strong>（不消耗 GitHub 點數）...`;
 
   try {
-    const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?range=1y&interval=1d`;
-    const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`;
-    const resp = await fetch(proxyUrl, { cache: "no-store" });
-    if (!resp.ok) throw new Error("無法取得報價");
+    let res = null;
+    let matchedSymbol = candidateSymbols[0];
 
-    const json = await resp.json();
-    const res = json?.chart?.result?.[0];
-    if (!res || !res.indicators?.quote?.[0]?.close) throw new Error("查無此股票代號");
+    for (const sym of candidateSymbols) {
+      res = await fetchYahooWithMultiProxy(sym);
+      if (res) {
+        matchedSymbol = sym;
+        break;
+      }
+    }
+
+    if (!res) {
+      throw new Error("三條備援線路均無回應或查無此代號（請檢查代號是否正確，或稍後再試）");
+    }
 
     const meta = res.meta || {};
     const q = res.indicators.quote[0];
@@ -1101,7 +1156,7 @@ async function fetchCustomSingleStock() {
         valid.push({ h: q.high[i], l: q.low[i], c: q.close[i] });
       }
     }
-    if (valid.length < 65) throw new Error("歷史交易日不足 65 天");
+    if (valid.length < 65) throw new Error("該標的歷史交易日不足 65 天，無法建立箱體");
 
     const closes = valid.map(x => x.c);
     const highs = valid.map(x => x.h);
@@ -1141,8 +1196,8 @@ async function fetchCustomSingleStock() {
       else if (curr >= sell1) sig = "🟠 中軸高拋區";
 
       return {
-        symbol: yahooSym,
-        name: meta.shortName || yahooSym,
+        symbol: matchedSymbol,
+        name: meta.shortName || matchedSymbol,
         price: curr,
         diff, pct,
         diff_7d: c7.d, pct_7d: c7.p,
@@ -1160,11 +1215,11 @@ async function fetchCustomSingleStock() {
       };
     };
 
-    const key = `CUSTOM:${yahooSym}`;
+    const key = `CUSTOM:${matchedSymbol}`;
     customSingleCache[key] = {
       market,
-      symbol: yahooSym,
-      name: meta.shortName || yahooSym,
+      symbol: matchedSymbol,
+      name: meta.shortName || matchedSymbol,
       row60: buildBoxObj(60),
       row120: buildBoxObj(Math.min(120, valid.length))
     };
@@ -1175,9 +1230,9 @@ async function fetchCustomSingleStock() {
 
     populateSingleStockDropdown();
     renderSingleStockReport();
-    hintEl.innerHTML = `✅ 已即時抓回 <strong>${yahooSym}</strong> 報價並完成分析（零 GitHub 消耗）。`;
+    hintEl.innerHTML = `✅ 已即時抓回 <strong>${matchedSymbol}</strong> 報價並完成分析（零 GitHub 消耗）。`;
   } catch (err) {
-    hintEl.innerHTML = `⚠️ 查詢失敗：${err.message}（台股請輸入如 2454，美股如 PLTR）。`;
+    hintEl.innerHTML = `⚠️ 查詢失敗：${err.message}`;
   } finally {
     btn.disabled = false;
     btn.innerText = "查詢";
@@ -1234,7 +1289,6 @@ function renderSingleStockReport() {
   const p30  = formatPerfBadge(row60.diff_30d, row60.pct_30d, market);
   const p120 = formatPerfBadge(row60.diff_120d, row60.pct_120d, market);
 
-  // 雙週期箱體解析函式
   const parseBoxMetrics = (r, label) => {
     const [bLow, bHigh] = r.box.split("~").map(s => parseFloat(s.trim()));
     const [buy2, buy1] = r.buy_zone.split("~").map(s => parseFloat(s.trim()));
@@ -1290,7 +1344,6 @@ function renderSingleStockReport() {
     `;
   };
 
-  // 第二水庫下單與持有成本試算
   const budget = Math.max(0, parseFloat(document.getElementById("userBudgetInput").value) || 0);
   const userCost = parseFloat(document.getElementById("userCostInput").value);
   const [buy2, buy1] = row60.buy_zone.split("~").map(s => parseFloat(s.trim()));
@@ -1325,11 +1378,10 @@ function renderSingleStockReport() {
     `;
   }
 
-  // 交叉比對名人與法人持倉
-  const bareCode = symbol.replace(".TW", "");
+  const bareCode = symbol.replace(/\.TWO?$/, "");
   const guruMatches = [];
   FAMOUS_INVESTORS.forEach(g => {
-    const hit = g.holdings.find(h => h.ticker === symbol || h.ticker === bareCode || h.ticker.replace(".TW", "") === bareCode);
+    const hit = g.holdings.find(h => h.ticker === symbol || h.ticker === bareCode || h.ticker.replace(/\.TWO?$/, "") === bareCode);
     if (hit) {
       guruMatches.push({
         guruName: g.name,
