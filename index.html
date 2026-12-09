@@ -117,6 +117,10 @@
   /* ================= 幣安 APP 風格「名人持倉及水位」專屬樣式 ================= */
   .bn-banner { background: linear-gradient(135deg, #1e2329 0%, #161a1e 100%); border: 1px solid rgba(252, 213, 53, 0.45); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
   .bn-banner-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .bn-sync-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #161a1e; border: 1px solid #2b3139; border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; font-size: 0.8rem; color: #94a3b8; }
+  .bn-sync-btn { background: #fcd535; color: #181a20; border: none; padding: 5px 12px; border-radius: 6px; font-size: 0.78rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
+  .bn-sync-btn:hover:not(:disabled) { background: #f0b90b; }
+  .bn-sync-btn:disabled { background: #474d57; color: #94a3b8; cursor: not-allowed; }
   .bn-filter-bar { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 14px; }
   .bn-pill { background: #1e2329; color: #848e9c; border: 1px solid #2b3139; padding: 6px 13px; border-radius: 20px; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: 0.2s; }
   .bn-pill:hover { color: #eaecef; border-color: #474d57; }
@@ -143,7 +147,7 @@
   .bn-multi-bar { display: flex; width: 100%; height: 9px; border-radius: 999px; overflow: hidden; background: #2b3139; gap: 2px; }
   .bn-seg { height: 100%; transition: width 0.3s ease; }
 
-  .bn-holdings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .bn-holdings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-bottom: 10px; }
   .bn-hold-chip { background: #161a1e; border: 1px solid #2b3139; border-radius: 8px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .bn-act-up { background: rgba(14, 203, 129, 0.15); color: #0ecb81; padding: 2px 6px; border-radius: 4px; font-size: 0.74rem; font-weight: bold; white-space: nowrap; }
   .bn-act-down { background: rgba(246, 70, 93, 0.15); color: #f6465d; padding: 2px 6px; border-radius: 4px; font-size: 0.74rem; font-weight: bold; white-space: nowrap; }
@@ -163,7 +167,7 @@
     select { width: 100%; min-width: 100%; font-size: 0.9rem; padding: 9px 10px; }
     .btn-group { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .btn-trigger { grid-column: 1 / -1; padding: 11px; font-size: 0.96rem; }
-    .btn-refresh, .btn-cloud, .btn-key { padding: 9px 6px; text-align: center; font-size: 0.82rem; }
+    .btn-refresh, .btn-cloud, .btn-key { padding: 9px 6px; text-align: center; font-size: 0.8rem; }
 
     .sg-control-grid { grid-template-columns: 1fr; }
     .sg-perf-grid { grid-template-columns: repeat(2, 1fr); }
@@ -282,7 +286,7 @@
       <div class="btn-group">
         <button id="triggerBtn" class="btn btn-trigger" onclick="runLocalDirectUpdate()">⚡ 即時更新報價 (0點數)</button>
         <button id="cloudBtn" class="btn btn-cloud" onclick="manualTriggerGithubCloud()">☁️ 手動雲端備援</button>
-        <button id="refreshBtn" class="btn btn-refresh" onclick="handleManualRefresh()">🔄 讀取雲端檔</button>
+        <button id="refreshBtn" class="btn btn-refresh" onclick="handleManualRefresh()" title="備用功能：僅在雲端備援更新後，從 GitHub 載入靜態存檔">🔄 讀取雲端檔 (備用)</button>
         <button class="btn btn-key" onclick="setGithubToken()">🔑 金鑰</button>
       </div>
     </div>
@@ -405,7 +409,7 @@
     <div id="singleReportArea"></div>
   </div>
 
-  <!-- 4. 仿幣安 APP 風格「🏆 投資名人與台股/黃金主力持倉及水位」分頁 -->
+  <!-- 4. 仿幣安 APP 風格「🏆 投資名人與台股/黃金主力持倉及水位」分頁（自動同步最新行情） -->
   <div id="guruSection" style="display:none;"></div>
 </div>
 
@@ -478,10 +482,13 @@ let customSingleCache = {};
 let selectedSingleKey = "TW:2330.TW";
 let isLocalUpdating = false;
 let isCloudUpdating = false;
+let isGuruSyncing = false;
 let lastRefreshTs = 0;
 let currentGuruFilter = "ALL";
 let activeSuggestIndex = -1;
 let currentSuggestList = [];
+let guruLiveQuotes = {}; // { ticker: { price, pct, isTW } }
+let guruLastSyncTime = "";
 
 /* ================= 內建台美股常用代號與中文股名索引庫 ================= */
 const BUILTIN_STOCK_DIRECTORY = [
@@ -725,7 +732,7 @@ const FAMOUS_INVESTORS = [
       { ticker: "GLD", name: "SPDR黃金ETF", weight: "機構實物", action: "逢低吸納", actType: "up" },
       { ticker: "IAU", name: "iShares黃金", weight: "長線配置", action: "穩定持有", actType: "flat" },
       { ticker: "XAUUSD", name: "現貨黃金", weight: "去美元化", action: "回檔買盤強", actType: "up" },
-      { ticker: "00635U", name: "期元大S&P黃金", weight: "台股連結", action: "波段低吸", actType: "up" }
+      { ticker: "00635U.TW", name: "期元大S&P黃金", weight: "台股連結", action: "波段低吸", actType: "up" }
     ],
     insight: "世界黃金協會 2026 年 12 月最新數據顯示，儘管聯準會升息壓抑短線金價，但全球央行 2026 Q3 淨購金仍高達 321 噸，中國央行更連續 25 個月增持至 2,455 噸躍居全球第三。央行『越跌越買』為黃金提供了極強的長線底部支撐。"
   },
@@ -754,7 +761,7 @@ const FAMOUS_INVESTORS = [
       { ticker: "AEM", name: "Agnico金礦", weight: "3.5%", action: "機構增持", actType: "up" },
       { ticker: "TIP", name: "抗通膨公債", weight: "15.0%", action: "防禦收息", actType: "flat" },
       { ticker: "SHV", name: "短期美債", weight: "20.0%", action: "高息現金池", actType: "up" },
-      { ticker: "00635U", name: "台股黃金ETF", weight: "台幣避險", action: "分批配置", actType: "up" }
+      { ticker: "00635U.TW", name: "台股黃金ETF", weight: "台幣避險", action: "分批配置", actType: "up" }
     ],
     insight: "達里歐指出在『通膨黏著（3.7%）＋ 央行升息』的環境下，純現金實質購買力會被稀釋。若你想在三水庫之外增加避險部位，可從『第三水庫（20% 預備金）』中撥出 5%～10% 配置黃金 ETF（如美股 GLD 或台股 00635U），兼顧抗通膨與股市暴跌時的逆勢上漲保護。"
   },
@@ -1023,7 +1030,7 @@ function formatLoadedItemsSummary(market, data) {
   const s120Relaxed = data?.swing_120?.relaxed?.length || 0;
   const modeBadge = data?._source === "CLIENT_DIRECT"
     ? "⚡本地直連(0點數)"
-    : "☁️雲端存檔";
+    : "☁️雲端備用存檔";
   return `${modeBadge} ｜ ${marketLabel} ${totalCount}檔 ｜ 60日(${s60Strict}+${s60Relaxed}) ｜ 120日(${s120Strict}+${s120Relaxed})`;
 }
 
@@ -1031,7 +1038,7 @@ async function handleManualRefresh() {
   const now = Date.now();
   if (now - lastRefreshTs < SAFE_LIMITS.REFRESH_COOLDOWN_SEC * 1000) {
     const wait = Math.ceil((SAFE_LIMITS.REFRESH_COOLDOWN_SEC * 1000 - (now - lastRefreshTs)) / 1000);
-    document.getElementById("statusText").innerHTML = `🛡️ 請等待 ${wait} 秒後再重新讀取雲端檔`;
+    document.getElementById("statusText").innerHTML = `🛡️ 請等待 ${wait} 秒後再重新讀取雲端備用檔`;
     return;
   }
   lastRefreshTs = now;
@@ -1113,7 +1120,7 @@ async function fetchLatestJson(forceCloud = false) {
   const statusEl = document.getElementById("statusText");
 
   statusEl.innerHTML = forceCloud
-    ? `⏳ 正在從 GitHub 讀取【${marketLabel} ${fileName}】雲端存檔...`
+    ? `⏳ 正在從 GitHub 讀取【${marketLabel} ${fileName}】雲端備用存檔...`
     : `⏳ 讀取【${marketLabel}】數據中...`;
 
   const data = await fetchMarketJsonSilent(m, forceCloud);
@@ -1404,7 +1411,6 @@ async function buildMarketDataClientSide(market) {
   const statusEl = document.getElementById("statusText");
 
   const stockRecords = [];
-  // 每批 3 檔溫和抓取，避免被外部接口限流
   for (let i = 0; i < pool.length; i += 3) {
     const batch = pool.slice(i, i + 3);
     statusEl.innerHTML = `⚡ 本地直連抓取中（${Math.min(i + 3, pool.length)} / ${pool.length} 檔｜零 GitHub 點數）...`;
@@ -1424,14 +1430,13 @@ async function buildMarketDataClientSide(market) {
     return null;
   }
 
-  // 抓取大盤指數（支援多組代號候補；若抓不到則沿用快取中的大盤位階，絕不因此失敗）
   const idxSpecs = isUS
     ? [
-        { raw: "^GSPC", name: "S&P 500 指數", cSyms: ["USI:SPX:INDEX", "USS:SPY:STOCK"] },
-        { raw: "^NDX", name: "Nasdaq 100 指數", cSyms: ["USI:NDX:INDEX", "USS:QQQ:STOCK"] }
+        { raw: "^GSPC", name: "S&P 500 指數", cSyms: ["USI:SPX:INDEX"] },
+        { raw: "^NDX", name: "Nasdaq 100 指數", cSyms: ["USI:NDX:INDEX"] }
       ]
     : [
-        { raw: "^TWII", name: "台灣加權指數", cSyms: ["TWS:TSE01:INDEX", "TWS:0050:STOCK"] }
+        { raw: "^TWII", name: "台灣加權指數", cSyms: ["TWS:TSE01:INDEX"] }
       ];
 
   const crashPrices = [];
@@ -1442,11 +1447,7 @@ async function buildMarketDataClientSide(market) {
     let idxData = null;
     for (const symCandidate of idx.cSyms) {
       idxData = await fetchCnyesHistorySeries(symCandidate);
-      if (idxData) {
-        // 若用 ETF 代理指數，僅更新漲跌參考，保留原指數點位結構
-        if (symCandidate.endsWith(":STOCK")) idxData = null;
-        break;
-      }
+      if (idxData) break;
     }
 
     if (!idxData) {
@@ -1706,7 +1707,7 @@ async function manualTriggerGithubCloud() {
           clearInterval(timer);
           isCloudUpdating = false;
           updateGuardUI();
-          statusEl.innerHTML = `⏱️ 雲端收尾中，請稍候 10 秒按「🔄 讀取雲端檔」`;
+          statusEl.innerHTML = `⏱️ 雲端收尾中，請稍候 10 秒按「🔄 讀取雲端檔 (備用)」`;
         }
       }, SAFE_LIMITS.POLL_INTERVAL_MS);
     }, SAFE_LIMITS.INITIAL_WAIT_MS);
@@ -1892,7 +1893,7 @@ function populateSingleStockDropdown() {
     html += `</optgroup>`;
   }
 
-  sel.innerHTML = html || `<option value="">尚無資料，請先點擊上方刷新</option>`;
+  sel.innerHTML = html || `<option value="">尚無資料，請先點擊上方更新</option>`;
 
   if (Array.from(sel.options).some(o => o.value === selectedSingleKey)) {
     sel.value = selectedSingleKey;
@@ -2330,7 +2331,85 @@ function renderSingleStockReport() {
   `;
 }
 
-/* ================= 4. 仿幣安 APP 風格「名人與台股/黃金主力持倉及水位」渲染引擎 ================= */
+/* ================= 4. 仿幣安 APP 風格「名人與台股/黃金主力持倉及水位」自動同步渲染引擎 ================= */
+function loadGuruQuotesCache() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("guru_live_quotes_v1") || "null");
+    if (saved && saved.quotes) {
+      guruLiveQuotes = saved.quotes;
+      guruLastSyncTime = saved.updated_at || "";
+      return saved.ts || 0;
+    }
+  } catch (e) {}
+  return 0;
+}
+
+function saveGuruQuotesCache() {
+  try {
+    localStorage.setItem("guru_live_quotes_v1", JSON.stringify({
+      ts: Date.now(),
+      updated_at: guruLastSyncTime,
+      quotes: guruLiveQuotes
+    }));
+  } catch (e) {}
+}
+
+function mapTickerToCnyesSymbol(ticker) {
+  if (!ticker || ticker === "PBOC" || ticker === "NBP" || ticker === "XAUUSD") return null;
+  if (ticker.endsWith(".TW") || ticker.endsWith(".TWO")) {
+    const bare = ticker.replace(/\.TWO?$/, "");
+    return { cSym: `TWS:${bare}:STOCK`, isTW: true };
+  }
+  return { cSym: `USS:${ticker.replace("-", ".")}:STOCK`, isTW: false };
+}
+
+async function syncGuruHoldingsLive(force = false) {
+  if (isGuruSyncing) return;
+
+  const cachedTs = loadGuruQuotesCache();
+  // 若非強制刷新且快取在 15 分鐘內，直接使用快取
+  if (!force && cachedTs && (Date.now() - cachedTs < 15 * 60 * 1000) && Object.keys(guruLiveQuotes).length > 10) {
+    renderGuruPage();
+    return;
+  }
+
+  isGuruSyncing = true;
+  renderGuruPage();
+
+  // 收集所有名人清單中不重複的可查詢股票代號
+  const uniqueTickers = new Set();
+  FAMOUS_INVESTORS.forEach(g => {
+    g.holdings.forEach(h => {
+      if (mapTickerToCnyesSymbol(h.ticker)) uniqueTickers.add(h.ticker);
+    });
+  });
+
+  const tickerList = Array.from(uniqueTickers);
+  for (let i = 0; i < tickerList.length; i += 5) {
+    const batch = tickerList.slice(i, i + 5);
+    await Promise.all(batch.map(async (tk) => {
+      const mapped = mapTickerToCnyesSymbol(tk);
+      if (!mapped) return;
+      const series = await fetchCnyesHistorySeries(mapped.cSym);
+      if (series) {
+        guruLiveQuotes[tk] = {
+          price: series.curr,
+          pct: series.pct,
+          isTW: mapped.isTW
+        };
+      }
+    }));
+  }
+
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  guruLastSyncTime = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  saveGuruQuotesCache();
+
+  isGuruSyncing = false;
+  if (currentMarket === "GURU") renderGuruPage();
+}
+
 function filterGuru(cat) {
   currentGuruFilter = cat;
   renderGuruPage();
@@ -2356,6 +2435,10 @@ function renderGuruPage() {
     { key: "TECH", label: "🚀 科技抄底" }
   ].map(p => `<button class="bn-pill ${currentGuruFilter === p.key ? 'active' : ''}" onclick="filterGuru('${p.key}')">${p.label}</button>`).join("");
 
+  const syncStatusHtml = isGuruSyncing
+    ? `<span>⏳ 正在自動同步所有名人重倉股最新即時行情（零 GitHub 點數）...</span>`
+    : `<span>⚡ 重倉股即時報價已自動同步（更新時間：<strong style="color:#fcd535;">${guruLastSyncTime || "尚未同步"}</strong>｜零點數消耗）</span>`;
+
   const cardsHtml = list.map(g => {
     const levelColor = g.stockWaterLevel >= 85 ? "#f6465d" : (g.stockWaterLevel >= 65 ? "#fcd535" : "#0ecb81");
     const avatarCls = g.avatarType === "tw" ? "bn-avatar tw" : (g.avatarType === "gold" ? "bn-avatar gold" : "bn-avatar");
@@ -2368,18 +2451,41 @@ function renderGuruPage() {
       `<span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${s.color};margin-right:4px;"></span>${s.label} ${s.pct}%</span>`
     ).join("");
 
+    // 計算該名人在線重倉股的今日平均漲跌表現
+    let sumPct = 0, validQuoteCount = 0;
     const holdingsHtml = g.holdings.map(h => {
       const actClass = h.actType === "up" ? "bn-act-up" : (h.actType === "down" ? "bn-act-down" : "bn-act-flat");
+      const q = guruLiveQuotes[h.ticker];
+      let liveQuoteLine = "";
+      if (q && q.price != null) {
+        sumPct += q.pct;
+        validQuoteCount += 1;
+        const pPrefix = q.isTW ? "" : "$";
+        const pctColor = q.pct > 0 ? (q.isTW ? "#f6465d" : "#0ecb81") : (q.pct < 0 ? (q.isTW ? "#0ecb81" : "#f6465d") : "#848e9c");
+        const sign = q.pct > 0 ? "+" : "";
+        liveQuoteLine = `<div style="font-size:0.75rem; color:${pctColor}; font-weight:bold; margin-top:2px;">現價 ${pPrefix}${q.price} (${sign}${q.pct}%)</div>`;
+      }
+
       return `
         <div class="bn-hold-chip">
           <div>
-            <div style="font-weight:bold; font-size:0.88rem; color:#eaecef;">${h.ticker} <span style="font-weight:normal; font-size:0.78rem; color:#848e9c;">${h.name}</span></div>
-            <div style="font-size:0.76rem; color:#fcd535; font-weight:600;">水位 ${h.weight}</div>
+            <div style="font-weight:bold; font-size:0.88rem; color:#eaecef;">${h.ticker.replace(".TW", "")} <span style="font-weight:normal; font-size:0.78rem; color:#848e9c;">${h.name}</span></div>
+            <div style="font-size:0.74rem; color:#fcd535;">水位 ${h.weight}</div>
+            ${liveQuoteLine}
           </div>
           <span class="${actClass}">${h.action}</span>
         </div>
       `;
     }).join("");
+
+    let estPerfBadge = "";
+    if (validQuoteCount > 0) {
+      const avgP = Math.round((sumPct / validQuoteCount) * 100) / 100;
+      const isTwGroup = g.category === "TW_GURU";
+      const pClr = avgP > 0 ? (isTwGroup ? "#f6465d" : "#0ecb81") : (avgP < 0 ? (isTwGroup ? "#0ecb81" : "#f6465d") : "#848e9c");
+      const sgn = avgP > 0 ? "+" : "";
+      estPerfBadge = `<span style="font-size:0.78rem; font-weight:bold; color:${pClr}; background:#161a1e; border:1px solid #2b3139; padding:3px 8px; border-radius:6px;">重倉今日均漲跌 ${sgn}${avgP}%</span>`;
+    }
 
     return `
       <div class="bn-trader-card">
@@ -2390,8 +2496,9 @@ function renderGuruPage() {
               <div class="bn-name">
                 <span>${g.name}</span>
                 <span class="bn-tag">${g.styleTag}</span>
+                ${estPerfBadge}
               </div>
-              <div class="bn-sub">${g.fund} ｜ 資料基準：${g.filingPeriod}</div>
+              <div class="bn-sub">${g.fund} ｜ 持倉基準：${g.filingPeriod}</div>
             </div>
           </div>
         </div>
@@ -2422,7 +2529,7 @@ function renderGuruPage() {
           </div>
         </div>
 
-        <div style="font-size:0.8rem; color:#848e9c; margin-bottom:6px; font-weight:600;">🎯 核心重倉標的與最新增減持動向</div>
+        <div style="font-size:0.8rem; color:#848e9c; margin-bottom:6px; font-weight:600;">🎯 核心重倉標的（自動同步最新現價與增減持動向）</div>
         <div class="bn-holdings-grid">${holdingsHtml}</div>
 
         <div class="bn-insight">
@@ -2437,9 +2544,15 @@ function renderGuruPage() {
       <div class="bn-banner-top">
         <div>
           <div style="font-size:1rem; font-weight:bold; color:#eaecef;">🏆 全球名人・台股官股法人・黃金央行持倉水位雷達</div>
-          <div style="font-size:0.8rem; color:#848e9c; margin-top:2px;">整合美股 13F 巨頭、台股八大官股與外資投信籌碼、以及世界黃金協會（WGC）2026 Q3/Q4 數據（零點數消耗）</div>
+          <div style="font-size:0.8rem; color:#848e9c; margin-top:2px;">13F 季報結構自動結合即時報價追蹤（進入本頁自動更新行情，零 GitHub 點數消耗）</div>
         </div>
         <span class="bn-tag">平均配置水位 ${avgStockLevel}% ｜ 現金 ${avgCashLevel}%</span>
+      </div>
+      <div class="bn-sync-bar">
+        ${syncStatusHtml}
+        <button class="bn-sync-btn" onclick="syncGuruHoldingsLive(true)" ${isGuruSyncing ? "disabled" : ""}>
+          ${isGuruSyncing ? "⏳ 同步中..." : "⚡ 立即同步最新行情"}
+        </button>
       </div>
       <div class="progress-track" style="height:9px; background:#2b3139; margin-bottom:6px;">
         <div class="progress-fill" style="width:${avgStockLevel}%; background:linear-gradient(90deg, #0ecb81, #fcd535);"></div>
@@ -2482,7 +2595,9 @@ async function switchMarket(market) {
 
   if (market === "GURU") {
     guruSection.style.display = "block";
+    loadGuruQuotesCache();
     renderGuruPage();
+    syncGuruHoldingsLive(false);
     return;
   }
 
