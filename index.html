@@ -347,7 +347,7 @@
           <button id="customFetchBtn" class="btn btn-purple" onclick="fetchCustomSingleStock()">查詢</button>
         </div>
         <div id="singleFetchHint" style="font-size:0.76rem; color:#94a3b8; margin-top:6px;">
-          🛡️ 支援多代理自動切換與上市(.TW)/上櫃(.TWO)辨識，完全不消耗 GitHub 點數。
+          🛡️ 台股採用 FinMind 公開 API 直連（含中文股名）、美股支援多線路備援，零 GitHub 點數消耗。
         </div>
       </div>
 
@@ -984,7 +984,7 @@ async function triggerCloudUpdate() {
   }
 }
 
-/* ================= 3. 單一個股深度診斷頁面引擎（純前端三層代理容錯，零點數消耗） ================= */
+/* ================= 3. 單一個股深度診斷頁面引擎（台股 FinMind 直連 ＋ 美股多備援，零點數消耗） ================= */
 async function initSingleStockPage() {
   if (!cachedData.TW) await fetchMarketJsonSilent("TW");
   if (!cachedData.US) await fetchMarketJsonSilent("US");
@@ -1048,41 +1048,159 @@ function onSelectSingleStock() {
   renderSingleStockReport();
 }
 
-// 帶逾時控制與三層 CORS 代理備援的 Yahoo 抓檔器
-async function fetchYahooWithMultiProxy(symbol) {
-  const targetUrl = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1y&interval=1d`;
-  const proxies = [
-    {
-      name: "線路1",
-      url: `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`,
-      parse: async (r) => await r.json()
-    },
-    {
-      name: "線路2",
-      url: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
-      parse: async (r) => await r.json()
-    },
-    {
-      name: "線路3",
-      url: `https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`,
-      parse: async (r) => {
-        const wrapper = await r.json();
-        return wrapper && wrapper.contents ? JSON.parse(wrapper.contents) : null;
+// 引擎 A：台股直連 FinMind 開放 API（原生支援 CORS、免代理、含中文股名與上市櫃辨識）
+async function fetchTwStockViaFinMind(bareCode) {
+  const startDt = new Date(Date.now() - 260 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  const priceUrl = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${encodeURIComponent(bareCode)}&start_date=${startDt}`;
+  const infoUrl  = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo&data_id=${encodeURIComponent(bareCode)}`;
+
+  const [priceResp, infoResp] = await Promise.all([
+    fetch(priceUrl),
+    fetch(infoUrl).catch(() => null)
+  ]);
+
+  if (!priceResp.ok) return null;
+  const priceJson = await priceResp.json();
+  const rows = priceJson?.data;
+  if (!Array.isArray(rows) || rows.length < 65) return null;
+
+  let stockName = bareCode;
+  let suffix = ".TW";
+  if (infoResp && infoResp.ok) {
+    try {
+      const infoJson = await infoResp.json();
+      const infoRow = infoJson?.data?.[0];
+      if (infoRow) {
+        if (infoRow.stock_name) stockName = infoRow.stock_name;
+        if (infoRow.type === "tpex") suffix = ".TWO";
       }
+    } catch (e) {}
+  }
+
+  const valid = rows.filter(r => r.high != null && r.low != null && r.close != null && r.close > 0);
+  if (valid.length < 65) return null;
+
+  const last = valid[valid.length - 1];
+  const prevRow = valid[valid.length - 2];
+  const curr = Math.round(parseFloat(last.close) * 100) / 100;
+  const prev = prevRow ? Math.round(parseFloat(prevRow.close) * 100) / 100 : curr;
+  const diff = last.spread != null ? Math.round(parseFloat(last.spread) * 100) / 100 : Math.round((curr - prev) * 100) / 100;
+  const pct = prev ? Math.round((diff / prev) * 10000) / 100 : 0;
+
+  return {
+    symbol: `${bareCode}${suffix}`,
+    name: stockName,
+    curr, diff, pct,
+    closes: valid.map(r => parseFloat(r.close)),
+    highs: valid.map(r => parseFloat(r.max)),
+    lows: valid.map(r => parseFloat(r.min))
+  };
+}
+
+// 引擎 B：美股（與台股備援）多線路抓檔器（Yahoo 多代理 ＋ Stooq 歷史日線）
+async function fetchGlobalStockWithFallback(symbol) {
+  const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1y&interval=1d`;
+  const stooqSym = symbol.includes(".") ? symbol.toLowerCase() : `${symbol.toLowerCase()}.us`;
+  const stooqUrl = `https://stooq.com/q/d/l/?s=${encodeURIComponent(stooqSym)}&i=d`;
+
+  const tasks = [
+    {
+      type: "yahoo",
+      url: `https://api.allorigins.win/get?url=${encodeURIComponent(yahooUrl)}`,
+      parse: async (r) => {
+        const w = await r.json();
+        return w && w.contents ? JSON.parse(w.contents) : null;
+      }
+    },
+    {
+      type: "yahoo",
+      url: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(yahooUrl)}`,
+      parse: async (r) => await r.json()
+    },
+    {
+      type: "stooq",
+      url: `https://api.allorigins.win/get?url=${encodeURIComponent(stooqUrl)}`,
+      parse: async (r) => {
+        const w = await r.json();
+        return w && w.contents ? w.contents : "";
+      }
+    },
+    {
+      type: "stooq",
+      url: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(stooqUrl)}`,
+      parse: async (r) => await r.text()
     }
   ];
 
-  for (const p of proxies) {
+  for (const t of tasks) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 7000);
+    const timer = setTimeout(() => controller.abort(), 7500);
     try {
-      const resp = await fetch(p.url, { cache: "no-store", signal: controller.signal });
+      const resp = await fetch(t.url, { cache: "no-store", signal: controller.signal });
       clearTimeout(timer);
       if (!resp.ok) continue;
-      const json = await p.parse(resp);
-      const res = json?.chart?.result?.[0];
-      if (res && res.indicators?.quote?.[0]?.close) {
-        return res;
+
+      if (t.type === "yahoo") {
+        const json = await t.parse(resp);
+        const res = json?.chart?.result?.[0];
+        const q = res?.indicators?.quote?.[0];
+        if (!q || !q.close) continue;
+
+        const valid = [];
+        for (let i = 0; i < q.close.length; i++) {
+          if (q.high[i] != null && q.low[i] != null && q.close[i] != null) {
+            valid.push({ h: q.high[i], l: q.low[i], c: q.close[i] });
+          }
+        }
+        if (valid.length < 65) continue;
+
+        const meta = res.meta || {};
+        const closes = valid.map(x => x.c);
+        const curr = Math.round((meta.regularMarketPrice || closes[closes.length - 1]) * 100) / 100;
+        const prev = Math.round((meta.previousClose || closes[closes.length - 2] || curr) * 100) / 100;
+        const diff = Math.round((curr - prev) * 100) / 100;
+        const pct = prev ? Math.round((diff / prev) * 10000) / 100 : 0;
+
+        return {
+          symbol,
+          name: meta.shortName || symbol,
+          curr, diff, pct,
+          closes,
+          highs: valid.map(x => x.h),
+          lows: valid.map(x => x.l)
+        };
+      } else {
+        const csvText = await t.parse(resp);
+        if (!csvText || !csvText.includes("Date,Open,High,Low,Close")) continue;
+        const lines = csvText.trim().split("\n").slice(1);
+        const valid = [];
+        for (const line of lines) {
+          const cols = line.split(",");
+          if (cols.length >= 5) {
+            const h = parseFloat(cols[2]);
+            const l = parseFloat(cols[3]);
+            const c = parseFloat(cols[4]);
+            if (!isNaN(h) && !isNaN(l) && !isNaN(c) && c > 0) {
+              valid.push({ h, l, c });
+            }
+          }
+        }
+        if (valid.length < 65) continue;
+        const recent = valid.slice(-250);
+        const closes = recent.map(x => x.c);
+        const curr = Math.round(closes[closes.length - 1] * 100) / 100;
+        const prev = Math.round((closes[closes.length - 2] || curr) * 100) / 100;
+        const diff = Math.round((curr - prev) * 100) / 100;
+        const pct = prev ? Math.round((diff / prev) * 10000) / 100 : 0;
+
+        return {
+          symbol,
+          name: symbol,
+          curr, diff, pct,
+          closes,
+          highs: recent.map(x => x.h),
+          lows: recent.map(x => x.l)
+        };
       }
     } catch (e) {
       clearTimeout(timer);
@@ -1119,52 +1237,33 @@ async function fetchCustomSingleStock() {
     return;
   }
 
-  // 2. 判斷台股或美股，台股純數字自動準備 [.TW, .TWO] 雙候補
   const isTwPureNum = /^\d{4,6}[A-Z]?$/.test(rawInput);
   const isTwExplicit = rawInput.endsWith(".TW") || rawInput.endsWith(".TWO");
   const isTwCode = isTwPureNum || isTwExplicit;
-  const candidateSymbols = isTwPureNum
-    ? [`${rawInput}.TW`, `${rawInput}.TWO`]
-    : [rawInput];
   const market = isTwCode ? "TW" : "US";
 
   btn.disabled = true;
   btn.innerText = "查詢中...";
-  hintEl.innerHTML = `⏳ 正在透過三層備援線路抓取 <strong>${candidateSymbols[0]}</strong>（不消耗 GitHub 點數）...`;
+  hintEl.innerHTML = isTwCode
+    ? `⏳ 正在直連 FinMind 資料庫抓取台股 <strong>${bareCode}</strong>（免代理、零 GitHub 消耗）...`
+    : `⏳ 正在抓取美股 <strong>${rawInput}</strong> 歷史日線（零 GitHub 消耗）...`;
 
   try {
-    let res = null;
-    let matchedSymbol = candidateSymbols[0];
-
-    for (const sym of candidateSymbols) {
-      res = await fetchYahooWithMultiProxy(sym);
-      if (res) {
-        matchedSymbol = sym;
-        break;
+    let parsed = null;
+    if (isTwCode) {
+      parsed = await fetchTwStockViaFinMind(bareCode);
+      if (!parsed) {
+        parsed = await fetchGlobalStockWithFallback(`${bareCode}.TW`) || await fetchGlobalStockWithFallback(`${bareCode}.TWO`);
       }
+    } else {
+      parsed = await fetchGlobalStockWithFallback(rawInput);
     }
 
-    if (!res) {
-      throw new Error("三條備援線路均無回應或查無此代號（請檢查代號是否正確，或稍後再試）");
+    if (!parsed) {
+      throw new Error("查無此股票代號或免費數據源暫時忙碌（台股請輸入如 2454，美股如 PLTR）");
     }
 
-    const meta = res.meta || {};
-    const q = res.indicators.quote[0];
-    const valid = [];
-    for (let i = 0; i < q.close.length; i++) {
-      if (q.high[i] != null && q.low[i] != null && q.close[i] != null) {
-        valid.push({ h: q.high[i], l: q.low[i], c: q.close[i] });
-      }
-    }
-    if (valid.length < 65) throw new Error("該標的歷史交易日不足 65 天，無法建立箱體");
-
-    const closes = valid.map(x => x.c);
-    const highs = valid.map(x => x.h);
-    const lows = valid.map(x => x.l);
-    const curr = Math.round((meta.regularMarketPrice || closes[closes.length - 1]) * 100) / 100;
-    const prev = Math.round((meta.previousClose || closes[closes.length - 2] || curr) * 100) / 100;
-    const diff = Math.round((curr - prev) * 100) / 100;
-    const pct = prev ? Math.round((diff / prev) * 10000) / 100 : 0;
+    const { symbol: matchedSymbol, name: stockName, curr, diff, pct, closes, highs, lows } = parsed;
 
     const calcChg = (days) => {
       const base = closes.length > days ? closes[closes.length - 1 - days] : closes[0];
@@ -1197,7 +1296,7 @@ async function fetchCustomSingleStock() {
 
       return {
         symbol: matchedSymbol,
-        name: meta.shortName || matchedSymbol,
+        name: stockName,
         price: curr,
         diff, pct,
         diff_7d: c7.d, pct_7d: c7.p,
@@ -1219,9 +1318,9 @@ async function fetchCustomSingleStock() {
     customSingleCache[key] = {
       market,
       symbol: matchedSymbol,
-      name: meta.shortName || matchedSymbol,
+      name: stockName,
       row60: buildBoxObj(60),
-      row120: buildBoxObj(Math.min(120, valid.length))
+      row120: buildBoxObj(Math.min(120, closes.length))
     };
 
     selectedSingleKey = key;
@@ -1230,7 +1329,7 @@ async function fetchCustomSingleStock() {
 
     populateSingleStockDropdown();
     renderSingleStockReport();
-    hintEl.innerHTML = `✅ 已即時抓回 <strong>${matchedSymbol}</strong> 報價並完成分析（零 GitHub 消耗）。`;
+    hintEl.innerHTML = `✅ 已成功載入 <strong>${matchedSymbol} ${stockName}</strong> 並完成箱體健檢（零 GitHub 消耗）。`;
   } catch (err) {
     hintEl.innerHTML = `⚠️ 查詢失敗：${err.message}`;
   } finally {
