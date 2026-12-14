@@ -2691,11 +2691,18 @@ async function fetchCnyesHistorySeries(cnyesSymbol) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
   try {
-    const url = `https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=D&symbol=${encodeURIComponent(cnyesSymbol)}&from=${nowSec}&to=${pastSec}`;
-    const resp = await fetch(url, { cache: "no-store", signal: controller.signal });
+    // 同時並行抓取「歷史日線」與「最新即時報價」，確保收盤後價格 100% 同步
+    const histUrl  = `https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=D&symbol=${encodeURIComponent(cnyesSymbol)}&from=${nowSec}&to=${pastSec}`;
+    const quoteUrl = `https://ws.api.cnyes.com/ws/api/v1/quote/quotes/${encodeURIComponent(cnyesSymbol)}`;
+
+    const [histResp, quoteResp] = await Promise.all([
+      fetch(histUrl, { cache: "no-store", signal: controller.signal }),
+      fetch(quoteUrl, { cache: "no-store", signal: controller.signal }).catch(() => null)
+    ]);
     clearTimeout(timer);
-    if (!resp.ok) return null;
-    const json = await resp.json();
+    if (!histResp.ok) return null;
+
+    const json = await histResp.json();
     const d = json?.data;
     if (!d || !Array.isArray(d.c) || d.c.length < 20) return null;
 
@@ -2723,11 +2730,30 @@ async function fetchCnyesHistorySeries(cnyesSymbol) {
     }
     if (validC.length < 20) return null;
 
-    const qInfo = d.quote || {};
-    const curr = Math.round((qInfo["6"] != null ? Number(qInfo["6"]) : validC[validC.length - 1]) * 100) / 100;
-    const prev = Math.round((validC[validC.length - 2] || curr) * 100) / 100;
-    const diff = qInfo["11"] != null ? Math.round(Number(qInfo["11"]) * 100) / 100 : Math.round((curr - prev) * 100) / 100;
-    const pct  = qInfo["56"] != null ? Math.round(Number(qInfo["56"]) * 100) / 100 : (prev ? Math.round((diff / prev) * 10000) / 100 : 0);
+    // 讀取即時報價端點的最新收盤／成交價
+    let liveQ = null;
+    if (quoteResp && quoteResp.ok) {
+      const qJson = await quoteResp.json().catch(() => null);
+      if (Array.isArray(qJson?.data) && qJson.data[0]) {
+        liveQ = qJson.data[0];
+      }
+    }
+
+    const qInfo = liveQ || d.quote || {};
+    const curr = Math.round((qInfo["6"] != null && Number(qInfo["6"]) > 0 ? Number(qInfo["6"]) : validC[validC.length - 1]) * 100) / 100;
+    const prevClose = qInfo["21"] != null && Number(qInfo["21"]) > 0 ? Number(qInfo["21"]) : (validC[validC.length - 2] || curr);
+    const diff = qInfo["11"] != null ? Math.round(Number(qInfo["11"]) * 100) / 100 : Math.round((curr - prevClose) * 100) / 100;
+    const pct  = qInfo["56"] != null ? Math.round(Number(qInfo["56"]) * 100) / 100 : (prevClose ? Math.round((diff / prevClose) * 10000) / 100 : 0);
+
+    // 若今日最新收盤價尚未寫入歷史 K 線最後一根，將今日即時價格與高低點補進陣列尾端
+    if (curr > 0 && Math.abs(curr - validC[validC.length - 1]) > 0.001) {
+      const todayHigh = qInfo["12"] != null && Number(qInfo["12"]) > 0 ? Math.max(curr, Number(qInfo["12"])) : curr;
+      const todayLow  = qInfo["13"] != null && Number(qInfo["13"]) > 0 ? Math.min(curr, Number(qInfo["13"])) : curr;
+      validC.push(curr);
+      validH.push(todayHigh);
+      validL.push(todayLow);
+      validV.push(qInfo["800001"] != null ? Number(qInfo["800001"]) : 5000);
+    }
 
     return { curr, diff, pct, closes: validC, highs: validH, lows: validL, vols: validV };
   } catch (e) {
@@ -3570,30 +3596,6 @@ async function fetchCustomSingleStock(overrideSymbol, presetName) {
   const hintEl = document.getElementById("singleFetchHint");
   const btn = document.getElementById("customFetchBtn");
 
-  const bareCode = rawInput.replace(/\.TWO?$/, "");
-  const twMatch = (cachedData.TW?.swing_60?.prices || []).find(
-    p => p.symbol === rawInput || p.symbol === `${bareCode}.TW` || p.symbol === `${bareCode}.TWO` || p.name === rawInput
-  );
-  if (twMatch) {
-    selectedSingleKey = `TW:${twMatch.symbol}`;
-    populateSingleStockDropdown();
-    renderFavoritesPanel();
-    renderSingleStockReport();
-    hintEl.innerHTML = `✅ 已從本地快取載入 <strong>${twMatch.symbol} ${twMatch.name}</strong>（0 網路請求）。`;
-    return;
-  }
-  const usMatch = (cachedData.US?.swing_60?.prices || []).find(
-    p => p.symbol === rawInput || p.name.toUpperCase().includes(rawInput)
-  );
-  if (usMatch) {
-    selectedSingleKey = `US:${usMatch.symbol}`;
-    populateSingleStockDropdown();
-    renderFavoritesPanel();
-    renderSingleStockReport();
-    hintEl.innerHTML = `✅ 已從本地快取載入 <strong>${usMatch.symbol} ${usMatch.name}</strong>（0 網路請求）。`;
-    return;
-  }
-
   let resolvedInput = rawInput;
   let resolvedName = presetName || "";
   const dirByName = fullStockDirectory.find(x => x.name.toUpperCase() === rawInput || x.name.toUpperCase().includes(rawInput));
@@ -3610,8 +3612,8 @@ async function fetchCustomSingleStock(overrideSymbol, presetName) {
   const isTwCode = isTwPureNum || isTwExplicit;
 
   btn.disabled = true;
-  btn.innerText = "查詢中...";
-  hintEl.innerHTML = `⏳ 正在直連行情庫抓取 <strong>${resolvedInput} ${resolvedName}</strong>（零 GitHub 消耗）...`;
+  btn.innerText = "抓取最新價...";
+  hintEl.innerHTML = `⏳ 正在直連行情庫抓取 <strong>${resolvedInput} ${resolvedName}</strong> 最新盤中／收盤價（零 GitHub 消耗）...`;
 
   try {
     const cSyms = isTwCode
@@ -3620,7 +3622,8 @@ async function fetchCustomSingleStock(overrideSymbol, presetName) {
 
     let series = null;
     for (const cSym of cSyms) {
-      series = globalSeriesCache[cSym]?.series || await fetchCnyesHistorySeries(cSym);
+      // 強制抓取最新報價（不使用舊快取），確保與今日收盤價一致
+      series = await fetchCnyesHistorySeries(cSym);
       if (series) {
         globalSeriesCache[cSym] = { series, ts: Date.now() };
         break;
@@ -3643,7 +3646,7 @@ async function fetchCustomSingleStock(overrideSymbol, presetName) {
     const boxPair = buildBoxPairFromSeries(
       matchedSymbol, stockName, series.curr, series.diff, series.pct,
       series.closes, series.highs, series.lows,
-      "瀏覽器直連行情庫即時運算（零 GitHub 點數消耗）"
+      "已同步最新即時／收盤報價（零 GitHub 點數消耗）"
     );
 
     const resultObj = {
@@ -3663,7 +3666,7 @@ async function fetchCustomSingleStock(overrideSymbol, presetName) {
     populateSingleStockDropdown();
     renderFavoritesPanel();
     renderSingleStockReport();
-    hintEl.innerHTML = `✅ 已成功載入 <strong>${resultObj.symbol} ${resultObj.name}</strong>（零 GitHub 消耗）。`;
+    hintEl.innerHTML = `✅ 已同步最新報價：<strong>${resultObj.symbol} ${resultObj.name}</strong>（現價 ${resultObj.market === "US" ? "$" : ""}${series.curr}）。`;
   } catch (err) {
     hintEl.innerHTML = `⚠️ ${err.message}`;
   } finally {
