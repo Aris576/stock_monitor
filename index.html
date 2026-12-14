@@ -38,7 +38,7 @@
   .btn-cloud:disabled { background: #475569; color: #cbd5e1; cursor: not-allowed; }
   .btn-amber { background: #d97706; }
   .btn-amber:hover:not(:disabled) { background: #b45309; }
-  .btn-amber:disabled { background: #475569; cursor: not-allowed; }
+  .btn-amber:disabled { background: #475569; color: #cbd5e1; cursor: not-allowed; }
   .btn-key { background: #334155; color: #cbd5e1; border: 1px solid #475569; }
   .btn-purple { background: #7c3aed; }
   .btn-purple:hover:not(:disabled) { background: #6d28d9; }
@@ -107,6 +107,29 @@
 
   .btn-jump-diag { background: rgba(124, 58, 237, 0.2); color: #c4b5fd; border: 1px solid #7c3aed; padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
   .btn-jump-diag:hover { background: #7c3aed; color: #ffffff; }
+
+  /* ================= ⭐ 我的最愛星號與專屬管理區樣式 ================= */
+  .btn-fav-star { background: rgba(30, 41, 59, 0.9); color: #94a3b8; border: 1px solid #475569; padding: 5px 9px; border-radius: 6px; font-size: 0.78rem; font-weight: bold; cursor: pointer; transition: 0.2s; white-space: nowrap; }
+  .btn-fav-star:hover { border-color: #fbbf24; color: #fde047; }
+  .btn-fav-star.is-fav { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border-color: #f59e0b; }
+
+  .fav-panel { background: linear-gradient(135deg, #251e12 0%, #1e293b 100%); border: 1px solid rgba(251, 191, 36, 0.5); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+  .fav-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .fav-title { font-size: 0.95rem; font-weight: bold; color: #fbbf24; display: flex; align-items: center; gap: 6px; }
+  .fav-chips-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .fav-chip { background: #0f172a; border: 1px solid #475569; border-radius: 9px; padding: 7px 11px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; transition: 0.2s; }
+  .fav-chip:hover { border-color: #fbbf24; transform: translateY(-1px); }
+  .fav-chip.active { border-color: #fbbf24; background: rgba(245, 158, 11, 0.16); box-shadow: 0 0 0 1px #fbbf24; }
+  .fav-chip-code { font-weight: 800; color: #fbbf24; font-size: 0.88rem; }
+  .fav-chip-name { color: #f8fafc; font-size: 0.85rem; }
+  .fav-chip-del { color: #94a3b8; font-size: 0.78rem; padding: 1px 5px; border-radius: 4px; border: 1px solid transparent; }
+  .fav-chip-del:hover { color: #f87171; border-color: #f87171; background: rgba(248, 113, 113, 0.12); }
+
+  .fav-picker-drawer { background: #0f172a; border: 1px solid #475569; border-radius: 10px; padding: 12px; margin-top: 10px; display: none; }
+  .fav-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 7px; max-height: 240px; overflow-y: auto; margin-top: 8px; padding-right: 4px; }
+  .fav-pick-item { background: #1e293b; border: 1px solid #334155; border-radius: 7px; padding: 6px 9px; font-size: 0.82rem; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: 0.15s; }
+  .fav-pick-item:hover { border-color: #fbbf24; }
+  .fav-pick-item.checked { background: rgba(245, 158, 11, 0.16); border-color: #f59e0b; color: #fde68a; }
 
   /* ================= 2. 👑 龍頭股區間專屬樣式 ================= */
   .ld-banner { background: linear-gradient(135deg, #291d0e 0%, #0f172a 100%); border: 1px solid rgba(245, 158, 11, 0.55); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
@@ -303,10 +326,12 @@
       grid-column: 1 / -1;
       padding: 4px 0 0 0;
       border: none;
+      display: flex;
+      gap: 6px;
     }
     tbody td.action-cell::before { display: none; }
     tbody td.action-cell .btn-analyze, tbody td.action-cell .btn-jump-diag {
-      width: 100%;
+      flex: 1;
       padding: 8px;
       font-size: 0.86rem;
       text-align: center;
@@ -357,11 +382,37 @@
     <div id="sectorTablesContainer"></div>
   </div>
 
-  <!-- 2. 👑 龍頭股獨立專區（各大產業龍頭現價 ＋ 60日箱體區間水位 ＋ 買賣價帶） -->
+  <!-- 2. 👑 龍頭股獨立專區 -->
   <div id="leaderSection" style="display:none;"></div>
 
-  <!-- 3. 單一個股深度診斷分頁 -->
+  <!-- 3. 單一個股深度診斷分頁（含「⭐ 我的最愛專區」） -->
   <div id="singleSection" style="display:none;">
+    <!-- ⭐ 我的最愛專區 -->
+    <div class="fav-panel" id="favoriteStocksPanel">
+      <div class="fav-header">
+        <div class="fav-title">
+          <span>⭐ 我的最愛專區</span>
+          <span class="badge" id="favCountBadge" style="background:rgba(245,158,11,0.22); color:#fde68a;">0 檔</span>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn-fav-star is-fav" onclick="toggleFavPickerDrawer()" id="toggleFavPickerBtn">➕ 從個股清單勾選</button>
+        </div>
+      </div>
+      <div id="favoriteChipsContainer" class="fav-chips-grid"></div>
+      <div style="font-size:0.74rem; color:#94a3b8; margin-top:7px;">
+        💡 點擊上方最愛卡片可直接切換觀看完整箱體診斷；在任何個股診斷標題旁或行情表按「⭐」也能加入／移除。
+      </div>
+
+      <!-- 批次勾選管理抽屜 -->
+      <div id="favPickerDrawer" class="fav-picker-drawer">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <input type="text" id="favPickerSearch" placeholder="篩選個股代號或名稱（如 6282、3037、台積電、NVDA）..." oninput="renderFavPickerList()" style="flex:1; min-width:200px; padding:7px 11px; font-size:0.84rem; border-color:#f59e0b;">
+          <button class="btn-fav-star" onclick="toggleFavPickerDrawer()">🔼 完成並收合</button>
+        </div>
+        <div id="favPickerListGrid" class="fav-picker-grid"></div>
+      </div>
+    </div>
+
     <div class="sg-control-grid">
       <div class="sg-box">
         <span class="sg-label">🔎 智慧搜尋（支援全上市 ~1,085 檔代號或股名如 24、神基、PLTR 即時聯想）</span>
@@ -520,7 +571,127 @@ const SAFE_LIMITS = {
   MAX_POLL_ATTEMPTS: 5
 };
 
-/* ================= 2. 👑 台灣各產業龍頭股獨立資料庫（含波段區間定位） ================= */
+/* ================= ⭐ 我的最愛管理系統（localStorage 永久保存） ================= */
+const DEFAULT_FAVORITES = [
+  { symbol: "6282.TW", name: "康舒" },
+  { symbol: "3037.TW", name: "欣興" },
+  { symbol: "2330.TW", name: "台積電" },
+  { symbol: "0050.TW", name: "元大台灣50" },
+  { symbol: "00919.TW", name: "群益台灣精選高息" }
+];
+
+let favoriteStocks = [];
+let isFavPickerOpen = false;
+
+function loadFavorites() {
+  try {
+    const raw = localStorage.getItem("user_favorite_stocks_v1");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        favoriteStocks = parsed;
+        return;
+      }
+    }
+  } catch (e) {}
+  favoriteStocks = [...DEFAULT_FAVORITES];
+  saveFavorites();
+}
+
+function saveFavorites() {
+  try {
+    localStorage.setItem("user_favorite_stocks_v1", JSON.stringify(favoriteStocks));
+  } catch (e) {}
+}
+
+function isFavoriteStock(symbol) {
+  return favoriteStocks.some(f => f.symbol === symbol);
+}
+
+function toggleFavoriteStock(symbol, name, event) {
+  if (event) event.stopPropagation();
+  const idx = favoriteStocks.findIndex(f => f.symbol === symbol);
+  if (idx >= 0) {
+    favoriteStocks.splice(idx, 1);
+  } else {
+    const dirMatch = fullStockDirectory.find(x => x.symbol === symbol);
+    const finalName = name || (dirMatch ? dirMatch.name : symbol);
+    favoriteStocks.unshift({ symbol, name: finalName });
+  }
+  saveFavorites();
+  renderFavoritesPanel();
+  if (isFavPickerOpen) renderFavPickerList();
+  if (currentMarket === "SINGLE") renderSingleStockReport();
+  if (currentMarket === "LEADER") renderLeaderPage();
+}
+
+function renderFavoritesPanel() {
+  const badgeEl = document.getElementById("favCountBadge");
+  const chipsEl = document.getElementById("favoriteChipsContainer");
+  if (!badgeEl || !chipsEl) return;
+
+  badgeEl.innerText = `${favoriteStocks.length} 檔`;
+
+  if (!favoriteStocks.length) {
+    chipsEl.innerHTML = `<div style="color:#94a3b8; font-size:0.84rem;">目前尚無我的最愛標的，請點擊右上角「➕ 從個股清單勾選」或於下方個股診斷標題旁按「⭐ 加入我的最愛」。</div>`;
+    return;
+  }
+
+  const activeSym = selectedSingleKey.includes(":") ? selectedSingleKey.split(":")[1] : selectedSingleKey;
+  chipsEl.innerHTML = favoriteStocks.map(f => {
+    const isAct = activeSym === f.symbol;
+    return `
+      <div class="fav-chip ${isAct ? 'active' : ''}" onclick="openFavoriteStock('${f.symbol}', '${f.name.replace(/'/g, "")}')" title="點擊立刻觀看 ${f.symbol} ${f.name} 診斷">
+        <span class="fav-chip-code">★ ${f.symbol}</span>
+        <span class="fav-chip-name">${f.name}</span>
+        <span class="fav-chip-del" onclick="toggleFavoriteStock('${f.symbol}', '${f.name.replace(/'/g, "")}', event)" title="從我的最愛移除">✕</span>
+      </div>
+    `;
+  }).join("");
+}
+
+async function openFavoriteStock(symbol, name) {
+  const inputEl = document.getElementById("customTickerInput");
+  if (inputEl) inputEl.value = symbol;
+  await fetchCustomSingleStock(symbol, name);
+  renderFavoritesPanel();
+}
+
+function toggleFavPickerDrawer() {
+  isFavPickerOpen = !isFavPickerOpen;
+  const drawer = document.getElementById("favPickerDrawer");
+  const btn = document.getElementById("toggleFavPickerBtn");
+  if (!drawer) return;
+  drawer.style.display = isFavPickerOpen ? "block" : "none";
+  if (btn) btn.innerText = isFavPickerOpen ? "🔼 收合勾選清單" : "➕ 從個股清單勾選";
+  if (isFavPickerOpen) {
+    rebuildSearchDirectory();
+    renderFavPickerList();
+  }
+}
+
+function renderFavPickerList() {
+  const gridEl = document.getElementById("favPickerListGrid");
+  const searchEl = document.getElementById("favPickerSearch");
+  if (!gridEl) return;
+
+  const q = (searchEl?.value || "").trim().toUpperCase();
+  const list = fullStockDirectory
+    .filter(item => !q || item.code.includes(q) || item.symbol.includes(q) || item.name.toUpperCase().includes(q))
+    .slice(0, 60);
+
+  gridEl.innerHTML = list.map(item => {
+    const checked = isFavoriteStock(item.symbol);
+    return `
+      <div class="fav-pick-item ${checked ? 'checked' : ''}" onclick="toggleFavoriteStock('${item.symbol}', '${item.name.replace(/'/g, "")}')">
+        <span><strong>${item.symbol.replace(".TW", "")}</strong> ${item.name}</span>
+        <span>${checked ? "★ 已選" : "☆ 加入"}</span>
+      </div>
+    `;
+  }).join("");
+}
+
+/* ================= 2. 👑 台灣各產業龍頭股獨立資料庫 ================= */
 const LEADER_GROUPS = [
   {
     key: "SEMI_IC",
@@ -607,7 +778,7 @@ const LEADER_GROUPS = [
   }
 ];
 
-/* ================= 內建備援上市類股清單（當動態全市場接口異常時自動啟用） ================= */
+/* ================= 內建備援上市類股清單 ================= */
 const FALLBACK_SECTOR_CATEGORIES = {
   TW_INDEX: {
     label: "🇹🇼 大盤與核心權值（備援精選）",
@@ -879,9 +1050,9 @@ const US_POOL_CONFIG = [
 
 let currentMarket = "QUOTE";
 let currentSectorKey = "ALL";
-let dynamicTwseUniverse = []; // 動態撈取的全上市 ~1,085 家公司清單
-let dynamicSectorMap = {};    // { industryName: [ { code, symbol, name, cSym }, ... ] }
-let batchQuoteMap = {};       // { cSym: { price, diff, pct, ts } }
+let dynamicTwseUniverse = [];
+let dynamicSectorMap = {};
+let batchQuoteMap = {};
 let isDynamicAllMode = false;
 let globalSeriesCache = {};
 let isSectorLoading = false;
@@ -898,7 +1069,7 @@ let breakoutLastSyncTime = "";
 
 let cachedData = { TW: null, US: null };
 let customSingleCache = {};
-let selectedSingleKey = "TW:2330.TW";
+let selectedSingleKey = "TW:6282.TW";
 let isLocalUpdating = false;
 let isCloudUpdating = false;
 let isGuruSyncing = false;
@@ -925,6 +1096,7 @@ const BUILTIN_STOCK_DIRECTORY = [
   { code: "2885", symbol: "2885.TW", name: "元大金", market: "TW" },
   { code: "2883", symbol: "2883.TW", name: "凱基金", market: "TW" },
   { code: "3037", symbol: "3037.TW", name: "欣興", market: "TW" },
+  { code: "6282", symbol: "6282.TW", name: "康舒", market: "TW" },
   { code: "3005", symbol: "3005.TW", name: "神基", market: "TW" },
   { code: "2049", symbol: "2049.TW", name: "上銀", market: "TW" },
   { code: "2359", symbol: "2359.TW", name: "所羅門", market: "TW" },
@@ -1391,7 +1563,7 @@ async function fetchAllTwseUniverseList(force = false) {
     const seen = new Set();
     const items = [];
     rows.forEach(r => {
-      if (r.type !== "twse") return; // 只取台灣證券交易所「上市公司」
+      if (r.type !== "twse") return;
       if (!r.stock_id || !r.stock_name) return;
       if (!/^\d{4}[A-Z]?$/.test(r.stock_id)) return;
       if (seen.has(r.stock_id)) return;
@@ -1417,7 +1589,6 @@ async function fetchAllTwseUniverseList(force = false) {
   return null;
 }
 
-// 批次快速抓取多檔即時報價（一次 75 檔，1,085 檔約 15 次請求、2 秒完成）
 async function fetchCnyesBatchQuotes(cSymList) {
   if (!cSymList || !cSymList.length) return {};
   const resultMap = {};
@@ -1484,7 +1655,6 @@ function buildDynamicSectorMenu() {
     }).join("");
     pillsEl.innerHTML = allPill + topPills;
   } else {
-    // 備援模式選單
     const keys = Object.keys(FALLBACK_SECTOR_CATEGORIES);
     let optHtml = `<option value="ALL">🌐 全部上市類股總覽（備援模式：精選 140+ 檔上市龍頭）</option>`;
     keys.forEach(k => {
@@ -1529,7 +1699,6 @@ async function loadDynamicAllTwseQuotes(force = false) {
 
   const btn = document.getElementById("quoteRefreshBtn");
   const summaryEl = document.getElementById("sectorTrendSummary");
-  const tablesEl = document.getElementById("sectorTablesContainer");
 
   if (btn) {
     btn.disabled = true;
@@ -1537,7 +1706,6 @@ async function loadDynamicAllTwseQuotes(force = false) {
   }
 
   try {
-    // 1. 嘗試動態撈取全部 ~1,085 家上市公司名單
     if (!dynamicTwseUniverse.length || force) {
       if (summaryEl && Object.keys(batchQuoteMap).length === 0) {
         summaryEl.innerHTML = `
@@ -1557,7 +1725,7 @@ async function loadDynamicAllTwseQuotes(force = false) {
         });
         dynamicSectorMap = grouped;
         isDynamicAllMode = true;
-        rebuildSearchDirectory(); // 同步更新智慧搜尋字典
+        rebuildSearchDirectory();
       } else {
         isDynamicAllMode = false;
       }
@@ -1565,7 +1733,6 @@ async function loadDynamicAllTwseQuotes(force = false) {
 
     buildDynamicSectorMenu();
 
-    // 2. 若成功取得全上市 ~1,085 家名單，執行批次報價抓取
     if (isDynamicAllMode && dynamicTwseUniverse.length >= 800) {
       const nowTs = Date.now();
       const allCSyms = ["TWS:TSE01:INDEX", ...dynamicTwseUniverse.map(x => x.cSym)];
@@ -1584,7 +1751,6 @@ async function loadDynamicAllTwseQuotes(force = false) {
         Object.assign(batchQuoteMap, batchRes);
       }
 
-      // 確認批次報價是否成功抓回足夠數量；若外部批次接口被擋則自動退回備援模式
       if (Object.keys(batchQuoteMap).length >= 300) {
         const now = new Date();
         const pad = (n) => String(n).padStart(2, "0");
@@ -1597,7 +1763,6 @@ async function loadDynamicAllTwseQuotes(force = false) {
       }
     }
 
-    // 3. 自動容錯備援：當動態全市場接口抓不到時，啟用內建精選上市類股清單
     await runFallbackSectorMode(force);
   } finally {
     isSectorLoading = false;
@@ -1612,7 +1777,6 @@ async function renderDynamicAllTwseView(updatedStr) {
   const summaryEl = document.getElementById("sectorTrendSummary");
   const tablesEl = document.getElementById("sectorTablesContainer");
 
-  // 統計全市場 30+ 產業強弱與全體上市漲跌家數
   let totalUp = 0, totalDn = 0, totalFlat = 0;
   const allLiveStocks = [];
   const sectorRanks = [];
@@ -1656,7 +1820,6 @@ async function renderDynamicAllTwseView(updatedStr) {
     ? `加權指數：<strong>${idxQuote.price}</strong>（<span class="${idxQuote.pct >= 0 ? 'red-text' : 'green-text'}">${idxQuote.pct >= 0 ? '+' : ''}${idxQuote.pct}%</span>）`
     : "";
 
-  // 檢視 A：全部上市類股總覽
   if (currentSectorKey === "ALL" || !currentSectorKey.startsWith("DYN:")) {
     const strongest = sectorRanks[0];
     const weakest = sectorRanks[sectorRanks.length - 1];
@@ -1697,7 +1860,6 @@ async function renderDynamicAllTwseView(updatedStr) {
       `;
     }
 
-    // 下方顯示「今日全上市漲幅前 15 名」與「今日全上市跌幅前 15 名」
     const topGainers = [...allLiveStocks].sort((a, b) => b.pct - a.pct).slice(0, 15);
     const topLosers  = [...allLiveStocks].sort((a, b) => a.pct - b.pct).slice(0, 15);
 
@@ -1705,6 +1867,7 @@ async function renderDynamicAllTwseView(updatedStr) {
       const rowsHtml = list.map(r => {
         const cls = r.pct > 0 ? "red-text" : (r.pct < 0 ? "green-text" : "");
         const sgn = r.pct > 0 ? "+" : "";
+        const favCls = isFavoriteStock(r.symbol) ? "btn-fav-star is-fav" : "btn-fav-star";
         return `
           <tr>
             <td class="stock-header">
@@ -1713,7 +1876,10 @@ async function renderDynamicAllTwseView(updatedStr) {
             </td>
             <td data-label="最新現價" class="${cls}"><strong>${r.price}</strong></td>
             <td data-label="今日漲跌(%)" class="${cls}">${sgn}${r.diff} (${sgn}${r.pct}%)</td>
-            <td class="action-cell"><button class="btn-jump-diag" onclick="jumpToSingleDiag('${r.symbol}', '${r.name.replace(/'/g, "")}')">🔍 個股診斷</button></td>
+            <td class="action-cell">
+              <button class="${favCls}" onclick="toggleFavoriteStock('${r.symbol}', '${r.name.replace(/'/g, "")}', event)">${isFavoriteStock(r.symbol) ? "★" : "☆"}</button>
+              <button class="btn-jump-diag" onclick="jumpToSingleDiag('${r.symbol}', '${r.name.replace(/'/g, "")}')">🔍 診斷</button>
+            </td>
           </tr>
         `;
       }).join("");
@@ -1722,7 +1888,7 @@ async function renderDynamicAllTwseView(updatedStr) {
           <h2>${title}</h2>
           <table>
             <thead>
-              <tr><th>代號 / 名稱</th><th>現價</th><th>今日漲跌(%)</th><th>診斷</th></tr>
+              <tr><th>代號 / 名稱</th><th>現價</th><th>今日漲跌(%)</th><th>操作</th></tr>
             </thead>
             <tbody>${rowsHtml}</tbody>
           </table>
@@ -1741,7 +1907,6 @@ async function renderDynamicAllTwseView(updatedStr) {
     return;
   }
 
-  // 檢視 B：點選單一動態產業，列出該產業全部上市公司明細
   const indName = currentSectorKey.replace(/^DYN:/, "");
   const secData = sectorRanks.find(s => s.industry === indName);
   if (!secData) return;
@@ -1783,6 +1948,7 @@ async function renderDynamicAllTwseView(updatedStr) {
   const rowsHtml = secData.items.map(r => {
     const cls = r.pct > 0 ? "red-text" : (r.pct < 0 ? "green-text" : "");
     const sgn = r.pct > 0 ? "+" : "";
+    const favCls = isFavoriteStock(r.symbol) ? "btn-fav-star is-fav" : "btn-fav-star";
     return `
       <tr>
         <td class="stock-header">
@@ -1791,7 +1957,10 @@ async function renderDynamicAllTwseView(updatedStr) {
         </td>
         <td data-label="最新現價" class="${cls}"><strong>${r.price}</strong></td>
         <td data-label="今日漲跌(%)" class="${cls}">${sgn}${r.diff} (${sgn}${r.pct}%)</td>
-        <td class="action-cell"><button class="btn-jump-diag" onclick="jumpToSingleDiag('${r.symbol}', '${r.name.replace(/'/g, "")}')">🔍 深度診斷與箱體</button></td>
+        <td class="action-cell">
+          <button class="${favCls}" onclick="toggleFavoriteStock('${r.symbol}', '${r.name.replace(/'/g, "")}', event)">${isFavoriteStock(r.symbol) ? "★ 最愛" : "☆ 最愛"}</button>
+          <button class="btn-jump-diag" onclick="jumpToSingleDiag('${r.symbol}', '${r.name.replace(/'/g, "")}')">🔍 深度診斷</button>
+        </td>
       </tr>
     `;
   }).join("");
@@ -1806,7 +1975,7 @@ async function renderDynamicAllTwseView(updatedStr) {
               <th>代號 / 名稱</th>
               <th>最新現價 (TWD)</th>
               <th>今日漲跌(%)</th>
-              <th>波段診斷</th>
+              <th>操作</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
@@ -1816,7 +1985,6 @@ async function renderDynamicAllTwseView(updatedStr) {
   }
 }
 
-// 備援模式：當動態全市場接口抓不到時，退回內建精選上市類股清單
 async function runFallbackSectorMode(force) {
   const targetKeys = (currentSectorKey === "ALL" || !FALLBACK_SECTOR_CATEGORIES[currentSectorKey])
     ? Object.keys(FALLBACK_SECTOR_CATEGORIES)
@@ -1870,6 +2038,7 @@ async function runFallbackSectorMode(force) {
       const bodyHtml = b.rows.map(r => {
         const cls = r.pct > 0 ? "red-text" : (r.pct < 0 ? "green-text" : "");
         const sgn = r.pct > 0 ? "+" : "";
+        const favCls = isFavoriteStock(r.symbol) ? "btn-fav-star is-fav" : "btn-fav-star";
         return `
           <tr>
             <td class="stock-header"><span><strong>${r.symbol}</strong> ${r.name}</span><span class="badge">${r.isIndex ? "指數" : "上市"}</span></td>
@@ -1877,7 +2046,7 @@ async function runFallbackSectorMode(force) {
             <td data-label="今日漲跌(%)" class="${cls}">${sgn}${r.diff} (${sgn}${r.pct}%)</td>
             <td data-label="7日漲跌(%)">${r.pct_7d != null ? (r.pct_7d > 0 ? "+" : "") + r.pct_7d + "%" : "—"}</td>
             <td data-label="30日漲跌(%)">${r.pct_30d != null ? (r.pct_30d > 0 ? "+" : "") + r.pct_30d + "%" : "—"}</td>
-            <td class="action-cell">${r.isIndex ? `<span class="badge">大盤指標</span>` : `<button class="btn-jump-diag" onclick="jumpToSingleDiag('${r.symbol}', '${r.name}')">🔍 個股診斷</button>`}</td>
+            <td class="action-cell">${r.isIndex ? `<span class="badge">大盤指標</span>` : `<button class="${favCls}" onclick="toggleFavoriteStock('${r.symbol}', '${r.name}', event)">${isFavoriteStock(r.symbol) ? "★ 最愛" : "☆ 最愛"}</button> <button class="btn-jump-diag" onclick="jumpToSingleDiag('${r.symbol}', '${r.name}')">🔍 診斷</button>`}</td>
           </tr>
         `;
       }).join("");
@@ -1885,7 +2054,7 @@ async function runFallbackSectorMode(force) {
         <div class="card">
           <h2>${b.cat.label}（均漲跌 ${b.stats.avgPct > 0 ? "+" : ""}${b.stats.avgPct}%）</h2>
           <table>
-            <thead><tr><th>代號 / 名稱</th><th>現價</th><th>今日漲跌(%)</th><th>7日(%)</th><th>30日(%)</th><th>診斷</th></tr></thead>
+            <thead><tr><th>代號 / 名稱</th><th>現價</th><th>今日漲跌(%)</th><th>7日(%)</th><th>30日(%)</th><th>操作</th></tr></thead>
             <tbody>${bodyHtml}</tbody>
           </table>
         </div>
@@ -1999,12 +2168,16 @@ function renderLeaderPage() {
     const rowsHtml = g.stocks.map(st => {
       const s = globalSeriesCache[st.cSym]?.series;
       const box = calcLeaderBoxStats(s);
+      const favCls = isFavoriteStock(st.symbol) ? "btn-fav-star is-fav" : "btn-fav-star";
       if (!box) {
         return `
           <tr>
             <td class="stock-header"><span><strong>${st.symbol}</strong> ${st.name}</span><span class="badge">${st.role}</span></td>
-            <td data-label="最新現價" colspan="5" style="color:#94a3b8;">正在計算區間報價...</td>
-            <td class="action-cell"><button class="btn-jump-diag" onclick="jumpToSingleDiag('${st.symbol}', '${st.name}')">🔍 診斷</button></td>
+            <td data-label="最新現價" colspan="4" style="color:#94a3b8;">正在計算區間報價...</td>
+            <td class="action-cell">
+              <button class="${favCls}" onclick="toggleFavoriteStock('${st.symbol}', '${st.name}', event)">${isFavoriteStock(st.symbol) ? "★ 最愛" : "☆ 最愛"}</button>
+              <button class="btn-jump-diag" onclick="jumpToSingleDiag('${st.symbol}', '${st.name}')">🔍 診斷</button>
+            </td>
           </tr>
         `;
       }
@@ -2026,7 +2199,10 @@ function renderLeaderPage() {
           </td>
           <td data-label="低吸買區" class="green-text">${box.buyZone}</td>
           <td data-label="高拋賣區" class="gold-text">${box.sellZone}</td>
-          <td class="action-cell"><button class="btn-jump-diag" onclick="jumpToSingleDiag('${st.symbol}', '${st.name}')">🔍 深度診斷</button></td>
+          <td class="action-cell">
+            <button class="${favCls}" onclick="toggleFavoriteStock('${st.symbol}', '${st.name}', event)">${isFavoriteStock(st.symbol) ? "★ 最愛" : "☆ 最愛"}</button>
+            <button class="btn-jump-diag" onclick="jumpToSingleDiag('${st.symbol}', '${st.name}')">🔍 診斷</button>
+          </td>
         </tr>
       `;
     }).join("");
@@ -2961,7 +3137,7 @@ async function buildMarketDataClientSide(market) {
   };
 }
 
-/* ================= 1. 純本地直連更新（絕不自動觸發 GitHub Actions） ================= */
+/* ================= 1. 純本地直連更新 ================= */
 async function runLocalDirectUpdate() {
   if (isLocalUpdating) return;
   const m = currentMarket;
@@ -2992,7 +3168,7 @@ async function runLocalDirectUpdate() {
   }
 }
 
-/* ================= 2. 獨立手動雲端備援（必須親自點擊 ＋ 二次確認才會觸發） ================= */
+/* ================= 2. 獨立手動雲端備援 ================= */
 async function manualTriggerGithubCloud() {
   const state = getRateState();
 
@@ -3076,7 +3252,7 @@ async function manualTriggerGithubCloud() {
   }
 }
 
-/* ================= 3. 單一個股深度診斷與智慧聯想搜尋引擎（零點數消耗） ================= */
+/* ================= 3. 單一個股深度診斷與智慧聯想搜尋引擎 ================= */
 function rebuildSearchDirectory() {
   const map = new Map();
 
@@ -3084,7 +3260,6 @@ function rebuildSearchDirectory() {
     map.set(item.symbol, { ...item, inPool: false });
   });
 
-  // 合併動態撈取的全上市 ~1,085 家公司名單
   dynamicTwseUniverse.forEach(item => {
     if (!map.has(item.symbol)) {
       map.set(item.symbol, { code: item.code, symbol: item.symbol, name: item.name, market: "TW", inPool: false });
@@ -3242,6 +3417,8 @@ document.addEventListener("click", (e) => {
 });
 
 async function initSingleStockPage() {
+  loadFavorites();
+  renderFavoritesPanel();
   if (!cachedData.TW) await fetchMarketJsonSilent("TW");
   if (!cachedData.US) await fetchMarketJsonSilent("US");
   rebuildSearchDirectory();
@@ -3258,6 +3435,16 @@ function populateSingleStockDropdown() {
   const customKeys = Object.keys(customSingleCache);
 
   let html = "";
+  if (favoriteStocks.length) {
+    html += `<optgroup label="⭐ 我的最愛自選股 (${favoriteStocks.length} 檔)">`;
+    favoriteStocks.forEach(f => {
+      const isUs = !f.symbol.endsWith(".TW") && !f.symbol.endsWith(".TWO");
+      const valKey = isUs ? `US:${f.symbol}` : `TW:${f.symbol}`;
+      html += `<option value="${valKey}">★ ${f.symbol} ${f.name}</option>`;
+    });
+    html += `</optgroup>`;
+  }
+
   if (customKeys.length) {
     html += `<optgroup label="🔎 剛查詢過的標的">`;
     customKeys.forEach(k => {
@@ -3293,7 +3480,7 @@ function populateSingleStockDropdown() {
   }
 }
 
-function onSelectSingleStock() {
+async function onSelectSingleStock() {
   const sel = document.getElementById("singleStockSelect");
   selectedSingleKey = sel.value;
   const isUS = selectedSingleKey.startsWith("US:") || (customSingleCache[selectedSingleKey]?.market === "US");
@@ -3302,6 +3489,13 @@ function onSelectSingleStock() {
     if (isUS && parseFloat(budgetEl.value) === 100000) budgetEl.value = 3000;
     if (!isUS && parseFloat(budgetEl.value) === 3000) budgetEl.value = 100000;
   }
+  const pair = getSingleStockPair(selectedSingleKey);
+  if (!pair && selectedSingleKey.includes(":")) {
+    const sym = selectedSingleKey.split(":")[1];
+    await fetchCustomSingleStock(sym, "");
+    return;
+  }
+  renderFavoritesPanel();
   renderSingleStockReport();
 }
 
@@ -3383,6 +3577,7 @@ async function fetchCustomSingleStock(overrideSymbol, presetName) {
   if (twMatch) {
     selectedSingleKey = `TW:${twMatch.symbol}`;
     populateSingleStockDropdown();
+    renderFavoritesPanel();
     renderSingleStockReport();
     hintEl.innerHTML = `✅ 已從本地快取載入 <strong>${twMatch.symbol} ${twMatch.name}</strong>（0 網路請求）。`;
     return;
@@ -3393,6 +3588,7 @@ async function fetchCustomSingleStock(overrideSymbol, presetName) {
   if (usMatch) {
     selectedSingleKey = `US:${usMatch.symbol}`;
     populateSingleStockDropdown();
+    renderFavoritesPanel();
     renderSingleStockReport();
     hintEl.innerHTML = `✅ 已從本地快取載入 <strong>${usMatch.symbol} ${usMatch.name}</strong>（0 網路請求）。`;
     return;
@@ -3465,6 +3661,7 @@ async function fetchCustomSingleStock(overrideSymbol, presetName) {
     else document.getElementById("userBudgetInput").value = 100000;
 
     populateSingleStockDropdown();
+    renderFavoritesPanel();
     renderSingleStockReport();
     hintEl.innerHTML = `✅ 已成功載入 <strong>${resultObj.symbol} ${resultObj.name}</strong>（零 GitHub 消耗）。`;
   } catch (err) {
@@ -3481,6 +3678,9 @@ function getSingleStockPair(key) {
     return customSingleCache[key] || null;
   }
   const [mkt, sym] = key.split(":");
+  if (customSingleCache[`CUSTOM:${sym}`]) {
+    return customSingleCache[`CUSTOM:${sym}`];
+  }
   const data = cachedData[mkt];
   if (!data) return null;
 
@@ -3512,13 +3712,14 @@ function renderSingleStockReport() {
   const reportEl = document.getElementById("singleReportArea");
   const pair = getSingleStockPair(selectedSingleKey);
   if (!pair) {
-    reportEl.innerHTML = `<div class="card"><p style="color:#94a3b8; margin:0;">請從上方搜尋代號或名稱，或由下拉選單選擇一檔股票。</p></div>`;
+    reportEl.innerHTML = `<div class="card"><p style="color:#94a3b8; margin:0;">請從上方「⭐ 我的最愛專區」點選股票，或搜尋代號／名稱。</p></div>`;
     return;
   }
 
   const { market, symbol, name, row60, row120 } = pair;
   const prefix = market === "US" ? "$" : "";
   const curr = parseFloat(row60.price);
+  const favActive = isFavoriteStock(symbol);
 
   const pDay = formatPerfBadge(row60.diff, row60.pct, market);
   const p7   = formatPerfBadge(row60.diff_7d, row60.pct_7d, market);
@@ -3652,6 +3853,9 @@ function renderSingleStockReport() {
             <span style="font-size:1.25rem; font-weight:800; color:#f8fafc;">${symbol} ${name}</span>
             <span class="badge">${market === "TW" ? "🇹🇼 台股" : "🇺🇸 美股"}</span>
             <span class="badge" style="background:#4c1d95; color:#ddd6fe;">${row60.status}</span>
+            <button class="btn-fav-star ${favActive ? 'is-fav' : ''}" onclick="toggleFavoriteStock('${symbol}', '${name.replace(/'/g, "")}', event)">
+              ${favActive ? "★ 已在我的最愛（點擊移除）" : "⭐ 加入我的最愛"}
+            </button>
           </div>
           <div style="font-size:0.8rem; color:#94a3b8; margin-top:4px;">
             技術結構提示：${row60.reject_reason || "符合標準橫盤箱體篩選條件"}
@@ -4368,10 +4572,12 @@ function renderPrices(rows, prefix, dayLabel) {
 
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", () => {
+    loadFavorites();
     updateGuardUI();
     switchMarket("QUOTE");
   });
 } else {
+  loadFavorites();
   updateGuardUI();
   switchMarket("QUOTE");
 }
