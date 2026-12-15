@@ -17,8 +17,9 @@
   .qt-pill.active { background: #059669; color: #ffffff; border-color: #10b981; }
 
   /* 🏆 個股診斷綜合評分 Top 20 專屬樣式 */
-  .diag-top20-card { background: linear-gradient(135deg, #132238 0%, #1e293b 100%); border: 1px solid rgba(56, 189, 248, 0.55); border-radius: 12px; padding: 14px; margin-bottom: 16px; overflow-x: auto; }
+  .diag-top20-card { background: linear-gradient(135deg, #132238 0%, #1e293b 100%); border: 1px solid rgba(56, 189, 248, 0.55); border-radius: 12px; padding: 14px; margin-bottom: 16px; }
   .diag-top20-card h2 { font-size: 1.04rem; margin: 0 0 10px 0; color: #38bdf8; border-bottom: 1px solid #334155; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .diag-top20-card table th, .diag-top20-card table td { white-space: normal; padding: 9px 6px; font-size: 0.85rem; }
   .score-badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-weight: 800; font-size: 0.82rem; }
   .sc-high { background: rgba(74, 222, 128, 0.18); color: #4ade80; border: 1px solid #4ade80; }
   .sc-mid  { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid #38bdf8; }
@@ -26,9 +27,77 @@
   .mini-bar { width: 100%; height: 6px; background: #334155; border-radius: 999px; overflow: hidden; margin-top: 4px; }
   .mini-fill { height: 100%; border-radius: 999px; }
 
-  @media (max-width: 768px) {
+  /* 窄螢幕／平板／手機自動轉為雙欄卡片，徹底避免右邊被裁切 */
+  @media (max-width: 960px) {
     .qt-movers-grid { grid-template-columns: 1fr; }
     .qt-rank-grid { grid-template-columns: 1fr 1fr; }
+
+    .diag-top20-card table,
+    .diag-top20-card thead,
+    .diag-top20-card tbody,
+    .diag-top20-card th,
+    .diag-top20-card td,
+    .diag-top20-card tr { display: block; width: 100%; }
+
+    .diag-top20-card thead { display: none; }
+
+    .diag-top20-card tbody tr {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 11px;
+      margin-bottom: 10px;
+    }
+
+    /* 第1欄（排名/評分）與第2欄（代號/股名）並列在卡片頂部 */
+    .diag-top20-card tbody td:nth-child(1),
+    .diag-top20-card tbody td:nth-child(2) {
+      border-bottom: 1px solid #1e293b;
+      padding: 0 0 8px 0;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .diag-top20-card tbody td:nth-child(2) { justify-content: flex-end; text-align: right; }
+
+    /* 中間數據欄位轉成小方塊並自動標示欄位名稱 */
+    .diag-top20-card tbody td:nth-child(3),
+    .diag-top20-card tbody td:nth-child(4),
+    .diag-top20-card tbody td:nth-child(5),
+    .diag-top20-card tbody td:nth-child(6),
+    .diag-top20-card tbody td:nth-child(7) {
+      background: #162032;
+      border: 1px solid #1e293b;
+      border-radius: 7px;
+      padding: 6px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .diag-top20-card tbody td:nth-child(3)::before { content: "現價 (漲跌)"; color: #94a3b8; font-size: 0.72rem; }
+    .diag-top20-card tbody td:nth-child(4)::before { content: "箱體位階 (60日 / 120日)"; color: #94a3b8; font-size: 0.72rem; }
+    .diag-top20-card tbody td:nth-child(5)::before { content: "本益比 (P/E) 估值"; color: #94a3b8; font-size: 0.72rem; }
+    .diag-top20-card tbody td:nth-child(6)::before { content: "🟢 建議低吸買區"; color: #94a3b8; font-size: 0.72rem; }
+    .diag-top20-card tbody td:nth-child(7)::before { content: "操作訊號"; color: #94a3b8; font-size: 0.72rem; }
+
+    /* 最後一欄（最愛＋診斷報告按鈕）橫跨整列方便點擊 */
+    .diag-top20-card tbody td:nth-child(8) {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 8px;
+      padding: 4px 0 0 0;
+      border: none;
+    }
+    .diag-top20-card tbody td:nth-child(8) button,
+    .diag-top20-card tbody td:nth-child(8) a {
+      flex: 1;
+      text-align: center;
+      padding: 8px;
+    }
   }
 </style>
 </head>
