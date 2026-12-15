@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>台美股策略分析｜控制台</title>
+<script src="shared.js"></script>
+</head>
+<body>
+<div class="container">
+  <div id="topNavContainer"></div>
+  <div class="control-box">
+    <select id="mktSelect" onchange="runStrategy()">
+      <option value="TW">🇹🇼 台股監控池（60日箱體＋急跌抄底偵測）</option>
+      <option value="US">🇺🇸 美股監控池（60日箱體＋急跌抄底偵測）</option>
+    </select>
+    <button class="btn btn-green" onclick="runStrategy()">⚡ 即時計算報價 (0點數)</button>
+  </div>
+  <div id="strategyArea"></div>
+</div>
+<script>
+const POOLS = {
+  TW: [{ symbol: "^TWII", name: "台灣加權指數" }, { symbol: "2330.TW", name: "台積電" }, { symbol: "3037.TW", name: "欣興" }, { symbol: "6282.TW", name: "康舒" }, { symbol: "2885.TW", name: "元大金" }, { symbol: "2883.TW", name: "凱基金" }, { symbol: "2845.TW", name: "遠東銀" }, { symbol: "0050.TW", name: "元大台灣50" }, { symbol: "00919.TW", name: "群益台灣精選高息" }],
+  US: [{ symbol: "^GSPC", name: "S&P 500 指數" }, { symbol: "NVDA", name: "輝達 NVIDIA" }, { symbol: "AAPL", name: "蘋果 Apple" }, { symbol: "TSM", name: "台積電 ADR" }, { symbol: "SPY", name: "標普500 ETF" }, { symbol: "QQQ", name: "納斯達克100 ETF" }]
+};
+
+async function runStrategy() {
+  const m = document.getElementById("mktSelect").value;
+  document.getElementById("strategyArea").innerHTML = `<div class="card">⏳ 正在計算 ${m} 監控池報價與 60 日箱體區間...</div>`;
+  let rows = "";
+  for (const it of POOLS[m]) {
+    const s = await fetchStockHistoryAndQuote(it.symbol);
+    if (!s) continue;
+    const hi = Math.max(...s.highs.slice(-60)), lo = Math.min(...s.lows.slice(-60));
+    const buy = `${Math.round(lo*1.008*10)/10} ~ ${Math.round(lo*1.02*10)/10}`;
+    const sell = `${Math.round(((hi+lo)/2)*10)/10} ~ ${Math.round(hi*0.985*10)/10}`;
+    rows += `<tr>
+      <td><strong>${it.symbol}</strong> ${it.name}</td>
+      <td class="${s.pct >= 0 ? 'red-text' : 'green-text'}"><strong>${s.curr}</strong> (${s.pct}%)</td>
+      <td class="green-text">${buy}</td>
+      <td class="gold-text">${sell}</td>
+      <td><a class="btn-jump" href="single.html?s=${encodeURIComponent(it.symbol)}&n=${encodeURIComponent(it.name)}">🔍 診斷</a></td>
+    </tr>`;
+  }
+  document.getElementById("strategyArea").innerHTML = `<div class="card"><h2>📊 ${m === "TW" ? "台股" : "美股"} 60日箱體買賣區間總表</h2><table><thead><tr><th>代號 / 名稱</th><th>現價</th><th>🟢 低吸買區</th><th>🟡 高拋賣區</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+renderTopNav("STRATEGY");
+runStrategy();
+</script>
+</body>
+</html>
