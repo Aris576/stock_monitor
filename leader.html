@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>龍頭股專區｜台美股策略控制台</title>
+<script src="shared.js"></script>
+</head>
+<body>
+<div class="container">
+  <div id="topNavContainer"></div>
+  <div id="leaderArea"></div>
+</div>
+<script>
+const LEADERS = [
+  { group: "🔬 半導體與 AI 權值龍頭", list: [
+    { symbol: "2330.TW", name: "台積電" }, { symbol: "2454.TW", name: "聯發科" },
+    { symbol: "2317.TW", name: "鴻海" },   { symbol: "2382.TW", name: "廣達" },
+    { symbol: "2308.TW", name: "台達電" }, { symbol: "3037.TW", name: "欣興" }
+  ]},
+  { group: "🏦 金融金控與高息 ETF 龍頭", list: [
+    { symbol: "2881.TW", name: "富邦金" }, { symbol: "2882.TW", name: "國泰金" },
+    { symbol: "2891.TW", name: "中信金" }, { symbol: "2885.TW", name: "元大金" },
+    { symbol: "2845.TW", name: "遠東銀" }, { symbol: "0050.TW", name: "元大台灣50" },
+    { symbol: "00919.TW", name: "群益台灣精選高息" }
+  ]}
+];
+
+async function initLeaders() {
+  document.getElementById("leaderArea").innerHTML = `<div class="card">⏳ 正在計算龍頭股 60 日波段區間...</div>`;
+  let html = "";
+  for (const g of LEADERS) {
+    let rows = "";
+    for (const st of g.list) {
+      const s = await fetchStockHistoryAndQuote(st.symbol);
+      const fav = isFavoriteStock(st.symbol);
+      if (!s) continue;
+      const hi = Math.max(...s.highs.slice(-60)), lo = Math.min(...s.lows.slice(-60));
+      const pos = hi > lo ? Math.round(((s.curr - lo) / (hi - lo)) * 100) : 50;
+      rows += `<tr>
+        <td><strong>${st.symbol}</strong> ${st.name}</td>
+        <td class="${s.pct >= 0 ? 'red-text' : 'green-text'}"><strong>${s.curr}</strong> (${s.pct}%)</td>
+        <td>${Math.round(lo*10)/10} ~ ${Math.round(hi*10)/10} (<strong>${pos}%水位</strong>)</td>
+        <td>
+          <button class="btn-fav-star ${fav ? 'is-fav' : ''}" onclick="toggleFavoriteStock('${st.symbol}','${st.name}');initLeaders();">${fav ? "★ 最愛" : "☆ 最愛"}</button>
+          <a class="btn-jump" href="single.html?s=${encodeURIComponent(st.symbol)}&n=${encodeURIComponent(st.name)}">🔍 診斷</a>
+        </td>
+      </tr>`;
+    }
+    html += `<div class="card"><h2>${g.group}</h2><table><thead><tr><th>代號 / 名稱</th><th>現價</th><th>60日區間水位</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+  document.getElementById("leaderArea").innerHTML = html;
+}
+renderTopNav("LEADER");
+initLeaders();
+</script>
+</body>
+</html>
