@@ -2789,6 +2789,115 @@ async function fetchFinMindSeriesOnly(bareCode) {
   }
 }
 
+ async function fetchTwStockValuation(bareCode) {
+  try {
+    const startDt = new Date(Date.now() - 20 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+    const url = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPER&data_id=${encodeURIComponent(bareCode)}&start_date=${startDt}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    const resp = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!resp.ok) return null;
+    const json = await resp.json();
+    const rows = json?.data;
+    if (!Array.isArray(rows) || rows.length === 0) return null;
+    const latest = rows[rows.length - 1];
+    const per = Number(latest.PER);
+    const pbr = Number(latest.PBR);
+    const dy  = Number(latest.dividend_yield);
+    if (!per || per <= 0 || isNaN(per)) return null;
+    return {
+      per: Math.round(per * 100) / 100,
+      pbr: !isNaN(pbr) && pbr > 0 ? Math.round(pbr * 100) / 100 : null,
+      dividendYield: !isNaN(dy) && dy >= 0 ? Math.round(dy * 100) / 100 : null,
+      date: latest.date || ""
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+function buildPeValuationModel(symbol, curr, isTwCode, valData, closes) {
+  const bare = symbol.replace(/\.TWO?$/, "");
+  // ETF 不適用本益比估值
+  if (isTwCode && bare.startsWith("00")) {
+    return { isEtf: true };
+  }
+  if (!isTwCode && ["SPY", "QQQ", "SOXX", "GLD", "IVV", "IAU", "TIP", "SHV"].includes(symbol)) {
+    return { isEtf: true };
+  }
+
+  // 依產業特性設定合理買入與賣出本益比基準
+  let sectorType = "電子製造與零組件";
+  let buyPeLow = 11, buyPeHigh = 14, sellPeLow = 18, sellPeHigh = 22;
+
+  const highGrowthList = ["2330", "2454", "3037", "3661", "3017", "2383", "3363", "3163", "3491", "2049", "2359", "NVDA", "TSM", "AVGO", "AMD", "MU", "PLTR", "MSFT", "GOOGL", "AMZN", "META", "AAPL"];
+  const finDefList = ["2881", "2882", "2883", "2885", "2886", "2891", "2412", "1216", "2002", "JPM", "BRK-B", "KO", "WMT", "COST"];
+
+  if (highGrowthList.includes(bare) || highGrowthList.includes(symbol)) {
+    sectorType = "高成長半導體／AI 科技";
+    buyPeLow = 15; buyPeHigh = 18; sellPeLow = 26; sellPeHigh = 32;
+  } else if (finDefList.includes(bare) || finDefList.includes(symbol)) {
+    sectorType = "金融金控／穩健內需防禦";
+    buyPeLow = 10; buyPeHigh = 12; sellPeLow = 15; sellPeHigh = 18;
+  }
+
+  let currentPe = null;
+  let impliedEps = null;
+  let isEstimated = false;
+  let pbr = null;
+  let dividendYield = null;
+
+  if (valData && valData.per > 0) {
+    currentPe = valData.per;
+    impliedEps = Math.round((curr / currentPe) * 100) / 100;
+    pbr = valData.pbr;
+    dividendYield = valData.dividendYield;
+  } else if (closes && closes.length >= 20) {
+    // 若無即時財報 PER（如美股或虧損轉盈股），以近一年股價相對位階推估合理本益比區間
+    const sub = closes.slice(-240);
+    const minP = Math.min(...sub);
+    const maxP = Math.max(...sub);
+    const ratio = maxP > minP ? (curr - minP) / (maxP - minP) : 0.5;
+    currentPe = Math.round((buyPeLow + ratio * (sellPeHigh - buyPeLow)) * 10) / 10;
+    impliedEps = Math.round((curr / currentPe) * 100) / 100;
+    isEstimated = true;
+  } else {
+    return null;
+  }
+
+  const buyPriceLow  = Math.round(impliedEps * buyPeLow * 100) / 100;
+  const buyPriceHigh = Math.round(impliedEps * buyPeHigh * 100) / 100;
+  const sellPriceLow = Math.round(impliedEps * sellPeLow * 100) / 100;
+  const sellPriceHigh = Math.round(impliedEps * sellPeHigh * 100) / 100;
+
+  let verdict = "🟡 合理估值震盪區（沿箱體操作）";
+  let verdictColor = "#fbbf24";
+  if (currentPe <= buyPeHigh) {
+    verdict = "🟢 低估便宜區（適合分批買入）";
+    verdictColor = "#4ade80";
+  } else if (currentPe >= sellPeLow) {
+    verdict = "🔴 高估警戒區（適合分批賣出獲利）";
+    verdictColor = "#f87171";
+  }
+
+  return {
+    isEtf: false,
+    sectorType,
+    currentPe,
+    impliedEps,
+    isEstimated,
+    pbr,
+    dividendYield,
+    buyPeRange: `${buyPeLow} ~ ${buyPeHigh} 倍`,
+    sellPeRange: `${sellPeLow} ~ ${sellPeHigh} 倍`,
+    buyPriceRange: `${buyPriceLow} ~ ${buyPriceHigh}`,
+    sellPriceRange: `${sellPriceLow} ~ ${sellPriceHigh}`,
+    verdict,
+    verdictColor
+  };
+}
+
 function calcPeriodChangeJS(curr, closes, lookbackDays) {
   const base = closes.length <= lookbackDays ? closes[0] : closes[closes.length - 1 - lookbackDays];
   const diff = Math.round((curr - base) * 100) / 100;
@@ -3643,18 +3752,15 @@ async function fetchCustomSingleStock(overrideSymbol, presetName) {
       : resolvedInput;
     const stockName = resolvedName || (dirMatch ? dirMatch.name : matchedSymbol);
 
+    const valData = isTwCode ? await fetchTwStockValuation(cleanBare) : null;
+const peModel = buildPeValuationModel(matchedSymbol, series.curr, isTwCode, valData, series.closes);
     const boxPair = buildBoxPairFromSeries(
       matchedSymbol, stockName, series.curr, series.diff, series.pct,
       series.closes, series.highs, series.lows,
       "已同步最新即時／收盤報價（零 GitHub 點數消耗）"
     );
 
-    const resultObj = {
-      market: isTwCode ? "TW" : "US",
-      symbol: matchedSymbol,
-      name: stockName,
-      ...boxPair
-    };
+    const resultObj = { market: isTwCode ? "TW" : "US", symbol: matchedSymbol, name: stockName, peModel, ...boxPair };
 
     const key = `CUSTOM:${resultObj.symbol}`;
     customSingleCache[key] = resultObj;
@@ -3728,6 +3834,56 @@ function renderSingleStockReport() {
   const p7   = formatPerfBadge(row60.diff_7d, row60.pct_7d, market);
   const p30  = formatPerfBadge(row60.diff_30d, row60.pct_30d, market);
   const p120 = formatPerfBadge(row60.diff_120d, row60.pct_120d, market);
+
+  // ================= 本益比（P/E）估值與合理買賣區間卡片 =================
+  const peInfo = pair.peModel || buildPeValuationModel(symbol, curr, market === "TW", null, null);
+  let peCardHtml = "";
+  if (peInfo && peInfo.isEtf) {
+    peCardHtml = `
+      <div class="card">
+        <h2>📊 估值指標提示（ETF 標的）</h2>
+        <div style="font-size:0.86rem; color:#cbd5e1;">
+          <strong>${symbol} ${name}</strong> 屬於指數型／高股息 ETF，不適用單一企業本益比（P/E）估值，請直接依據上方 <strong>60日／120日箱體水位</strong> 與 <strong>殖利率配息節奏</strong> 進行分批配置。
+        </div>
+      </div>
+    `;
+  } else if (peInfo) {
+    const estTag = peInfo.isEstimated
+      ? `<span class="badge" style="color:#fbbf24;">位階推估本益比</span>`
+      : `<span class="badge" style="color:#4ade80;">真實財報本益比</span>`;
+    const extraStats = [
+      peInfo.impliedEps ? `推算近四季 EPS：<strong>${prefix}${peInfo.impliedEps}</strong>` : "",
+      peInfo.pbr ? `股價淨值比 (P/B)：<strong>${peInfo.pbr} 倍</strong>` : "",
+      peInfo.dividendYield != null ? `殖利率：<strong>${peInfo.dividendYield}%</strong>` : ""
+    ].filter(Boolean).join(" ｜ ");
+
+    peCardHtml = `
+      <div class="card">
+        <h2 style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+          <span>📊 本益比（P/E）估值與合理買賣區間（${peInfo.sectorType}）</span>
+          ${estTag}
+        </h2>
+        <div class="sg-calc-grid">
+          <div class="sg-calc-card">
+            <div style="font-size:0.76rem; color:#94a3b8;">📌 目前本益比 (P/E)</div>
+            <div style="font-size:1.05rem; font-weight:800; color:${peInfo.verdictColor};">${peInfo.currentPe} 倍</div>
+            <div style="font-size:0.76rem; color:${peInfo.verdictColor}; font-weight:bold;">${peInfo.verdict}</div>
+          </div>
+          <div class="sg-calc-card">
+            <div style="font-size:0.76rem; color:#94a3b8;">🟢 適合買入本益比（便宜低吸帶）</div>
+            <div class="green-text" style="font-size:1.02rem;">${peInfo.buyPeRange}</div>
+            <div style="font-size:0.76rem; color:#cbd5e1;">換算合理買入價：<strong>${prefix}${peInfo.buyPriceRange}</strong></div>
+          </div>
+          <div class="sg-calc-card">
+            <div style="font-size:0.76rem; color:#94a3b8;">🔴 適合賣出本益比（高估停利帶）</div>
+            <div class="gold-text" style="font-size:1.02rem;">${peInfo.sellPeRange}</div>
+            <div style="font-size:0.76rem; color:#cbd5e1;">換算合理賣出價：<strong>${prefix}${peInfo.sellPriceRange}</strong></div>
+          </div>
+        </div>
+        ${extraStats ? `<div style="font-size:0.8rem; color:#94a3b8; margin-top:8px;">📋 財務估值參考：${extraStats}</div>` : ""}
+      </div>
+    `;
+  }
 
   const parseBoxMetrics = (r, label) => {
     const [bLow, bHigh] = r.box.split("~").map(s => parseFloat(s.trim()));
@@ -3894,6 +4050,8 @@ function renderSingleStockReport() {
       ${parseBoxMetrics(row60, "60日季箱體（短波段）")}
       ${parseBoxMetrics(row120, "120日半年箱體（中長線）")}
     </div>
+
+    ${peCardHtml}
 
     <div class="card">
       <h2>🎯 第二水庫分批下單試算（依據 60 日季箱體）</h2>
