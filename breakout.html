@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>飆股分析｜台美股策略控制台</title>
+<script src="shared.js"></script>
+</head>
+<body>
+<div class="container">
+  <div id="topNavContainer"></div>
+  <div id="breakoutArea"></div>
+</div>
+<script>
+const PICKS = [
+  { symbol: "2049.TW", name: "上銀", theme: "🤖 實體AI機器人", note: "精密滾珠螺桿與諧波減速機訂單增溫", horizon: "3～6 週" },
+  { symbol: "3363.TWO", name: "上詮", theme: "💡 CPO矽光子", note: "台積電 COUPE 矽光子平台商業化加速", horizon: "4～8 週" },
+  { symbol: "3491.TWO", name: "昇達科", theme: "🛰️ 低軌衛星", note: "SpaceX 衛星元件出貨逐季創高", horizon: "4～6 週" },
+  { symbol: "PLTR", name: "Palantir", theme: "🇺🇸 企業AI軟體", note: "AIP 商業合約加速放量", horizon: "4～8 週" }
+];
+
+async function initBreakout() {
+  document.getElementById("breakoutArea").innerHTML = `<div class="card">⏳ 正在計算飆股突破與拉回買區...</div>`;
+  let html = "";
+  for (const p of PICKS) {
+    const s = await fetchStockHistoryAndQuote(p.symbol);
+    if (!s) continue;
+    const ma20 = Math.round((s.closes.slice(-20).reduce((a, b) => a + b, 0) / 20) * 100) / 100;
+    const hi20 = Math.round(Math.max(...s.highs.slice(-20)) * 100) / 100;
+    html += `
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div><strong>${p.symbol} ${p.name}</strong> <span class="badge">${p.theme}</span></div>
+          <div><strong>現價：${s.curr}</strong> ｜ <a class="btn-jump" href="single.html?s=${encodeURIComponent(p.symbol)}&n=${encodeURIComponent(p.name)}">🔍 深度診斷</a></div>
+        </div>
+        <div style="font-size:0.86rem; color:#cbd5e1; margin:8px 0;">📣 ${p.note}（預估持有：${p.horizon}）</div>
+        <div style="font-size:0.86rem;">🟢 月線低吸參考：<strong>${ma20}</strong> ｜ ⚡ 突破頸線追價：<strong>${hi20}</strong></div>
+      </div>`;
+  }
+  document.getElementById("breakoutArea").innerHTML = html;
+}
+renderTopNav("BREAKOUT");
+initBreakout();
+</script>
+</body>
+</html>
