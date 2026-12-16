@@ -1,12 +1,15 @@
-/* ================= 共用深色樣式注入 ================= */
+/* ================= 共用深色樣式注入（插入在 head 最上方，絕不覆蓋頁面自訂 CSS） ================= */
 (function injectSharedStyles() {
   const style = document.createElement("style");
+  style.id = "shared-base-styles";
   style.textContent = `
     * { box-sizing: border-box; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 16px; line-height: 1.5; }
     .container { max-width: 1180px; margin: 0 auto; }
+
+    /* 頂部標題與導覽列 */
     .header-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
-    h1 { font-size: 1.24rem; color: #38bdf8; margin: 0; }
+    h1 { font-size: 1.24rem; color: #38bdf8; margin: 0; letter-spacing: 0.5px; }
     .market-tabs { display: flex; gap: 6px; background: #1e293b; padding: 5px; border-radius: 10px; border: 1px solid #334155; flex-wrap: wrap; }
     .nav-link { text-decoration: none; color: #94a3b8; padding: 7px 11px; border-radius: 7px; font-size: 0.84rem; font-weight: bold; transition: 0.2s; white-space: nowrap; }
     .nav-link:hover { color: #f8fafc; background: rgba(255,255,255,0.05); }
@@ -17,39 +20,85 @@
     .nav-link.active-rose { background: #e11d48; color: #ffffff; }
     .nav-link.active-gold { background: #eab308; color: #0f172a; }
 
+    /* 控制列與按鈕 */
     .control-box { background: #1e293b; padding: 12px 14px; border-radius: 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; border: 1px solid #334155; }
     select, input[type="text"], input[type="number"], .btn { padding: 9px 13px; font-size: 0.9rem; border-radius: 8px; border: 1px solid #475569; }
     select, input[type="text"], input[type="number"] { background: #0f172a; color: #f8fafc; }
-    .btn { font-weight: bold; cursor: pointer; border: none; color: #fff; background: #0284c7; }
+    .btn { font-weight: bold; cursor: pointer; border: none; color: #fff; background: #0284c7; white-space: nowrap; }
     .btn-green { background: #16a34a; }
     .btn-amber { background: #d97706; }
     .btn-purple { background: #7c3aed; }
     .btn-rose { background: #e11d48; }
     .btn:disabled { background: #475569; cursor: not-allowed; }
 
+    /* 通用卡片與表格 */
     .card { background: #1e293b; border-radius: 12px; padding: 14px; margin-bottom: 14px; border: 1px solid #334155; overflow-x: auto; }
     .card h2 { font-size: 1.02rem; margin: 0 0 10px 0; color: #7dd3fc; border-bottom: 1px solid #334155; padding-bottom: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid #334155; white-space: nowrap; }
-    th { color: #94a3b8; }
+    th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid #334155; }
+    th { color: #94a3b8; font-weight: 600; }
+
     .red-text { color: #f87171; font-weight: bold; }
     .green-text { color: #4ade80; font-weight: bold; }
     .gold-text { color: #fbbf24; font-weight: bold; }
     .badge { display: inline-block; background: #334155; color: #f1f5f9; padding: 3px 8px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; }
-    .btn-fav-star { background: rgba(30,41,59,0.9); color: #94a3b8; border: 1px solid #475569; padding: 4px 9px; border-radius: 6px; font-size: 0.78rem; font-weight: bold; cursor: pointer; }
+    .btn-fav-star { background: rgba(30,41,59,0.9); color: #94a3b8; border: 1px solid #475569; padding: 4px 9px; border-radius: 6px; font-size: 0.78rem; font-weight: bold; cursor: pointer; white-space: nowrap; }
     .btn-fav-star.is-fav { background: rgba(245,158,11,0.2); color: #fbbf24; border-color: #f59e0b; }
-    .btn-jump { background: rgba(124,58,237,0.22); color: #c4b5fd; border: 1px solid #7c3aed; padding: 4px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: bold; text-decoration: none; display: inline-block; }
+    .btn-jump { background: rgba(124,58,237,0.22); color: #c4b5fd; border: 1px solid #7c3aed; padding: 4px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: bold; text-decoration: none; display: inline-block; white-space: nowrap; }
     .btn-jump:hover { background: #7c3aed; color: #fff; }
     .progress-track { width: 100%; height: 8px; background: #334155; border-radius: 999px; overflow: hidden; margin: 5px 0; }
     .progress-fill { height: 100%; border-radius: 999px; }
+
+    /* 手機與窄螢幕 RWD 響應式排版 */
     @media (max-width: 768px) {
       body { padding: 10px; }
       h1 { width: 100%; text-align: center; font-size: 1.12rem; }
       .market-tabs { width: 100%; justify-content: center; }
       .nav-link { flex: 1 1 auto; text-align: center; font-size: 0.78rem; padding: 7px 6px; }
+      .control-box > select, .control-box > input, .control-box > button { width: 100%; }
+
+      /* 一般資料表在手機版自動轉為雙欄卡片，絕不超出螢幕 */
+      .card table, .card thead, .card tbody, .card th, .card td, .card tr { display: block; width: 100%; }
+      .card thead { display: none; }
+      .card tbody tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+        background: #0f172a;
+        border: 1px solid #334155;
+        border-radius: 10px;
+        padding: 10px;
+        margin-bottom: 10px;
+      }
+      .card tbody td:first-child {
+        grid-column: 1 / -1;
+        border-bottom: 1px solid #1e293b;
+        padding: 0 0 6px 0;
+        font-size: 0.96rem;
+      }
+      .card tbody td:not(:first-child):not(:last-child) {
+        background: #162032;
+        border-radius: 6px;
+        padding: 6px 8px;
+        font-size: 0.85rem;
+      }
+      .card tbody td:last-child {
+        grid-column: 1 / -1;
+        display: flex;
+        gap: 6px;
+        padding: 4px 0 0 0;
+        border: none;
+      }
+      .card tbody td:last-child button, .card tbody td:last-child a {
+        flex: 1;
+        text-align: center;
+        padding: 7px;
+      }
     }
   `;
-  document.head.appendChild(style);
+  const head = document.head;
+  if (head.firstChild) head.insertBefore(style, head.firstChild);
+  else head.appendChild(style);
 })();
 
 /* ================= 共用導覽列渲染 ================= */
