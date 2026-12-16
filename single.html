@@ -83,8 +83,21 @@ tickerInputEl.addEventListener("compositionend", () => {
 tickerInputEl.addEventListener("input", () => {
   if (!isComposing) triggerSmartSearch();
 });
-tickerInputEl.addEventListener("focus", () => {
-  if (tickerInputEl.value.trim()) triggerSmartSearch();
+tickerInputEl.addEventListener("focus", function() {
+  if (this.value) {
+    this.select();
+    try { this.setSelectionRange(0, this.value.length); } catch (e) {}
+  }
+  if (this.value.trim()) triggerSmartSearch();
+});
+
+// 手機與部分瀏覽器在 mouseup 時會取消選取，加上此段確保點擊必定維持全選狀態
+tickerInputEl.addEventListener("mouseup", function(e) {
+  if (this.value && this.selectionStart === this.selectionEnd) {
+    e.preventDefault();
+    this.select();
+    try { this.setSelectionRange(0, this.value.length); } catch (err) {}
+  }
 });
 tickerInputEl.addEventListener("keydown", onSmartSearchKeydown);
 
