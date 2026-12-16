@@ -5,47 +5,402 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>台美股策略分析｜控制台</title>
 <script src="shared.js"></script>
+<style>
+  .level-panel { background: #1e293b; border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .level-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .level-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-bottom: 10px; }
+  .level-box { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; }
+  .level-advice { background: #0f172a; border-left: 3px solid #4ade80; padding: 8px 12px; border-radius: 6px; font-size: 0.86rem; color: #e2e8f0; }
+  .strategy-note { background: rgba(30, 41, 59, 0.85); border-left: 3px solid #fbbf24; padding: 10px 12px; border-radius: 6px; margin-bottom: 14px; font-size: 0.86rem; color: #cbd5e1; }
+  .dip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
+  .dip-stage-box { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px; }
+  .dip-stage-box.active-left { border-color: #4ade80; box-shadow: 0 0 0 1px #4ade80; }
+  .dip-stage-box.active-right { border-color: #fbbf24; box-shadow: 0 0 0 1px #fbbf24; }
+  .verdict-box { background: #0f172a; padding: 12px 14px; border-left: 4px solid #38bdf8; border-radius: 8px; font-size: 0.92rem; line-height: 1.7; margin-bottom: 10px; }
+</style>
 </head>
 <body>
 <div class="container">
   <div id="topNavContainer"></div>
+
   <div class="control-box">
-    <select id="mktSelect" onchange="runStrategy()">
-      <option value="TW">🇹🇼 台股監控池（60日箱體＋急跌抄底偵測）</option>
-      <option value="US">🇺🇸 美股監控池（60日箱體＋急跌抄底偵測）</option>
+    <select id="mktSelect" onchange="runStrategy(false)" style="min-width:150px;">
+      <option value="TW">🇹🇼 台股市場</option>
+      <option value="US">🇺🇸 美股市場</option>
     </select>
-    <button class="btn btn-green" onclick="runStrategy()">⚡ 即時計算報價 (0點數)</button>
+    <select id="modeSelect" onchange="renderCurrentMode()" style="flex:1; min-width:250px;">
+      <option value="swing60">1️⃣ 波段高拋低吸（60日季箱體｜3個月・振幅10~30%）</option>
+      <option value="swing120">2️⃣ 中長線大波段（120日半年箱體｜6個月・振幅18~45%+）</option>
+      <option value="crash">3️⃣ 大盤急跌落底偵測（20%左側試單 ＋ 80%右側站穩主力單）</option>
+    </select>
+    <button id="calcBtn" class="btn btn-green" onclick="runStrategy(true)">⚡ 即時重新計算 (0點數)</button>
   </div>
-  <div id="strategyArea"></div>
+
+  <div id="marketLevelArea"></div>
+  <div id="strategyNoteArea" class="strategy-note"></div>
+  <div id="strategyMainArea"></div>
+  <div id="strategyPricesArea"></div>
 </div>
+
 <script>
 const POOLS = {
-  TW: [{ symbol: "^TWII", name: "台灣加權指數" }, { symbol: "2330.TW", name: "台積電" }, { symbol: "3037.TW", name: "欣興" }, { symbol: "6282.TW", name: "康舒" }, { symbol: "2885.TW", name: "元大金" }, { symbol: "2883.TW", name: "凱基金" }, { symbol: "2845.TW", name: "遠東銀" }, { symbol: "0050.TW", name: "元大台灣50" }, { symbol: "00919.TW", name: "群益台灣精選高息" }],
-  US: [{ symbol: "^GSPC", name: "S&P 500 指數" }, { symbol: "NVDA", name: "輝達 NVIDIA" }, { symbol: "AAPL", name: "蘋果 Apple" }, { symbol: "TSM", name: "台積電 ADR" }, { symbol: "SPY", name: "標普500 ETF" }, { symbol: "QQQ", name: "納斯達克100 ETF" }]
+  TW: [
+    { symbol: "2330.TW", name: "台積電" }, { symbol: "2885.TW", name: "元大金" }, { symbol: "2883.TW", name: "凱基金" },
+    { symbol: "2891.TW", name: "中信金" }, { symbol: "2845.TW", name: "遠東銀" }, { symbol: "2412.TW", name: "中華電" },
+    { symbol: "3037.TW", name: "欣興" },   { symbol: "6282.TW", name: "康舒" },   { symbol: "2382.TW", name: "廣達" },
+    { symbol: "3231.TW", name: "緯創" },   { symbol: "2313.TW", name: "華通" },   { symbol: "2308.TW", name: "台達電" },
+    { symbol: "00919.TW", name: "群益台灣精選高息" }, { symbol: "00878.TW", name: "國泰永續高股息" },
+    { symbol: "0056.TW", name: "元大高股息" },       { symbol: "0050.TW", name: "元大台灣50" }
+  ],
+  US: [
+    { symbol: "AAPL", name: "蘋果 Apple" }, { symbol: "MSFT", name: "微軟 Microsoft" }, { symbol: "NVDA", name: "輝達 NVIDIA" },
+    { symbol: "GOOGL", name: "谷歌 Alphabet" }, { symbol: "AMZN", name: "亞馬遜 Amazon" }, { symbol: "META", name: "Meta 臉書" },
+    { symbol: "TSLA", name: "特斯拉 Tesla" }, { symbol: "AVGO", name: "博通 Broadcom" }, { symbol: "AMD", name: "超微 AMD" },
+    { symbol: "TSM", name: "台積電 ADR" }, { symbol: "MU", name: "美光 Micron" }, { symbol: "PLTR", name: "帕蘭泰爾 Palantir" },
+    { symbol: "SPY", name: "標普500 ETF" }, { symbol: "QQQ", name: "納斯達克100 ETF" }, { symbol: "SOXX", name: "費城半導體 ETF" }
+  ]
 };
 
-async function runStrategy() {
-  const m = document.getElementById("mktSelect").value;
-  document.getElementById("strategyArea").innerHTML = `<div class="card">⏳ 正在計算 ${m} 監控池報價與 60 日箱體區間...</div>`;
-  let rows = "";
-  for (const it of POOLS[m]) {
-    const s = await fetchStockHistoryAndQuote(it.symbol);
-    if (!s) continue;
-    const hi = Math.max(...s.highs.slice(-60)), lo = Math.min(...s.lows.slice(-60));
-    const buy = `${Math.round(lo*1.008*10)/10} ~ ${Math.round(lo*1.02*10)/10}`;
-    const sell = `${Math.round(((hi+lo)/2)*10)/10} ~ ${Math.round(hi*0.985*10)/10}`;
-    rows += `<tr>
-      <td><strong>${it.symbol}</strong> ${it.name}</td>
-      <td class="${s.pct >= 0 ? 'red-text' : 'green-text'}"><strong>${s.curr}</strong> (${s.pct}%)</td>
-      <td class="green-text">${buy}</td>
-      <td class="gold-text">${sell}</td>
-      <td><a class="btn-jump" href="single.html?s=${encodeURIComponent(it.symbol)}&n=${encodeURIComponent(it.name)}">🔍 診斷</a></td>
-    </tr>`;
-  }
-  document.getElementById("strategyArea").innerHTML = `<div class="card"><h2>📊 ${m === "TW" ? "台股" : "美股"} 60日箱體買賣區間總表</h2><table><thead><tr><th>代號 / 名稱</th><th>現價</th><th>🟢 低吸買區</th><th>🟡 高拋賣區</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+let marketStore = { TW: null, US: null };
+let isLoading = false;
+
+function calcPeriodPct(curr, closes, days) {
+  if (!closes || closes.length < 2) return null;
+  const base = closes.length > days ? closes[closes.length - 1 - days] : closes[0];
+  return base ? Math.round(((curr - base) / base) * 10000) / 100 : 0;
 }
+
+/* 計算 60日 或 120日 箱體與雙分組（★高標準核心組 ＋ ☆放寬優選組） */
+function buildBoxGroup(records, boxDays, isUS) {
+  const strict = [], others = [], allRows = [];
+
+  for (const r of records) {
+    const { symbol, name, curr, diff, pct, closes, highs, lows } = r;
+    const days = Math.min(boxDays, closes.length);
+    if (days < 20) continue;
+
+    const trendLen = boxDays === 60 ? Math.min(closes.length, 120) : Math.min(closes.length, isUS ? 200 : 240);
+    const maTrend = closes.slice(-trendLen).reduce((a, b) => a + b, 0) / trendLen;
+    const ma10 = closes.slice(-10).reduce((a, b) => a + b, 0) / 10;
+    const ma20 = closes.slice(-20).reduce((a, b) => a + b, 0) / 20;
+    const ma60 = closes.slice(-Math.min(60, closes.length)).reduce((a, b) => a + b, 0) / Math.min(60, closes.length);
+    const maBase = closes.slice(-days).reduce((a, b) => a + b, 0) / days;
+    const maBase10d = closes.slice(-Math.min(closes.length, days + 10), -10).reduce((a, b) => a + b, 0) / Math.max(1, closes.slice(-Math.min(closes.length, days + 10), -10).length);
+
+    const maxMa = Math.max(ma10, ma20, ma60), minMa = Math.min(ma10, ma20, ma60);
+    const maSpread = minMa > 0 ? ((maxMa - minMa) / minMa) * 100 : 0;
+    const maSlope = maBase10d > 0 ? (Math.abs(maBase - maBase10d) / maBase10d) * 100 : 0;
+
+    const trim = boxDays === 60 ? 2 : 3;
+    const subH = [...highs.slice(-days)].sort((a, b) => b - a);
+    const subL = [...lows.slice(-days)].sort((a, b) => a - b);
+    const bHigh = subH[Math.min(trim, subH.length - 1)] || curr * 1.08;
+    const bLow  = subL[Math.min(trim, subL.length - 1)] || curr * 0.92;
+    const bMid  = (bHigh + bLow) / 2;
+    const amp   = Math.round(((bHigh - bLow) / bLow) * 1000) / 10;
+    const posPct = bHigh > bLow ? Math.round(((curr - bLow) / (bHigh - bLow)) * 1000) / 10 : 50;
+
+    const buy1 = Math.round(bLow * 1.02 * 100) / 100;
+    const buy2 = Math.round(bLow * 1.008 * 100) / 100;
+    const sellMid = Math.round(bMid * 100) / 100;
+    const sellTop = Math.round(bHigh * 0.985 * 100) / 100;
+    const stop = Math.round(bLow * 0.95 * 100) / 100;
+
+    let sig = "⏳ 箱體震盪中";
+    if (curr <= stop) sig = "🚨 破底停損";
+    else if (curr <= buy2) sig = "🟢🟢 第二批低吸區";
+    else if (curr <= buy1) sig = "🟢 第一批低吸區";
+    else if (curr >= sellTop) sig = "🔴🔴 箱頂高拋區";
+    else if (curr >= sellMid) sig = "🟠 中軸高拋區";
+
+    const ampOk = boxDays === 60 ? (isUS ? amp >= 10 && amp <= 35 : amp >= 10 && amp <= 30) : (isUS ? amp >= 18 && amp <= 50 : amp >= 16 && amp <= 45);
+    const maxSpread = boxDays === 60 ? (isUS ? 7.5 : 6.5) : (isUS ? 10.5 : 9.5);
+    const maxSlope  = boxDays === 60 ? (isUS ? 4.5 : 4.0) : (isUS ? 6.0 : 5.5);
+    const strictCond = (maSpread <= maxSpread && maSlope <= maxSlope && ampOk);
+    const score = Math.round((maSpread + maSlope * 1.5) * 100) / 100;
+
+    const item = {
+      symbol, name, price: curr, diff, pct,
+      pct7: calcPeriodPct(curr, closes, 7),
+      pct30: calcPeriodPct(curr, closes, 30),
+      pct120: calcPeriodPct(curr, closes, 120),
+      box: `${Math.round(bLow * 10) / 10} ~ ${Math.round(bHigh * 10) / 10}`,
+      amp, posPct,
+      buyZone: `${buy2} ~ ${buy1}`,
+      sellZone: `${sellMid} ~ ${sellTop}`,
+      stopLoss: stop,
+      signal: sig,
+      score,
+      status: "觀察中"
+    };
+
+    if (curr >= maTrend * 0.96) {
+      if (strictCond) { item.status = "★ 高標準組"; strict.push(item); }
+      else others.push(item);
+    }
+    allRows.push(item);
+  }
+
+  others.sort((a, b) => a.score - b.score);
+  const relaxed = others.slice(0, 6);
+  const relSet = new Set(relaxed.map(x => x.symbol));
+  allRows.forEach(r => { if (relSet.has(r.symbol)) r.status = "☆ 放寬優選"; });
+
+  return { strict, relaxed, allRows };
+}
+
+/* 計算大盤位階與雙階段急跌落底指標（20% 左側試單 ＋ 80% 右側站穩主力單） */
+function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
+  const { symbol, name, curr, diff, pct, closes, highs, lows } = idxRec;
+  const subH120 = highs.slice(-120), subL120 = lows.slice(-120);
+  const hi120 = Math.max(...subH120), lo120 = Math.min(...subL120);
+  const pos120 = hi120 > lo120 ? Math.round(((curr - lo120) / (hi120 - lo120)) * 1000) / 10 : 50;
+
+  const subH240 = highs.slice(-240), subL240 = lows.slice(-240);
+  const hi240 = Math.max(...subH240), lo240 = Math.min(...subL240);
+  const pos240 = hi240 > lo240 ? Math.round(((curr - lo240) / (hi240 - lo240)) * 1000) / 10 : 50;
+
+  const ddPct = Math.round(((curr - hi120) / hi120) * 10000) / 100;
+  const ma5 = Math.round((closes.slice(-5).reduce((a, b) => a + b, 0) / 5) * 100) / 100;
+  const ma5Prev = Math.round((closes.slice(-6, -1).reduce((a, b) => a + b, 0) / 5) * 100) / 100;
+  const longLen = isUS ? 200 : 240;
+  const maLong = Math.round((closes.slice(-longLen).reduce((a, b) => a + b, 0) / Math.min(closes.length, longLen)) * 100) / 100;
+
+  // 14日 RSI 計算
+  let gains = 0, losses = 0;
+  for (let i = Math.max(1, closes.length - 14); i < closes.length; i++) {
+    const d = closes[i] - closes[i - 1];
+    if (d > 0) gains += d / 14;
+    else losses += (-d) / 14;
+  }
+  const rsi = losses > 0 ? Math.round((100 - (100 / (1 + gains / losses))) * 10) / 10 : 100;
+
+  // 左側 20% 極端超跌試單條件：波段回檔 <= -15% 且 RSI <= 25
+  const left20Price = Math.round(hi120 * 0.85 * 10) / 10;
+  const left20Active = (ddPct <= -15.0) && (rsi <= 25.0);
+
+  // 右側 80% 止跌確認主力單條件：回檔 <= -15% 且連續 2 日收盤站上 5MA、5MA 止跌翻揚、近 3 日低點不破新低
+  const twoDaysAbove5 = (closes[closes.length - 2] > ma5Prev) && (curr > ma5);
+  const noNewLow3d = lows[lows.length - 1] >= Math.min(...lows.slice(-3));
+  const right80Zone = `${ma5} ~ ${Math.round(ma5 * 1.008 * 10) / 10}`;
+  const right80Active = (ddPct <= -15.0) && twoDaysAbove5 && (ma5 >= ma5Prev) && noNewLow3d;
+
+  let zoneLabel = pos240 >= 80 ? "🔴 年度相對高檔區" : (pos240 >= 35 ? "🟡 年度中軸震盪區" : "🟢 年度低檔超跌區");
+  let levelAdvice = pos240 >= 80
+    ? "大盤處於近一年相對高檔，第二水庫嚴格執行高拋不追高，第三水庫（20% 急跌抄底金）完整保留現金等待大回檔。"
+    : (pos240 <= 35
+      ? "大盤處於近一年低檔區，密切留意左側 20% 試單與右側 80% 站穩 5MA 確認訊號，準備分批啟動第三水庫。"
+      : "大盤處於近一年中軸震盪區，維持『50% 第一水庫核心 ＋ 30% 第二水庫箱體波段 ＋ 20% 第三水庫預備金』標準配置。");
+
+  let verdict = "";
+  if (right80Active) verdict = `🔥 【右側 80% 主力單觸發！】波段回檔已達 ${ddPct}% 且連續 2 日站穩 5MA（${ma5}）、均線止跌翻揚，確認落底轉強，可分批投入第三水庫 80% 主力資金！`;
+  else if (left20Active) verdict = `🟢 【左側 20% 試單觸發！】波段回檔 ${ddPct}% 且 RSI 降至 ${rsi}（極端超跌），可先動用第三水庫 20% 資金試單低接，剩餘 80% 等站穩 5MA（${ma5}）再進場！`;
+  else if (ddPct <= -12) verdict = `⚠️ 【進入急跌警戒區（回檔 ${ddPct}%）】距離左側 20% 試單線（${left20Price} 點，回檔 -15%）已不遠，請準備好第三水庫資金，切勿在未止跌前一次打光！`;
+  else verdict = `🟢 【正常位階（回檔 ${ddPct}%）】尚未達到 -15% 急跌抄底門檻（左側 20% 試單線：${left20Price} 點），第三水庫 100% 保留現金待命。`;
+
+  // 計算 ETF 抄底目標價（台股 0050 / 00919；美股 SPY / QQQ / SOXX）
+  const targetSyms = isUS ? ["SPY", "QQQ", "SOXX"] : ["0050.TW", "00919.TW"];
+  const pfx = isUS ? "$" : "";
+  const etfTargets = targetSyms.map(sym => {
+    const r = stockRecords.find(x => x.symbol === sym);
+    if (!r) return null;
+    const eMa5 = Math.round((r.closes.slice(-5).reduce((a, b) => a + b, 0) / 5) * 100) / 100;
+    const eLow5 = Math.round(Math.min(...r.lows.slice(-5)) * 100) / 100;
+    return {
+      symbol: r.symbol, name: r.name, curr: r.curr, pct: r.pct,
+      leftZone: `${pfx}${Math.round(Math.min(r.curr * 0.99, eLow5) * 100) / 100} ~ ${pfx}${r.curr}`,
+      rightZone: `${pfx}${eMa5} ~ ${pfx}${Math.round(eMa5 * 1.01 * 100) / 100}`
+    };
+  }).filter(Boolean);
+
+  return {
+    symbol, name, curr, diff, pct,
+    hi120: Math.round(hi120 * 10) / 10, lo120: Math.round(lo120 * 10) / 10, pos120,
+    hi240: Math.round(hi240 * 10) / 10, lo240: Math.round(lo240 * 10) / 10, pos240,
+    ddPct, ma5, maLong, longLen, rsi,
+    left20Price, left20Active, right80Zone, right80Active,
+    zoneLabel, levelAdvice, verdict, etfTargets
+  };
+}
+
+async function runStrategy(force = false) {
+  if (isLoading) return;
+  const m = document.getElementById("mktSelect").value;
+  const isUS = m === "US";
+  if (!force && marketStore[m]) {
+    renderCurrentMode();
+    return;
+  }
+
+  isLoading = true;
+  const btn = document.getElementById("calcBtn");
+  btn.disabled = true; btn.innerText = "⏳ 正在計算 60/120日箱體與大盤底部...";
+  document.getElementById("strategyMainArea").innerHTML = `<div class="card">⏳ 正在同步 ${isUS ? "美股" : "台股"} 大盤指數與全監控池歷史 K 線（計算 60日、120日箱體與急跌落底指標）...</div>`;
+
+  const idxSpec = isUS ? { symbol: "^GSPC", name: "S&P 500 指數" } : { symbol: "^TWII", name: "台灣加權指數" };
+  const idxSeries = await fetchStockHistoryAndQuote(idxSpec.symbol);
+
+  const pool = POOLS[m];
+  const stockRecords = [];
+  for (let i = 0; i < pool.length; i += 6) {
+    const batch = pool.slice(i, i + 6);
+    const res = await Promise.all(batch.map(async it => {
+      const s = await fetchStockHistoryAndQuote(it.symbol);
+      return s ? { symbol: it.symbol, name: it.name, ...s } : null;
+    }));
+    res.forEach(x => { if (x) stockRecords.push(x); });
+  }
+
+  const box60 = buildBoxGroup(stockRecords, 60, isUS);
+  const box120 = buildBoxGroup(stockRecords, 120, isUS);
+  const crash = idxSeries ? buildCrashDiagnosis({ ...idxSpec, ...idxSeries }, stockRecords, isUS) : null;
+
+  marketStore[m] = { box60, box120, crash, updatedAt: new Date().toLocaleTimeString("zh-TW") };
+  isLoading = false;
+  btn.disabled = false; btn.innerText = "⚡ 即時重新計算 (0點數)";
+  renderCurrentMode();
+}
+
+function renderCurrentMode() {
+  const m = document.getElementById("mktSelect").value;
+  const mode = document.getElementById("modeSelect").value;
+  const data = marketStore[m];
+  if (!data) return;
+
+  const pfx = m === "US" ? "$" : "";
+
+  // 1. 頂部大盤位階定位面板（所有模式皆顯示）
+  const c = data.crash;
+  if (c) {
+    document.getElementById("marketLevelArea").innerHTML = `
+      <div class="level-panel">
+        <div class="level-header">
+          <strong style="color:#38bdf8;">🧭 ${c.name} (${c.symbol}) 大盤位階定位（現價：${pfx}${c.curr} ｜ 更新：${data.updatedAt}）</strong>
+          <span class="badge">${c.zoneLabel}</span>
+        </div>
+        <div class="level-metrics">
+          <div class="level-box">
+            <div style="display:flex; justify-content:space-between; font-size:0.84rem;">
+              <span style="color:#94a3b8;">半年區間水位 (120日)</span>
+              <strong style="color:#38bdf8;">${c.pos120}% 水位（低 ${c.lo120} ~ 高 ${c.hi120}）</strong>
+            </div>
+            <div class="progress-track"><div class="progress-fill" style="width:${Math.max(0,Math.min(100,c.pos120))}%; background:#38bdf8;"></div></div>
+          </div>
+          <div class="level-box">
+            <div style="display:flex; justify-content:space-between; font-size:0.84rem;">
+              <span style="color:#94a3b8;">一年區間水位 (240日)</span>
+              <strong style="color:#fbbf24;">${c.pos240}% 水位（低 ${c.lo240} ~ 高 ${c.hi240}）</strong>
+            </div>
+            <div class="progress-track"><div class="progress-fill" style="width:${Math.max(0,Math.min(100,c.pos240))}%; background:#fbbf24;"></div></div>
+          </div>
+        </div>
+        <div class="level-advice">💡 <strong>三水庫配置建議：</strong>${c.levelAdvice}</div>
+      </div>
+    `;
+  }
+
+  // 2. 策略說明提示條
+  const noteEl = document.getElementById("strategyNoteArea");
+  if (mode === "swing60") {
+    noteEl.innerHTML = "📌 <strong>策略 1｜60日季箱體（短波段高拋低吸）：</strong>篩選均線糾結、近 3 個月橫盤震盪之標的，專供『第二水庫（30% 波段資金）』於箱底買區分兩批低吸、中軸與箱頂分批高拋。";
+    renderBoxMode(data.box60, "60日季箱體", pfx, m);
+  } else if (mode === "swing120") {
+    noteEl.innerHTML = "📌 <strong>策略 2｜120日半年箱體（中長線大波段）：</strong>拉長至 6 個月觀察大級別箱體（振幅 18~45%+），適合抓大波段起漲與中長線區間來回操作。";
+    renderBoxMode(data.box120, "120日半年箱體", pfx, m);
+  } else {
+    noteEl.innerHTML = "📌 <strong>策略 3｜大盤急跌落底偵測（第三水庫 20% 預備金）：</strong>① 波段回檔 ≥15% 且 RSI ≤25 啟動「20% 左側試單」；② 連續 2 日站穩 5MA 且均線翻揚啟動「80% 右側主力單」。";
+    renderCrashMode(c, pfx, m);
+  }
+}
+
+function renderBoxMode(boxObj, label, pfx, m) {
+  const buildCard = (title, list) => {
+    if (!list.length) return `<div class="card"><h2>${title}</h2><div style="color:#94a3b8; font-size:0.86rem;">目前無符合嚴格均線糾結條件之標的，可參考下方優選組與總表。</div></div>`;
+    const rows = list.map(r => `
+      <tr>
+        <td><strong>${r.symbol}</strong> ${r.name} <span class="badge">${r.signal}</span></td>
+        <td class="${r.pct >= 0 ? (m === 'TW' ? 'red-text' : 'green-text') : (m === 'TW' ? 'green-text' : 'red-text')}"><strong>${pfx}${r.price}</strong> (${r.pct}%)</td>
+        <td>${pfx}${r.box}（振幅 ${r.amp}%｜<strong>${r.posPct}%水位</strong>）</td>
+        <td class="green-text">${pfx}${r.buyZone}</td>
+        <td class="gold-text">${pfx}${r.sellZone}</td>
+        <td class="red-text">${pfx}${r.stopLoss}</td>
+        <td><a class="btn-jump" href="single.html?s=${encodeURIComponent(r.symbol)}&n=${encodeURIComponent(r.name)}">🔍 診斷</a></td>
+      </tr>
+    `).join("");
+    return `<div class="card"><h2>${title}（共 ${list.length} 檔）</h2><table><thead><tr><th>代號 / 名稱</th><th>現價</th><th>${label} (水位)</th><th>🟢 分批低吸買區</th><th>🟡 分批高拋賣區</th><th>🚨 停損(-5%)</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  };
+
+  document.getElementById("strategyMainArea").innerHTML =
+    buildCard(`★ 高標準核心組 (${label})`, boxObj.strict) +
+    buildCard(`☆ 放寬優選組 (${label} Top 6)`, boxObj.relaxed);
+
+  // 全部監控池總表
+  const allRowsHtml = boxObj.allRows.map(r => `
+    <tr>
+      <td><strong>${r.symbol}</strong> ${r.name} <span class="badge">${r.status}</span></td>
+      <td><strong>${pfx}${r.price}</strong> (${r.pct}%)</td>
+      <td>${r.pct7 != null ? r.pct7 + "%" : "-"} / ${r.pct30 != null ? r.pct30 + "%" : "-"} / ${r.pct120 != null ? r.pct120 + "%" : "-"}</td>
+      <td class="green-text">${pfx}${r.buyZone}</td>
+      <td class="gold-text">${pfx}${r.sellZone}</td>
+      <td><a class="btn-jump" href="single.html?s=${encodeURIComponent(r.symbol)}&n=${encodeURIComponent(r.name)}">🔍 診斷</a></td>
+    </tr>
+  `).join("");
+
+  document.getElementById("strategyPricesArea").innerHTML = `
+    <div class="card">
+      <h2>💹 ${m === "TW" ? "台股" : "美股"} 監控池完整報價與 ${label} 總表</h2>
+      <table><thead><tr><th>代號 / 名稱</th><th>現價</th><th>7日 / 30日 / 半年</th><th>🟢 低吸買區</th><th>🟡 高拋賣區</th><th>操作</th></tr></thead><tbody>${allRowsHtml}</tbody></table>
+    </div>
+  `;
+}
+
+function renderCrashMode(c, pfx, m) {
+  if (!c) return;
+  const etfRows = c.etfTargets.map(e => `
+    <tr>
+      <td><strong>${e.symbol}</strong> ${e.name}</td>
+      <td><strong>${pfx}${e.curr}</strong> (${e.pct}%)</td>
+      <td class="green-text">${e.leftZone}</td>
+      <td class="gold-text">${e.rightZone}</td>
+      <td><a class="btn-jump" href="single.html?s=${encodeURIComponent(e.symbol)}&n=${encodeURIComponent(e.name)}">🔍 診斷</a></td>
+    </tr>
+  `).join("");
+
+  document.getElementById("strategyMainArea").innerHTML = `
+    <div class="card">
+      <h2>🛡️ 大盤急跌落底診斷（${c.name}｜現價 ${pfx}${c.curr}｜波段高點 ${pfx}${c.hi120}）</h2>
+      <div class="verdict-box">${c.verdict}</div>
+      <div style="font-size:0.85rem; color:#94a3b8; margin-bottom:10px;">
+        技術指標即時監測：波段回檔幅度 <strong style="color:#f87171;">${c.ddPct}%</strong> ｜ 14日 RSI：<strong style="color:#38bdf8;">${c.rsi}</strong> ｜ 5日均線 (5MA)：<strong>${pfx}${c.ma5}</strong> ｜ ${c.longLen}日年線：<strong>${pfx}${c.maLong}</strong>
+      </div>
+      <div class="dip-grid">
+        <div class="dip-stage-box ${c.left20Active ? 'active-left' : ''}">
+          <div style="font-weight:bold; color:#4ade80; margin-bottom:4px;">階段一：20% 左側極端超跌試單</div>
+          <div style="font-size:0.84rem; color:#cbd5e1;">
+            • 觸發門檻：回檔 ≤ -15%（<strong>${pfx}${c.left20Price} 點以下</strong>）且 RSI ≤ 25<br>
+            • 目前狀態：<strong>${c.left20Active ? "🟢 已觸發！可執行 20% 試單" : "⏳ 尚未觸發（保留資金）"}</strong>
+          </div>
+        </div>
+        <div class="dip-stage-box ${c.right80Active ? 'active-right' : ''}">
+          <div style="font-weight:bold; color:#fbbf24; margin-bottom:4px;">階段二：80% 右側止跌確認主力單</div>
+          <div style="font-size:0.84rem; color:#cbd5e1;">
+            • 觸發門檻：回檔 ≤ -15% 後，連續 2 日站穩 5MA（<strong>${pfx}${c.right80Zone}</strong>）且均線翻揚<br>
+            • 目前狀態：<strong>${c.right80Active ? "🔥 已確認站穩！可分批投入 80% 主力" : "⏳ 等待站穩 5MA 確認"}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🎯 第三水庫（急跌抄底預備金）核心 ETF 買入區間試算</h2>
+      <table><thead><tr><th>ETF 代號 / 名稱</th><th>現價</th><th>🟢 左側 20% 試單買區</th><th>🟡 右側 80% 站穩買區</th><th>操作</th></tr></thead><tbody>${etfRows}</tbody></table>
+    </div>
+  `;
+  document.getElementById("strategyPricesArea").innerHTML = "";
+}
+
 renderTopNav("STRATEGY");
-runStrategy();
+runStrategy(false);
 </script>
 </body>
 </html>
