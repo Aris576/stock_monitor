@@ -275,38 +275,85 @@ function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
   };
 }
 
+/* 幫單一請求加上超時保護（預設 6 秒），避免單檔卡死拖累全頁 */
+function fetchStockWithTimeout(symbol, ms = 6000) {
+  return Promise.race([
+    fetchStockHistoryAndQuote(symbol),
+    new Promise((resolve) => setTimeout(() => resolve(null), ms))
+  ]);
+}
+
 async function runStrategy(force = false) {
   if (isLoading) return;
   const m = document.getElementById("mktSelect").value;
   const isUS = m === "US";
-  if (!force && marketStore[m]) { renderCurrentMode(); return; }
+  const cacheKey = `strategy_cache_v1_${m}`;
+
+  // 1. 優先讀取記憶體或 10 分鐘內的 localStorage 快取（秒開）
+  if (!force) {
+    if (marketStore[m]) { renderCurrentMode(); return; }
+    try {
+      const saved = JSON.parse(localStorage.getItem(cacheKey) || "null");
+      if (saved && saved.ts && (Date.now() - saved.ts < 10 * 60 * 1000) && saved.data) {
+        marketStore[m] = saved.data;
+        renderCurrentMode();
+        return;
+      }
+    } catch (e) {}
+  }
 
   isLoading = true;
   const btn = document.getElementById("calcBtn");
-  btn.disabled = true; btn.innerText = "⏳ 正在計算 60/120日箱體與大盤底部...";
-  document.getElementById("strategyMainArea").innerHTML = `<div class="card">⏳ 正在同步 ${isUS ? "美股" : "台股"} 大盤指數與全監控池歷史 K 線...</div>`;
+  const mainArea = document.getElementById("strategyMainArea");
+  btn.disabled = true;
+  btn.innerText = "⏳ 同步中...";
 
   const idxSpec = isUS ? { symbol: "^GSPC", name: "S&P 500 指數" } : { symbol: "^TWII", name: "台灣加權指數" };
-  const idxSeries = await fetchStockHistoryAndQuote(idxSpec.symbol);
-
   const pool = POOLS[m];
-  const stockRecords = [];
-  for (let i = 0; i < pool.length; i += 6) {
-    const batch = pool.slice(i, i + 6);
-    const res = await Promise.all(batch.map(async it => {
-      const s = await fetchStockHistoryAndQuote(it.symbol);
+  let doneCount = 0;
+
+  mainArea.innerHTML = `<div class="card">⏳ 正在並行同步大盤與 ${pool.length} 檔標的（0 / ${pool.length}）...</div>`;
+
+  // 2. 大盤與所有個股「同時並行」送出，不再分批排隊等
+  const idxPromise = fetchStockWithTimeout(idxSpec.symbol, 6000);
+  const stockPromises = pool.map(it =>
+    fetchStockWithTimeout(it.symbol, 6000).then(s => {
+      doneCount++;
+      btn.innerText = `⏳ 同步 ${doneCount}/${pool.length}`;
       return s ? { symbol: it.symbol, name: it.name, ...s } : null;
-    }));
-    res.forEach(x => { if (x) stockRecords.push(x); });
+    })
+  );
+
+  // 3. 大盤一回來就先顯示位階卡片，不用等全部股票抓完
+  const idxSeries = await idxPromise;
+  if (idxSeries) {
+    const quickCrash = buildCrashDiagnosis({ ...idxSpec, ...idxSeries }, [], isUS);
+    marketStore[m] = {
+      box60: { strict: [], relaxed: [], allRows: [] },
+      box120: { strict: [], relaxed: [], allRows: [] },
+      crash: quickCrash,
+      updatedAt: new Date().toLocaleTimeString("zh-TW")
+    };
+    renderCurrentMode();
   }
+
+  // 4. 等待所有個股（最多 6 秒，超時的自動略過不卡畫面）
+  const stockResults = await Promise.all(stockPromises);
+  const stockRecords = stockResults.filter(Boolean);
 
   const box60 = buildBoxGroup(stockRecords, 60, isUS);
   const box120 = buildBoxGroup(stockRecords, 120, isUS);
   const crash = idxSeries ? buildCrashDiagnosis({ ...idxSpec, ...idxSeries }, stockRecords, isUS) : null;
 
-  marketStore[m] = { box60, box120, crash, updatedAt: new Date().toLocaleTimeString("zh-TW") };
+  const finalData = { box60, box120, crash, updatedAt: new Date().toLocaleTimeString("zh-TW") };
+  marketStore[m] = finalData;
+  try {
+    localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: finalData }));
+  } catch (e) {}
+
   isLoading = false;
-  btn.disabled = false; btn.innerText = "⚡ 即時重新計算 (0點數)";
+  btn.disabled = false;
+  btn.innerText = "⚡ 即時重新計算 (0點數)";
   renderCurrentMode();
 }
 
