@@ -31,12 +31,23 @@
     .btn-rose { background: #e11d48; }
     .btn:disabled { background: #475569; cursor: not-allowed; }
 
-    /* 通用卡片與表格 */
+    /* 通用卡片與易讀性升級表格（等寬數字、斑馬紋、主次雙層文字） */
     .card { background: #1e293b; border-radius: 12px; padding: 14px; margin-bottom: 14px; border: 1px solid #334155; overflow-x: auto; }
     .card h2 { font-size: 1.02rem; margin: 0 0 10px 0; color: #7dd3fc; border-bottom: 1px solid #334155; padding-bottom: 8px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid #334155; }
-    th { color: #94a3b8; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+    th { color: #94a3b8; font-weight: 600; font-size: 0.78rem; text-align: left; padding: 10px 8px; border-bottom: 2px solid #334155; background: rgba(15, 23, 42, 0.55); white-space: nowrap; }
+    td { padding: 11px 8px; text-align: left; border-bottom: 1px solid #263349; vertical-align: middle; }
+    tbody tr:nth-child(even) { background: rgba(15, 23, 42, 0.35); }
+    tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
+
+    .num-col { text-align: right; white-space: nowrap; }
+    .cell-main { font-weight: 700; font-size: 0.94rem; color: #f8fafc; line-height: 1.3; }
+    .cell-sub  { font-size: 0.75rem; color: #94a3b8; margin-top: 2px; line-height: 1.25; }
+    .sig-pill  { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.76rem; font-weight: 700; white-space: nowrap; }
+    .sig-buy   { background: rgba(74, 222, 128, 0.16); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.45); }
+    .sig-sell  { background: rgba(251, 191, 36, 0.16); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.45); }
+    .sig-stop  { background: rgba(248, 113, 113, 0.16); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .sig-wait  { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
 
     .red-text { color: #f87171; font-weight: bold; }
     .green-text { color: #4ade80; font-weight: bold; }
@@ -69,6 +80,8 @@
         padding: 10px;
         margin-bottom: 10px;
       }
+      .card tbody tr:nth-child(even) { background: #0f172a; }
+      .card tbody td.num-col { text-align: left; }
       .card tbody td:first-child {
         grid-column: 1 / -1;
         border-bottom: 1px solid #1e293b;
@@ -78,7 +91,7 @@
       .card tbody td:not(:first-child):not(:last-child) {
         background: #162032;
         border-radius: 6px;
-        padding: 6px 8px;
+        padding: 7px 9px;
         font-size: 0.85rem;
       }
       .card tbody td:last-child {
