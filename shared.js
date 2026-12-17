@@ -158,7 +158,7 @@
   else head.appendChild(style);
 })();
 
-/* ================= 共用導覽列渲染（龍頭股已併入即時行情 index.html） ================= */
+/* ================= 共用導覽列渲染（已移除獨立龍頭股分頁） ================= */
 function renderTopNav(activeKey) {
   const navItems = [
     { key: "QUOTE",    href: "index.html",    label: "📊 即時行情",   cls: "active-emerald" },
