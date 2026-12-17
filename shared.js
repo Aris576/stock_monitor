@@ -60,51 +60,87 @@
     .progress-track { width: 100%; height: 8px; background: #334155; border-radius: 999px; overflow: hidden; margin: 5px 0; }
     .progress-fill { height: 100%; border-radius: 999px; }
 
-    /* 手機與窄螢幕 RWD 響應式排版 */
+    /* 手機與窄螢幕 RWD 響應式卡片排版（自動顯示 data-label 欄位標題） */
     @media (max-width: 768px) {
-      body { padding: 10px; }
+      body { padding: 10px 8px; }
       h1 { width: 100%; text-align: center; font-size: 1.12rem; }
-      .market-tabs { width: 100%; justify-content: center; }
-      .nav-link { flex: 1 1 auto; text-align: center; font-size: 0.78rem; padding: 7px 6px; }
+      .market-tabs { width: 100%; justify-content: center; gap: 5px; }
+      .nav-link { flex: 1 1 30%; text-align: center; font-size: 0.78rem; padding: 7px 4px; }
       .control-box > select, .control-box > input, .control-box > button { width: 100%; }
 
-      .card table, .card thead, .card tbody, .card th, .card td, .card tr { display: block; width: 100%; }
-      .card thead { display: none; }
-      .card tbody tr {
+      .card, .sop-card { padding: 12px 10px; }
+      .card table, .card thead, .card tbody, .card th, .card td, .card tr,
+      .sop-card table, .sop-card thead, .sop-card tbody, .sop-card th, .sop-card td, .sop-card tr {
+        display: block; width: 100%;
+      }
+      .card thead, .sop-card thead { display: none; }
+
+      .card tbody tr, .sop-card tbody tr {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 7px;
+        gap: 8px;
         background: #0f172a;
         border: 1px solid #334155;
-        border-radius: 10px;
-        padding: 10px;
-        margin-bottom: 10px;
+        border-radius: 11px;
+        padding: 12px;
+        margin-bottom: 11px;
       }
-      .card tbody tr:nth-child(even) { background: #0f172a; }
-      .card tbody td.num-col { text-align: left; }
-      .card tbody td:first-child {
+      .card tbody tr:nth-child(even), .sop-card tbody tr:nth-child(even) { background: #0f172a; }
+
+      /* 第一欄：卡片頂部標題（股名 + 代號） */
+      .card tbody td:first-child, .sop-card tbody td:first-child {
         grid-column: 1 / -1;
-        border-bottom: 1px solid #1e293b;
-        padding: 0 0 6px 0;
-        font-size: 0.96rem;
+        border-bottom: 1px solid #263349;
+        padding: 0 0 8px 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 6px;
       }
-      .card tbody td:not(:first-child):not(:last-child) {
+      .card tbody td:first-child::before, .sop-card tbody td:first-child::before { display: none; }
+
+      /* 中間數據格：自動在上方顯示灰色小標題 */
+      .card tbody td:not(:first-child):not(:last-child),
+      .sop-card tbody td:not(:first-child) {
         background: #162032;
-        border-radius: 6px;
-        padding: 7px 9px;
-        font-size: 0.85rem;
+        border: 1px solid #263349;
+        border-radius: 8px;
+        padding: 8px 10px;
+        font-size: 0.88rem;
+        line-height: 1.45;
+        text-align: left;
       }
+      .card tbody td.num-col, .sop-card tbody td.num-col { text-align: left; }
+      .card tbody td[data-label]::before, .sop-card tbody td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: #94a3b8;
+        margin-bottom: 4px;
+      }
+
+      /* 讓文字較長的欄位自動跨滿一整列，避免擠成細長條 */
+      .card tbody td.mobile-full, .sop-card tbody td.mobile-full {
+        grid-column: 1 / -1;
+      }
+
+      /* 最後一欄：操作按鈕跨滿整列更好點 */
       .card tbody td:last-child {
         grid-column: 1 / -1;
         display: flex;
-        gap: 6px;
+        gap: 8px;
         padding: 4px 0 0 0;
         border: none;
+        background: transparent;
       }
+      .card tbody td:last-child::before { display: none; }
       .card tbody td:last-child button, .card tbody td:last-child a {
         flex: 1;
         text-align: center;
-        padding: 7px;
+        padding: 9px;
+        font-size: 0.86rem;
       }
     }
   `;
