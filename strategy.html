@@ -74,7 +74,7 @@ let isLoading = false;
 function round1(n) { return Math.round(n * 10) / 10; }
 function round2(n) { return Math.round(n * 100) / 100; }
 
-function fetchStockWithTimeout(symbol, ms = 6000) {
+function fetchStockWithTimeout(symbol, ms = 8000) {
   return Promise.race([
     fetchStockHistoryAndQuote(symbol),
     new Promise((resolve) => setTimeout(() => resolve(null), ms))
@@ -276,13 +276,16 @@ async function runStrategy(force = false) {
   if (isLoading) return;
   const m = document.getElementById("mktSelect").value;
   const isUS = m === "US";
-  const cacheKey = `strategy_cache_v1_${m}`;
+  const cacheKey = `strategy_cache_v2_${m}`;
 
   if (!force) {
-    if (marketStore[m]) { renderCurrentMode(); return; }
+    if (marketStore[m] && marketStore[m].box60.allRows.length > 0) {
+      renderCurrentMode();
+      return;
+    }
     try {
       const saved = JSON.parse(localStorage.getItem(cacheKey) || "null");
-      if (saved && saved.ts && (Date.now() - saved.ts < 10 * 60 * 1000) && saved.data) {
+      if (saved && saved.ts && (Date.now() - saved.ts < 10 * 60 * 1000) && saved.data?.box60?.allRows?.length > 0) {
         marketStore[m] = saved.data;
         renderCurrentMode();
         return;
@@ -298,33 +301,36 @@ async function runStrategy(force = false) {
 
   const idxSpec = isUS ? { symbol: "^GSPC", name: "S&P 500 指數" } : { symbol: "^TWII", name: "台灣加權指數" };
   const pool = POOLS[m];
-  let doneCount = 0;
+  mainArea.innerHTML = `<div class="card">⏳ 正在同步大盤與 ${pool.length} 檔標的（0 / ${pool.length}）...</div>`;
 
-  mainArea.innerHTML = `<div class="card">⏳ 正在並行同步大盤與 ${pool.length} 檔標的（0 / ${pool.length}）...</div>`;
-
-  const idxPromise = fetchStockWithTimeout(idxSpec.symbol, 6000);
-  const stockPromises = pool.map(it =>
-    fetchStockWithTimeout(it.symbol, 6000).then(s => {
-      doneCount++;
-      btn.innerText = `⏳ 同步 ${doneCount}/${pool.length}`;
-      return s ? { symbol: it.symbol, name: it.name, ...s } : null;
-    })
-  );
-
-  const idxSeries = await idxPromise;
+  // 1. 先抓大盤並立即渲染位階面板
+  const idxSeries = await fetchStockWithTimeout(idxSpec.symbol, 8000);
   if (idxSeries) {
-    const quickCrash = buildCrashDiagnosis({ ...idxSpec, ...idxSeries }, [], isUS);
     marketStore[m] = {
       box60: { strict: [], relaxed: [], allRows: [] },
       box120: { strict: [], relaxed: [], allRows: [] },
-      crash: quickCrash,
+      crash: buildCrashDiagnosis({ ...idxSpec, ...idxSeries }, [], isUS),
       updatedAt: new Date().toLocaleTimeString("zh-TW")
     };
     renderCurrentMode();
   }
 
-  const stockResults = await Promise.all(stockPromises);
-  const stockRecords = stockResults.filter(Boolean);
+  // 2. 改為「每次 4 檔」分批抓取，避免瞬間過多連線塞爆或被限流
+  const stockRecords = [];
+  let doneCount = 0;
+  for (let i = 0; i < pool.length; i += 4) {
+    const batch = pool.slice(i, i + 4);
+    const res = await Promise.all(
+      batch.map(it =>
+        fetchStockWithTimeout(it.symbol, 8000).then(s => {
+          doneCount++;
+          btn.innerText = `⏳ 同步 ${doneCount}/${pool.length}`;
+          return s ? { symbol: it.symbol, name: it.name, ...s } : null;
+        })
+      )
+    );
+    res.forEach(x => { if (x) stockRecords.push(x); });
+  }
 
   const box60 = buildBoxGroup(stockRecords, 60, isUS);
   const box120 = buildBoxGroup(stockRecords, 120, isUS);
@@ -332,9 +338,13 @@ async function runStrategy(force = false) {
 
   const finalData = { box60, box120, crash, updatedAt: new Date().toLocaleTimeString("zh-TW") };
   marketStore[m] = finalData;
-  try {
-    localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: finalData }));
-  } catch (e) {}
+
+  // 3. 只有真的抓到資料才寫入快取，避免快取空結果
+  if (stockRecords.length > 0) {
+    try {
+      localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: finalData }));
+    } catch (e) {}
+  }
 
   isLoading = false;
   btn.disabled = false;
@@ -413,16 +423,18 @@ function renderBoxMode(boxObj, label, pfx, m) {
     buildCard(`★ 高標準核心組 (${label})`, boxObj.strict) +
     buildCard(`☆ 放寬優選組 (${label} Top 6)`, boxObj.relaxed);
 
-  const allRowsHtml = boxObj.allRows.map(r => `
-    <tr>
-      <td><strong>${r.symbol}</strong> ${r.name} <span class="badge">${r.status}</span></td>
-      <td><strong>${pfx}${r.price}</strong> (${r.pct}%)</td>
-      <td>${r.pct7 != null ? r.pct7 + "%" : "-"} / ${r.pct30 != null ? r.pct30 + "%" : "-"} / ${r.pct120 != null ? r.pct120 + "%" : "-"}</td>
-      <td class="green-text">${pfx}${r.buyZone}</td>
-      <td class="gold-text">${pfx}${r.sellZone}</td>
-      <td><a class="btn-jump" href="single.html?s=${encodeURIComponent(r.symbol)}&n=${encodeURIComponent(r.name)}">🔍 診斷</a></td>
-    </tr>
-  `).join("");
+  const allRowsHtml = boxObj.allRows.length
+    ? boxObj.allRows.map(r => `
+      <tr>
+        <td><strong>${r.symbol}</strong> ${r.name} <span class="badge">${r.status}</span></td>
+        <td><strong>${pfx}${r.price}</strong> (${r.pct}%)</td>
+        <td>${r.pct7 != null ? r.pct7 + "%" : "-"} / ${r.pct30 != null ? r.pct30 + "%" : "-"} / ${r.pct120 != null ? r.pct120 + "%" : "-"}</td>
+        <td class="green-text">${pfx}${r.buyZone}</td>
+        <td class="gold-text">${pfx}${r.sellZone}</td>
+        <td><a class="btn-jump" href="single.html?s=${encodeURIComponent(r.symbol)}&n=${encodeURIComponent(r.name)}">🔍 診斷</a></td>
+      </tr>
+    `).join("")
+    : `<tr><td colspan="6" style="color:#fbbf24;">⚠️ 尚未取得個股 K 線資料（可能正在同步中或 API 暫時逾時），請點擊右上角「⚡ 即時重新計算」重試。</td></tr>`;
 
   document.getElementById("strategyPricesArea").innerHTML = `
     <div class="card">
