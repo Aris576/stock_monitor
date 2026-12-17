@@ -18,8 +18,7 @@
   .dip-stage-box.active-right { border-color: #fbbf24; box-shadow: 0 0 0 1px #fbbf24; }
   .verdict-box { background: #0f172a; padding: 12px 14px; border-left: 4px solid #38bdf8; border-radius: 8px; font-size: 0.92rem; line-height: 1.7; margin-bottom: 10px; }
 
-  /* 📖 《買在跌不下去的地方》三問 SOP 檢核表專屬樣式 */
-  .sop-card { background: linear-gradient(135deg, #162436 0%, #1e293b 100%); border: 1px solid rgba(56, 189, 248, 0.55); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .sop-card { background: linear-gradient(135deg, #162436 0%, #1e293b 100%); border: 1px solid rgba(56, 189, 248, 0.55); border-radius: 12px; padding: 14px; margin-bottom: 14px; overflow-x: auto; }
   .sop-card h2 { font-size: 1.02rem; margin: 0 0 10px 0; color: #38bdf8; border-bottom: 1px solid #334155; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
   .sop-tag-ok { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: bold; background: rgba(74, 222, 128, 0.18); color: #4ade80; border: 1px solid #4ade80; }
   .sop-tag-no { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: bold; background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid #64748b; }
@@ -75,13 +74,19 @@ let isLoading = false;
 function round1(n) { return Math.round(n * 10) / 10; }
 function round2(n) { return Math.round(n * 100) / 100; }
 
+function fetchStockWithTimeout(symbol, ms = 6000) {
+  return Promise.race([
+    fetchStockHistoryAndQuote(symbol),
+    new Promise((resolve) => setTimeout(() => resolve(null), ms))
+  ]);
+}
+
 function calcPeriodPct(curr, closes, days) {
   if (!closes || closes.length < 2) return null;
   const base = closes.length > days ? closes[closes.length - 1 - days] : closes[0];
   return base ? round2(((curr - base) / base) * 100) : 0;
 }
 
-/* 計算 60日 或 120日 箱體與雙分組 */
 function buildBoxGroup(records, boxDays, isUS) {
   const strict = [], others = [], allRows = [];
 
@@ -161,7 +166,6 @@ function buildBoxGroup(records, boxDays, isUS) {
   return { strict, relaxed, allRows };
 }
 
-/* 計算大盤位階、急跌落底指標 與 《買在跌不下去的地方》三問 SOP */
 function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
   const { symbol, name, curr, diff, pct, opens, closes, highs, lows } = idxRec;
   const subH120 = highs.slice(-120), subL120 = lows.slice(-120);
@@ -178,7 +182,6 @@ function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
   const longLen = isUS ? 200 : 240;
   const maLong = round2(closes.slice(-longLen).reduce((a, b) => a + b, 0) / Math.min(closes.length, longLen));
 
-  // 14日 RSI
   let gains = 0, losses = 0;
   for (let i = Math.max(1, closes.length - 14); i < closes.length; i++) {
     const d = closes[i] - closes[i - 1];
@@ -187,7 +190,6 @@ function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
   }
   const rsi = losses > 0 ? round1(100 - (100 / (1 + gains / losses))) : 100;
 
-  // 原有雙階段抄底條件
   const left20Price = round1(hi120 * 0.85);
   const left20Active = (ddPct <= -15.0) && (rsi <= 25.0);
   const twoDaysAbove5 = (closes[closes.length - 2] > ma5Prev) && (curr > ma5);
@@ -196,11 +198,9 @@ function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
   const right80Active = (ddPct <= -15.0) && twoDaysAbove5 && (ma5 >= ma5Prev) && noNewLow3d;
 
   // === 📖 《買在跌不下去的地方》三問 SOP 量化計算 ===
-  // 1. 位置：大格局下緣（240日水位 <= 25% 或 120日回檔 <= -15%）
   const posOk = (pos240 <= 25) || (ddPct <= -15.0);
-  const posBorderPrice = round1(lo240 + (hi240 - lo240) * 0.25); // 240日 25% 水位線
+  const posBorderPrice = round1(lo240 + (hi240 - lo240) * 0.25);
 
-  // 2. 慣性：下影線比例 >= 50% 或 破底翻（近 3 日破前 20 日低點後收盤站回）
   const lastIdx = closes.length - 1;
   const openEst = (opens && opens.length === closes.length) ? opens[lastIdx] : (closes[lastIdx - 1] || curr);
   const bodyBottom = Math.min(openEst, curr);
@@ -215,10 +215,8 @@ function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
   const isFalseBreakout = (recent3MinLow < prev20Low) && (curr >= prev20Low);
   const inertiaOk = hasLongLowerShadow || isFalseBreakout;
 
-  // 3. 標準圖（打擊區）：位置對 + 慣性回來 + 站穩 5MA 或破底翻成立
   const standardSetupOk = posOk && inertiaOk && (curr >= ma5 || isFalseBreakout);
 
-  // 計算打擊區進場價與防守價
   const strikeLow = isFalseBreakout ? prev20Low : round1(Math.min(prev20Low, recent3MinLow) * 1.002);
   const strikeHigh = round1(Math.max(strikeLow, Math.min(curr, ma5 * 1.005)));
   const strikeEntryRange = `${strikeLow} ~ ${strikeHigh}`;
@@ -226,7 +224,7 @@ function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
 
   const pfx = isUS ? "$" : "";
   const sopSummary = standardSetupOk
-    ? `✅ <strong>三問 SOP 全數達標！</strong>可於打擊區 <strong>${pfx}${strikeEntryRange}</strong> 分批進場觀察（防守價：跌破 <strong>${pfx}${defensePrice}</strong> 離場）。`
+    ? `✅ <strong>三問 SOP 達標！</strong>可於打擊區 <strong>${pfx}${strikeEntryRange}</strong> 分批進場觀察（防守價：跌破 <strong>${pfx}${defensePrice}</strong> 離場）。`
     : (posOk && !inertiaOk
       ? `⚠️ <strong>已到位階但尚未「跌不下去」</strong>：請等出現「下影線 ≥ 50%」或「跌破 ${pfx}${prev20Low} 後收復（破底翻）」，再於 <strong>${pfx}${strikeEntryRange}</strong> 進場。`
       : `⏳ <strong>尚未進入大格局打擊區</strong>：理想觀察邊界為 <strong>${pfx}${Math.min(left20Price, posBorderPrice)}</strong> 以下，並等待破底翻或長下影線訊號。`);
@@ -242,9 +240,8 @@ function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
   if (right80Active) verdict = `🔥 【右側 80% 主力單觸發！】波段回檔已達 ${ddPct}% 且連續 2 日站穩 5MA（${ma5}）、均線止跌翻揚，確認落底轉強，可分批投入第三水庫 80% 主力資金！`;
   else if (left20Active) verdict = `🟢 【左側 20% 試單觸發！】波段回檔 ${ddPct}% 且 RSI 降至 ${rsi}（極端超跌），可先動用第三水庫 20% 資金試單低接，剩餘 80% 等站穩 5MA（${ma5}）再進場！`;
   else if (ddPct <= -12) verdict = `⚠️ 【進入急跌警戒區（回檔 ${ddPct}%）】距離左側 20% 試單線（${left20Price} 點，回檔 -15%）已不遠，請準備好第三水庫資金，切勿在未止跌前一次打光！`;
-  else verdict = `🟢 【正常位階（回檔 ${ddPct}%）】尚未達到 -15% 急跌抄底門檻（左側 20% 試單線：${left20Price} 點），第三水庫 100% 保留現金待命。`;
+  else verdict = `🟢 【正常位階（回檔 ${ddPct}%）】尚未達到 -15% 急跌抄底門檻（左側 20% 試單線：${left20Price} 點），第三水庫保留現金待命。`;
 
-  // ETF 抄底目標價
   const targetSyms = isUS ? ["SPY", "QQQ", "SOXX"] : ["0050.TW", "00919.TW"];
   const etfTargets = targetSyms.map(sym => {
     const r = stockRecords.find(x => x.symbol === sym);
@@ -275,21 +272,12 @@ function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
   };
 }
 
-/* 幫單一請求加上超時保護（預設 6 秒），避免單檔卡死拖累全頁 */
-function fetchStockWithTimeout(symbol, ms = 6000) {
-  return Promise.race([
-    fetchStockHistoryAndQuote(symbol),
-    new Promise((resolve) => setTimeout(() => resolve(null), ms))
-  ]);
-}
-
 async function runStrategy(force = false) {
   if (isLoading) return;
   const m = document.getElementById("mktSelect").value;
   const isUS = m === "US";
   const cacheKey = `strategy_cache_v1_${m}`;
 
-  // 1. 優先讀取記憶體或 10 分鐘內的 localStorage 快取（秒開）
   if (!force) {
     if (marketStore[m]) { renderCurrentMode(); return; }
     try {
@@ -314,7 +302,6 @@ async function runStrategy(force = false) {
 
   mainArea.innerHTML = `<div class="card">⏳ 正在並行同步大盤與 ${pool.length} 檔標的（0 / ${pool.length}）...</div>`;
 
-  // 2. 大盤與所有個股「同時並行」送出，不再分批排隊等
   const idxPromise = fetchStockWithTimeout(idxSpec.symbol, 6000);
   const stockPromises = pool.map(it =>
     fetchStockWithTimeout(it.symbol, 6000).then(s => {
@@ -324,7 +311,6 @@ async function runStrategy(force = false) {
     })
   );
 
-  // 3. 大盤一回來就先顯示位階卡片，不用等全部股票抓完
   const idxSeries = await idxPromise;
   if (idxSeries) {
     const quickCrash = buildCrashDiagnosis({ ...idxSpec, ...idxSeries }, [], isUS);
@@ -337,7 +323,6 @@ async function runStrategy(force = false) {
     renderCurrentMode();
   }
 
-  // 4. 等待所有個股（最多 6 秒，超時的自動略過不卡畫面）
   const stockResults = await Promise.all(stockPromises);
   const stockRecords = stockResults.filter(Boolean);
 
