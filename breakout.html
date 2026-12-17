@@ -3,42 +3,366 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>飆股分析｜台美股策略控制台</title>
+<title>飆股分析與發酵時間軸｜台美股策略控制台</title>
 <script src="shared.js"></script>
+<style>
+  .bo-banner {
+    background: linear-gradient(135deg, #271524 0%, #0f172a 100%);
+    border: 1px solid rgba(225, 29, 72, 0.55);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+  .bo-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 14px;
+  }
+  .bo-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+    border-bottom: 1px solid #334155;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+  }
+  /* 🚦 即時進場／出場提示訊息條 */
+  .bo-signal-bar {
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .bo-catalyst {
+    background: #0f172a;
+    border-left: 3px solid #f43f5e;
+    padding: 9px 12px;
+    border-radius: 6px;
+    font-size: 0.86rem;
+    color: #e2e8f0;
+    margin-bottom: 10px;
+    line-height: 1.6;
+  }
+  .bo-timeline {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px dashed rgba(251, 191, 36, 0.55);
+    border-radius: 8px;
+    padding: 9px 12px;
+    margin-bottom: 12px;
+    font-size: 0.84rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    align-items: center;
+  }
+  .phase-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: bold;
+    background: rgba(245, 158, 11, 0.18);
+    color: #fbbf24;
+    border: 1px solid rgba(251, 191, 36, 0.45);
+  }
+  .bo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 8px;
+  }
+  .bo-cell {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 9px 11px;
+  }
+  .bo-lbl { font-size: 0.74rem; color: #94a3b8; margin-bottom: 3px; }
+  .bo-val { font-size: 0.94rem; font-weight: bold; }
+  .bo-sub { font-size: 0.72rem; color: #94a3b8; margin-top: 2px; }
+  .bo-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #334155;
+    font-size: 0.8rem;
+    color: #cbd5e1;
+  }
+  @media (max-width: 768px) {
+    .bo-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
 </head>
 <body>
 <div class="container">
   <div id="topNavContainer"></div>
+
+  <div class="bo-banner">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div>
+        <strong style="font-size:1.06rem; color:#f8fafc;">🚀 飆股進出點與利好發酵時間軸雷達</strong>
+        <div style="font-size:0.8rem; color:#cbd5e1; margin-top:2px;">
+          整合「即時進出提示 ＋ 20MA 乖離防追高 ＋ 風險報酬比 (R/R) ＋ 移動停利／硬停損 ＋ 利好預估發酵窗口」（0點數）
+        </div>
+      </div>
+      <button id="boRefreshBtn" class="btn btn-rose" onclick="initBreakout()">⚡ 刷新飆股報價</button>
+    </div>
+  </div>
+
   <div id="breakoutArea"></div>
 </div>
+
 <script>
 const PICKS = [
-  { symbol: "2049.TW", name: "上銀", theme: "🤖 實體AI機器人", note: "精密滾珠螺桿與諧波減速機訂單增溫", horizon: "3～6 週" },
-  { symbol: "3363.TWO", name: "上詮", theme: "💡 CPO矽光子", note: "台積電 COUPE 矽光子平台商業化加速", horizon: "4～8 週" },
-  { symbol: "3491.TWO", name: "昇達科", theme: "🛰️ 低軌衛星", note: "SpaceX 衛星元件出貨逐季創高", horizon: "4～6 週" },
-  { symbol: "PLTR", name: "Palantir", theme: "🇺🇸 企業AI軟體", note: "AIP 商業合約加速放量", horizon: "4～8 週" }
+  {
+    symbol: "2049.TW", name: "上銀", isUS: false, theme: "🤖 實體AI機器人",
+    catalyst: "全球機器人盛會接力登場，精密滾珠螺桿與諧波減速機訂單能見度跳升。",
+    fermentWindow: "2026/12 中旬 ～ 2027/01 下旬",
+    fermentPhase: "展會題材醞釀 ➔ 元月效應發酵期",
+    horizon: "波段 3～6 週",
+    exitNote: "展會結束若爆量留長上影線或跌破 10MA，應先鎖利。"
+  },
+  {
+    symbol: "2359.TW", name: "所羅門", isUS: false, theme: "🤖 實體AI機器人",
+    catalyst: "AI 3D 視覺感測導入智慧製造，盤面資金點火強攻指標。",
+    fermentWindow: "2026/12 下旬 ～ 2027/01 中旬",
+    fermentPhase: "短線動能輪動期",
+    horizon: "短波段 2～4 週",
+    exitNote: "股性活潑波動大，嚴守 5MA／10MA 移動停利。"
+  },
+  {
+    symbol: "3363.TWO", name: "上詮", isUS: false, theme: "💡 CPO矽光子",
+    catalyst: "台積電 COUPE 矽光子平台商業化加速，CPO 光學封裝進入驗證放量階段。",
+    fermentWindow: "2026/12 底 ～ 2027/02 下旬（財報與驗證窗口）",
+    fermentPhase: "驗證送樣 ➔ 業績預期兌現期",
+    horizon: "中波段 4～8 週",
+    exitNote: "接近第二目標價或成交量萎縮跌破 20MA 時出場。"
+  },
+  {
+    symbol: "3163.TWO", name: "波若威", isUS: false, theme: "💡 CPO矽光子",
+    catalyst: "800G／1.6T 光模組與高速光纖陣列需求爆發，外資與投信同步關注。",
+    fermentWindow: "2026/12 下旬 ～ 2027/01 下旬",
+    fermentPhase: "年底作帳 ➔ 首季拉貨發酵期",
+    horizon: "波段 3～5 週",
+    exitNote: "達第一停利價先出一半保本，剩餘沿 10MA 抱波段。"
+  },
+  {
+    symbol: "3491.TWO", name: "昇達科", isUS: false, theme: "🛰️ 低軌衛星",
+    catalyst: "低軌衛星發射密度創高，高頻微波與毫米波元件出貨逐季成長。",
+    fermentWindow: "2027/01 上旬 ～ 2027/02 中旬（發射排程密集期）",
+    fermentPhase: "主升趨勢 ➔ 營收驗證期",
+    horizon: "中波段 4～6 週",
+    exitNote: "波段漲幅達 18%～25% 或跌破 10MA 分批獲利了結。"
+  },
+  {
+    symbol: "PLTR", name: "Palantir", isUS: true, theme: "🇺🇸 企業AI軟體",
+    catalyst: "企業級 AI 軟體（AIP）商業訂單加速放量，帶動毛利與營收成長預期。",
+    fermentWindow: "2027/01 中旬 ～ 2027/02 初（Q4 財報前夕）",
+    fermentPhase: "財報前預期升溫期",
+    horizon: "波段 4～8 週",
+    exitNote: "財報公布前若 20MA 乖離過大（>18%），建議先減碼一半。"
+  }
 ];
 
+function round2(n) { return Math.round(n * 100) / 100; }
+
+function analyzeBreakout(s, pfx) {
+  const { curr, closes, highs } = s;
+  const ma5  = round2(closes.slice(-5).reduce((a, b) => a + b, 0) / Math.min(5, closes.length));
+  const ma10 = round2(closes.slice(-10).reduce((a, b) => a + b, 0) / Math.min(10, closes.length));
+  const ma20 = round2(closes.slice(-20).reduce((a, b) => a + b, 0) / Math.min(20, closes.length));
+  const hi20 = round2(Math.max(...highs.slice(-20)));
+  const hi60 = round2(Math.max(...highs.slice(-Math.min(60, highs.length))));
+
+  // 月線乖離率 (20MA Bias)
+  const bias20 = ma20 > 0 ? round2(((curr - ma20) / ma20) * 100) : 0;
+  let biasTag = "🟢 安全可觀察 (<8%)", biasColor = "#4ade80";
+  if (bias20 > 20) { biasTag = "🔴 過熱勿追高 (>20%)"; biasColor = "#f87171"; }
+  else if (bias20 >= 8) { biasTag = "🟡 偏熱等拉回 (8~20%)"; biasColor = "#fbbf24"; }
+
+  // 入場價①：回測低吸（10MA ~ 20MA 區間）
+  const pullLow  = round2(Math.min(ma10, ma20));
+  const pullHigh = round2(Math.max(ma10, ma20));
+
+  // 出場價①：第一停利（前高壓力或現價 +15% 取較大者）
+  const target1 = round2(Math.max(hi60 * 1.02, curr * 1.15));
+  // 硬停損：20MA 下方 4% 與現價 -8% 取較嚴格者
+  const hardStop = round2(Math.max(ma20 * 0.96, curr * 0.92));
+
+  // 風險報酬比 (R/R)
+  const reward = Math.max(0, target1 - curr);
+  const risk   = Math.max(0.01, curr - hardStop);
+  const rr     = round2(reward / risk);
+  let rrColor  = rr >= 2.0 ? "#4ade80" : (rr >= 1.5 ? "#fbbf24" : "#f87171");
+  let rrHint   = rr >= 2.0 ? "划算可出手" : (rr >= 1.5 ? "勉強可觀察" : "肉少摔重・跳過");
+
+  // 🚦 進場／出場綜合提示訊息
+  let sigLabel = "⏳ 觀望等待";
+  let sigMsg   = `現價尚未落入回測低吸區（${pfx}${pullLow} ~ ${pfx}${pullHigh}）或有效突破頸線（${pfx}${hi20}），建議先預掛觀察。`;
+  let sigColor = "#94a3b8";
+  let sigBg    = "rgba(148, 163, 184, 0.12)";
+
+  if (curr <= hardStop) {
+    sigLabel = "🚨 符合出場：硬停損";
+    sigMsg   = `現價已跌破硬停損防守線（${pfx}${hardStop}），建議紀律出場控制單筆虧損，空手者切勿接刀。`;
+    sigColor = "#f87171";
+    sigBg    = "rgba(248, 113, 113, 0.16)";
+  } else if (curr >= target1) {
+    sigLabel = "🎯 符合出場：第一停利";
+    sigMsg   = `現價已達第一停利價（${pfx}${target1}），建議先獲利了結 50% 部位，剩餘沿 5MA (${pfx}${ma5}) / 10MA (${pfx}${ma10}) 移動停利。`;
+    sigColor = "#fbbf24";
+    sigBg    = "rgba(251, 191, 36, 0.16)";
+  } else if (bias20 > 20) {
+    sigLabel = "🔴 出場警示：短線過熱";
+    sigMsg   = `20MA 正乖離已達 +${bias20}%（過熱區），空手者不追高；已持倉者若爆量留長上影線或跌破 5MA（${pfx}${ma5}）可分批停利。`;
+    sigColor = "#f87171";
+    sigBg    = "rgba(248, 113, 113, 0.15)";
+  } else if (curr < ma10 && curr < pullLow) {
+    sigLabel = "⚠️ 符合出場：跌破均線轉弱";
+    sigMsg   = `現價已跌破 10MA（${pfx}${ma10}）與回測支撐下緣，持倉者應留意移動停利或減碼；空手者等重新站穩月線再看。`;
+    sigColor = "#fb923c";
+    sigBg    = "rgba(251, 146, 60, 0.15)";
+  } else if (curr >= hi20 && bias20 < 15 && rr >= 1.5) {
+    sigLabel = "⚡ 符合進場②：突破追價";
+    sigMsg   = `現價站上 20 日高點（${pfx}${hi20}），乖離率 ${bias20}% 尚在可控範圍且 R/R 為 ${rr} 倍，可留意量能放大確認後順勢切入。`;
+    sigColor = "#38bdf8";
+    sigBg    = "rgba(56, 189, 248, 0.16)";
+  } else if (curr >= pullLow * 0.99 && curr <= pullHigh * 1.015 && rr >= 1.5) {
+    sigLabel = "🟢 符合進場①：回測低吸";
+    sigMsg   = `現價落入 10MA/20MA 低吸區（${pfx}${pullLow} ~ ${pfx}${pullHigh}），風險報酬比 ${rr} 倍，可觀察量縮守穩時分批承接。`;
+    sigColor = "#4ade80";
+    sigBg    = "rgba(74, 222, 128, 0.16)";
+  }
+
+  return {
+    ma5, ma10, ma20, hi20, bias20, biasTag, biasColor,
+    pullLow, pullHigh, target1, hardStop, rr, rrColor, rrHint,
+    sigLabel, sigMsg, sigColor, sigBg
+  };
+}
+
 async function initBreakout() {
-  document.getElementById("breakoutArea").innerHTML = `<div class="card">⏳ 正在計算飆股突破與拉回買區...</div>`;
+  const btn = document.getElementById("boRefreshBtn");
+  const area = document.getElementById("breakoutArea");
+  if (btn) { btn.disabled = true; btn.innerText = "⏳ 同步報價與指標中..."; }
+  area.innerHTML = `<div class="card">⏳ 正在計算各飆股進出訊號、乖離率、風險報酬比 (R/R)、移動停利與硬停損線...</div>`;
+
   let html = "";
   for (const p of PICKS) {
     const s = await fetchStockHistoryAndQuote(p.symbol);
     if (!s) continue;
-    const ma20 = Math.round((s.closes.slice(-20).reduce((a, b) => a + b, 0) / 20) * 100) / 100;
-    const hi20 = Math.round(Math.max(...s.highs.slice(-20)) * 100) / 100;
+    const pfx = p.isUS ? "$" : "";
+    const chgCls = s.diff >= 0 ? (p.isUS ? "green-text" : "red-text") : (p.isUS ? "red-text" : "green-text");
+    const sgn = s.diff >= 0 ? "+" : "";
+    const fav = isFavoriteStock(p.symbol);
+    const m = analyzeBreakout(s, pfx);
+
     html += `
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <div><strong>${p.symbol} ${p.name}</strong> <span class="badge">${p.theme}</span></div>
-          <div><strong>現價：${s.curr}</strong> ｜ <a class="btn-jump" href="single.html?s=${encodeURIComponent(p.symbol)}&n=${encodeURIComponent(p.name)}">🔍 深度診斷</a></div>
+      <div class="bo-card">
+        <div class="bo-head">
+          <div>
+            <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+              <strong style="font-size:1.12rem; color:#f8fafc;">${p.symbol} ${p.name}</strong>
+              <span class="badge">${p.theme}</span>
+              <span class="badge" style="color:${m.biasColor}; border:1px solid ${m.biasColor}; background:#0f172a;">乖離 ${m.bias20 > 0 ? "+" : ""}${m.bias20}%</span>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:1.25rem; font-weight:800;" class="${chgCls}">${pfx}${s.curr}</div>
+            <div style="font-size:0.8rem;" class="${chgCls}">${sgn}${s.diff} (${sgn}${s.pct}%)</div>
+          </div>
         </div>
-        <div style="font-size:0.86rem; color:#cbd5e1; margin:8px 0;">📣 ${p.note}（預估持有：${p.horizon}）</div>
-        <div style="font-size:0.86rem;">🟢 月線低吸參考：<strong>${ma20}</strong> ｜ ⚡ 突破頸線追價：<strong>${hi20}</strong></div>
-      </div>`;
+
+        <div class="bo-signal-bar" style="background:${m.sigBg}; border:1px solid ${m.sigColor};">
+          <div>
+            <strong style="color:${m.sigColor}; margin-right:6px;">${m.sigLabel}</strong>
+            <span style="color:#f1f5f9;">${m.sigMsg}</span>
+          </div>
+        </div>
+
+        <div class="bo-catalyst">📣 <strong>核心利好：</strong>${p.catalyst}</div>
+
+        <div class="bo-timeline">
+          <div>
+            ⏳ <strong>預估發酵上漲時間：</strong>
+            <span style="color:#fde047; font-weight:bold;">${p.fermentWindow}</span>
+            <span style="color:#94a3b8;">（${p.horizon}）</span>
+          </div>
+          <span class="phase-badge">${p.fermentPhase}</span>
+        </div>
+
+        <div class="bo-grid">
+          <div class="bo-cell">
+            <div class="bo-lbl">🚦 進出提示狀態</div>
+            <div class="bo-val" style="color:${m.sigColor}; font-size:0.86rem;">${m.sigLabel}</div>
+            <div class="bo-sub">依均線／乖離／R/R 綜合判定</div>
+          </div>
+          <div class="bo-cell">
+            <div class="bo-lbl">月線乖離率 (20MA Bias)</div>
+            <div class="bo-val" style="color:${m.biasColor};">${m.bias20 > 0 ? "+" : ""}${m.bias20}%</div>
+            <div class="bo-sub">${m.biasTag}</div>
+          </div>
+          <div class="bo-cell">
+            <div class="bo-lbl">🟢 回測低吸價 (入場①)</div>
+            <div class="bo-val green-text">${pfx}${m.pullLow} ~ ${pfx}${m.pullHigh}</div>
+            <div class="bo-sub">10MA / 20MA 量縮守穩</div>
+          </div>
+          <div class="bo-cell">
+            <div class="bo-lbl">⚡ 突破追價 (入場②)</div>
+            <div class="bo-val" style="color:#38bdf8;">${pfx}${m.hi20}</div>
+            <div class="bo-sub">帶量站上 20日高點且乖離 &lt;15%</div>
+          </div>
+          <div class="bo-cell">
+            <div class="bo-lbl">⚖️ 風險報酬比 (R/R)</div>
+            <div class="bo-val" style="color:${m.rrColor};">${m.rr} 倍</div>
+            <div class="bo-sub">${m.rrHint}</div>
+          </div>
+          <div class="bo-cell">
+            <div class="bo-lbl">🎯 第一停利價 (出場①)</div>
+            <div class="bo-val gold-text">${pfx}${m.target1}</div>
+            <div class="bo-sub">到達先獲利了結 50%</div>
+          </div>
+          <div class="bo-cell">
+            <div class="bo-lbl">🛡️ 移動停利線 (出場②)</div>
+            <div class="bo-val" style="color:#cbd5e1;">5MA: ${pfx}${m.ma5} / 10MA: ${pfx}${m.ma10}</div>
+            <div class="bo-sub">收盤跌破即鎖利出場</div>
+          </div>
+          <div class="bo-cell">
+            <div class="bo-lbl">🚨 硬停損防守價</div>
+            <div class="bo-val red-text">${pfx}${m.hardStop}</div>
+            <div class="bo-sub">嚴控單筆虧損上限</div>
+          </div>
+        </div>
+
+        <div class="bo-actions">
+          <div>🚪 <strong>退場紀律：</strong>${p.exitNote}</div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-fav-star ${fav ? "is-fav" : ""}" onclick="toggleFavoriteStock('${p.symbol}','${p.name}');initBreakout();">${fav ? "★ 最愛" : "☆ 最愛"}</button>
+            <a class="btn-jump" href="single.html?s=${encodeURIComponent(p.symbol)}&n=${encodeURIComponent(p.name)}">🔍 深度診斷</a>
+          </div>
+        </div>
+      </div>
+    `;
   }
-  document.getElementById("breakoutArea").innerHTML = html;
+
+  area.innerHTML = html || `<div class="card">⚠️ 目前無法取得飆股報價，請稍後再試。</div>`;
+  if (btn) { btn.disabled = false; btn.innerText = "⚡ 刷新飆股報價"; }
 }
+
 renderTopNav("BREAKOUT");
 initBreakout();
 </script>
