@@ -74,6 +74,13 @@ let isLoading = false;
 function round1(n) { return Math.round(n * 10) / 10; }
 function round2(n) { return Math.round(n * 100) / 100; }
 
+function getSigClass(sig) {
+  if (sig.includes("低吸")) return "sig-buy";
+  if (sig.includes("高拋")) return "sig-sell";
+  if (sig.includes("停損")) return "sig-stop";
+  return "sig-wait";
+}
+
 function fetchStockWithTimeout(symbol, ms = 8000) {
   return Promise.race([
     fetchStockHistoryAndQuote(symbol),
@@ -303,7 +310,6 @@ async function runStrategy(force = false) {
   const pool = POOLS[m];
   mainArea.innerHTML = `<div class="card">⏳ 正在同步大盤與 ${pool.length} 檔標的（0 / ${pool.length}）...</div>`;
 
-  // 1. 先抓大盤並立即渲染位階面板
   const idxSeries = await fetchStockWithTimeout(idxSpec.symbol, 8000);
   if (idxSeries) {
     marketStore[m] = {
@@ -315,7 +321,6 @@ async function runStrategy(force = false) {
     renderCurrentMode();
   }
 
-  // 2. 改為「每次 4 檔」分批抓取，避免瞬間過多連線塞爆或被限流
   const stockRecords = [];
   let doneCount = 0;
   for (let i = 0; i < pool.length; i += 4) {
@@ -339,7 +344,6 @@ async function runStrategy(force = false) {
   const finalData = { box60, box120, crash, updatedAt: new Date().toLocaleTimeString("zh-TW") };
   marketStore[m] = finalData;
 
-  // 3. 只有真的抓到資料才寫入快取，避免快取空結果
   if (stockRecords.length > 0) {
     try {
       localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: finalData }));
@@ -405,18 +409,57 @@ function renderCurrentMode() {
 function renderBoxMode(boxObj, label, pfx, m) {
   const buildCard = (title, list) => {
     if (!list.length) return `<div class="card"><h2>${title}</h2><div style="color:#94a3b8; font-size:0.86rem;">目前無符合嚴格均線糾結條件之標的，可參考下方優選組與總表。</div></div>`;
-    const rows = list.map(r => `
-      <tr>
-        <td><strong>${r.symbol}</strong> ${r.name} <span class="badge">${r.signal}</span></td>
-        <td class="${r.pct >= 0 ? (m === 'TW' ? 'red-text' : 'green-text') : (m === 'TW' ? 'green-text' : 'red-text')}"><strong>${pfx}${r.price}</strong> (${r.pct}%)</td>
-        <td>${pfx}${r.box}（振幅 ${r.amp}%｜<strong>${r.posPct}%水位</strong>）</td>
-        <td class="green-text">${pfx}${r.buyZone}</td>
-        <td class="gold-text">${pfx}${r.sellZone}</td>
-        <td class="red-text">${pfx}${r.stopLoss}</td>
-        <td><a class="btn-jump" href="single.html?s=${encodeURIComponent(r.symbol)}&n=${encodeURIComponent(r.name)}">🔍 診斷</a></td>
-      </tr>
-    `).join("");
-    return `<div class="card"><h2>${title}（共 ${list.length} 檔）</h2><table><thead><tr><th>代號 / 名稱</th><th>現價</th><th>${label} (水位)</th><th>🟢 分批低吸買區</th><th>🟡 分批高拋賣區</th><th>🚨 停損(-5%)</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    const rows = list.map(r => {
+      const chgCls = r.pct >= 0 ? (m === "TW" ? "red-text" : "green-text") : (m === "TW" ? "green-text" : "red-text");
+      const sgn = r.pct > 0 ? "+" : "";
+      const barColor = r.posPct <= 25 ? "#4ade80" : (r.posPct >= 75 ? "#f87171" : "#38bdf8");
+      return `
+        <tr>
+          <td>
+            <div class="cell-main">${r.name}</div>
+            <div class="cell-sub">${r.symbol}</div>
+          </td>
+          <td class="num-col">
+            <div class="cell-main ${chgCls}">${pfx}${r.price}</div>
+            <div class="cell-sub ${chgCls}">${sgn}${r.pct}%</div>
+          </td>
+          <td>
+            <div style="font-size:0.82rem;"><strong>${r.posPct}%</strong> 水位 <span class="cell-sub">(${pfx}${r.box})</span></div>
+            <div class="progress-track" style="height:6px; margin-top:4px;"><div class="progress-fill" style="width:${Math.max(0,Math.min(100,r.posPct))}%; background:${barColor};"></div></div>
+          </td>
+          <td class="num-col">
+            <div class="green-text">${pfx}${r.buyZone}</div>
+            <div class="cell-sub">停損 <span class="red-text">${pfx}${r.stopLoss}</span></div>
+          </td>
+          <td class="num-col">
+            <div class="gold-text">${pfx}${r.sellZone}</div>
+            <div class="cell-sub">振幅 ${r.amp}%</div>
+          </td>
+          <td><span class="sig-pill ${getSigClass(r.signal)}">${r.signal}</span></td>
+          <td><a class="btn-jump" href="single.html?s=${encodeURIComponent(r.symbol)}&n=${encodeURIComponent(r.name)}">🔍 診斷</a></td>
+        </tr>
+      `;
+    }).join("");
+
+    return `
+      <div class="card">
+        <h2>${title}（共 ${list.length} 檔）</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>標的</th>
+              <th class="num-col">現價 / 漲跌</th>
+              <th>${label}水位</th>
+              <th class="num-col">低吸買區 / 停損</th>
+              <th class="num-col">高拋賣區 / 振幅</th>
+              <th>目前訊號</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    `;
   };
 
   document.getElementById("strategyMainArea").innerHTML =
@@ -424,22 +467,50 @@ function renderBoxMode(boxObj, label, pfx, m) {
     buildCard(`☆ 放寬優選組 (${label} Top 6)`, boxObj.relaxed);
 
   const allRowsHtml = boxObj.allRows.length
-    ? boxObj.allRows.map(r => `
-      <tr>
-        <td><strong>${r.symbol}</strong> ${r.name} <span class="badge">${r.status}</span></td>
-        <td><strong>${pfx}${r.price}</strong> (${r.pct}%)</td>
-        <td>${r.pct7 != null ? r.pct7 + "%" : "-"} / ${r.pct30 != null ? r.pct30 + "%" : "-"} / ${r.pct120 != null ? r.pct120 + "%" : "-"}</td>
-        <td class="green-text">${pfx}${r.buyZone}</td>
-        <td class="gold-text">${pfx}${r.sellZone}</td>
-        <td><a class="btn-jump" href="single.html?s=${encodeURIComponent(r.symbol)}&n=${encodeURIComponent(r.name)}">🔍 診斷</a></td>
-      </tr>
-    `).join("")
+    ? boxObj.allRows.map(r => {
+      const chgCls = r.pct >= 0 ? (m === "TW" ? "red-text" : "green-text") : (m === "TW" ? "green-text" : "red-text");
+      const sgn = r.pct > 0 ? "+" : "";
+      return `
+        <tr>
+          <td>
+            <div class="cell-main">${r.name}</div>
+            <div class="cell-sub">${r.symbol} · ${r.status}</div>
+          </td>
+          <td class="num-col">
+            <div class="cell-main ${chgCls}">${pfx}${r.price}</div>
+            <div class="cell-sub ${chgCls}">${sgn}${r.pct}%</div>
+          </td>
+          <td class="num-col" style="font-size:0.8rem;">
+            <div>7日 ${r.pct7 != null ? r.pct7 + "%" : "-"}</div>
+            <div class="cell-sub">30日 ${r.pct30 != null ? r.pct30 + "%" : "-"} ｜ 半年 ${r.pct120 != null ? r.pct120 + "%" : "-"}</div>
+          </td>
+          <td class="num-col">
+            <div class="green-text">買 ${pfx}${r.buyZone}</div>
+            <div class="cell-sub gold-text">賣 ${pfx}${r.sellZone}</div>
+          </td>
+          <td><span class="sig-pill ${getSigClass(r.signal)}">${r.signal}</span></td>
+          <td><a class="btn-jump" href="single.html?s=${encodeURIComponent(r.symbol)}&n=${encodeURIComponent(r.name)}">🔍 診斷</a></td>
+        </tr>
+      `;
+    }).join("")
     : `<tr><td colspan="6" style="color:#fbbf24;">⚠️ 尚未取得個股 K 線資料（可能正在同步中或 API 暫時逾時），請點擊右上角「⚡ 即時重新計算」重試。</td></tr>`;
 
   document.getElementById("strategyPricesArea").innerHTML = `
     <div class="card">
       <h2>💹 ${m === "TW" ? "台股" : "美股"} 監控池完整報價與 ${label} 總表</h2>
-      <table><thead><tr><th>代號 / 名稱</th><th>現價</th><th>7日 / 30日 / 半年</th><th>🟢 低吸買區</th><th>🟡 高拋賣區</th><th>操作</th></tr></thead><tbody>${allRowsHtml}</tbody></table>
+      <table>
+        <thead>
+          <tr>
+            <th>標的 / 分組</th>
+            <th class="num-col">現價 / 漲跌</th>
+            <th class="num-col">波段漲跌幅</th>
+            <th class="num-col">買 / 賣參考區間</th>
+            <th>目前訊號</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>${allRowsHtml}</tbody>
+      </table>
     </div>
   `;
 }
@@ -451,15 +522,25 @@ function renderCrashMode(c, pfx, m) {
     ? `<span class="sop-tag-ok">${yesText}</span>`
     : `<span class="sop-tag-no">${noText}</span>`;
 
-  const etfRows = c.etfTargets.map(e => `
-    <tr>
-      <td><strong>${e.symbol}</strong> ${e.name}</td>
-      <td><strong>${pfx}${e.curr}</strong> (${e.pct}%)</td>
-      <td class="green-text">${e.leftZone}</td>
-      <td class="gold-text">${e.rightZone}</td>
-      <td><a class="btn-jump" href="single.html?s=${encodeURIComponent(e.symbol)}&n=${encodeURIComponent(e.name)}">🔍 診斷</a></td>
-    </tr>
-  `).join("");
+  const etfRows = c.etfTargets.map(e => {
+    const chgCls = e.pct >= 0 ? (m === "TW" ? "red-text" : "green-text") : (m === "TW" ? "green-text" : "red-text");
+    const sgn = e.pct > 0 ? "+" : "";
+    return `
+      <tr>
+        <td>
+          <div class="cell-main">${e.name}</div>
+          <div class="cell-sub">${e.symbol}</div>
+        </td>
+        <td class="num-col">
+          <div class="cell-main ${chgCls}">${pfx}${e.curr}</div>
+          <div class="cell-sub ${chgCls}">${sgn}${e.pct}%</div>
+        </td>
+        <td class="num-col green-text">${e.leftZone}</td>
+        <td class="num-col gold-text">${e.rightZone}</td>
+        <td><a class="btn-jump" href="single.html?s=${encodeURIComponent(e.symbol)}&n=${encodeURIComponent(e.name)}">🔍 診斷</a></td>
+      </tr>
+    `;
+  }).join("");
 
   document.getElementById("strategyMainArea").innerHTML = `
     <div class="card">
@@ -497,34 +578,46 @@ function renderCrashMode(c, pfx, m) {
             <th>檢核項目</th>
             <th>是否符合</th>
             <th>目前數值 / 符合門檻</th>
-            <th>對應進場價 / 防守價</th>
+            <th class="num-col">對應進場價 / 防守價</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td><strong>1. 位置對不對？</strong><br><span style="font-size:0.75rem;color:#94a3b8;">大格局下緣邊界</span></td>
+            <td>
+              <div class="cell-main">1. 位置對不對？</div>
+              <div class="cell-sub">大格局下緣邊界</div>
+            </td>
             <td>${badge(s.posOk, "✅ 符合", "⏳ 未符合")}</td>
             <td>240日水位 <strong>${c.pos240}%</strong>（門檻 ≤25%）<br>120日回檔 <strong>${c.ddPct}%</strong>（門檻 ≤-15%）</td>
-            <td>下緣邊界：<strong>${pfx}${s.posBorderPrice}</strong><br>左側線：<strong>${pfx}${c.left20Price}</strong></td>
+            <td class="num-col">
+              <div>下緣：<strong>${pfx}${s.posBorderPrice}</strong></div>
+              <div class="cell-sub">左側線：${pfx}${c.left20Price}</div>
+            </td>
           </tr>
           <tr>
-            <td><strong>2. 慣性對不對？</strong><br><span style="font-size:0.75rem;color:#94a3b8;">下影線 / 破底翻</span></td>
+            <td>
+              <div class="cell-main">2. 慣性對不對？</div>
+              <div class="cell-sub">下影線 / 破底翻</div>
+            </td>
             <td>${badge(s.inertiaOk, "✅ 符合", "⏳ 未符合")}</td>
             <td>
               下影線佔比：<strong>${s.shadowRatioPct}%</strong> ${s.hasLongLowerShadow ? "（≥50% 符合）" : "（未達 50%）"}<br>
               破底翻：前20低 <strong>${pfx}${s.prev20Low}</strong> / 近3日低 <strong>${pfx}${s.recent3MinLow}</strong> ${s.isFalseBreakout ? "（已收復✅）" : "（未成立）"}
             </td>
-            <td>關鍵前低：<strong>${pfx}${s.prev20Low}</strong></td>
+            <td class="num-col">關鍵前低：<strong>${pfx}${s.prev20Low}</strong></td>
           </tr>
           <tr>
-            <td><strong>3. 標準圖（打擊區）</strong><br><span style="font-size:0.75rem;color:#94a3b8;">位置 + 慣性 + 轉強</span></td>
+            <td>
+              <div class="cell-main">3. 標準圖（打擊區）</div>
+              <div class="cell-sub">位置 + 慣性 + 轉強</div>
+            </td>
             <td>${badge(s.standardSetupOk, "🔥 達標可看", "⏳ 等待訊號")}</td>
             <td>
               位置 ${s.posOk ? "✅" : "✕"} ｜ 慣性 ${s.inertiaOk ? "✅" : "✕"} ｜ 站穩5MA/破底翻 ${(c.curr >= c.ma5 || s.isFalseBreakout) ? "✅" : "✕"}
             </td>
-            <td>
-              <span class="green-text">進場區：${pfx}${s.strikeEntryRange}</span><br>
-              <span class="red-text">防守價：${pfx}${s.defensePrice}</span>
+            <td class="num-col">
+              <div class="green-text">進場：${pfx}${s.strikeEntryRange}</div>
+              <div class="cell-sub red-text">防守：${pfx}${s.defensePrice}</div>
             </td>
           </tr>
         </tbody>
@@ -534,7 +627,18 @@ function renderCrashMode(c, pfx, m) {
 
     <div class="card">
       <h2>🎯 第三水庫（急跌抄底預備金）核心 ETF 買入區間試算</h2>
-      <table><thead><tr><th>ETF 代號 / 名稱</th><th>現價</th><th>🟢 左側 20% 試單買區</th><th>🟡 右側 80% 站穩買區</th><th>操作</th></tr></thead><tbody>${etfRows}</tbody></table>
+      <table>
+        <thead>
+          <tr>
+            <th>ETF</th>
+            <th class="num-col">現價 / 漲跌</th>
+            <th class="num-col">🟢 左側 20% 試單買區</th>
+            <th class="num-col">🟡 右側 80% 站穩買區</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>${etfRows}</tbody>
+      </table>
     </div>
   `;
   document.getElementById("strategyPricesArea").innerHTML = "";
