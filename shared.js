@@ -180,14 +180,20 @@ async function fetchStockHistoryAndQuote(symbol) {
     const d = (await histResp.json())?.data;
     if (!d || !Array.isArray(d.c) || d.c.length < 20) return null;
 
-    let closes = d.c.map(Number), highs = d.h.map(Number), lows = d.l.map(Number);
-    const times = Array.isArray(d.t) ? d.t.map(Number) : [];
-    if (times.length >= 2 && times[0] > times[times.length - 1]) { closes.reverse(); highs.reverse(); lows.reverse(); }
+   let opens = (d.o || []).map(Number), closes = d.c.map(Number), highs = d.h.map(Number), lows = d.l.map(Number);
+const times = Array.isArray(d.t) ? d.t.map(Number) : [];
+if (times.length >= 2 && times[0] > times[times.length - 1]) { opens.reverse(); closes.reverse(); highs.reverse(); lows.reverse(); }
 
-    const validC = [], validH = [], validL = [];
-    for (let i = 0; i < closes.length; i++) {
-      if (!isNaN(closes[i]) && closes[i] > 0) { validC.push(closes[i]); validH.push(highs[i]); validL.push(lows[i]); }
-    }
+const validO = [], validC = [], validH = [], validL = [];
+for (let i = 0; i < closes.length; i++) {
+  if (!isNaN(closes[i]) && closes[i] > 0) {
+    validO.push(opens[i] || closes[i]);
+    validC.push(closes[i]); validH.push(highs[i]); validL.push(lows[i]);
+  }
+}
+
+// 2. 最後 return 加上 opens: validO
+return { curr, diff, pct, opens: validO, closes: validC, highs: validH, lows: validL, name: q["200009"] || "" };
     let liveQ = null;
     if (quoteResp && quoteResp.ok) {
       const qJson = await quoteResp.json().catch(() => null);
