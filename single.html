@@ -37,13 +37,35 @@
   .deep-card { background: linear-gradient(135deg, #132238 0%, #0f172a 100%); border: 1px solid rgba(56,189,248,0.6); border-radius: 12px; padding: 15px; margin-bottom: 14px; }
   .script-box { background: #1e293b; border-left: 4px solid #fbbf24; padding: 10px 13px; border-radius: 6px; margin-top: 10px; font-size: 0.88rem; }
 
-  /* 📰 訊息面與接下來走勢分析專屬樣式 */
+  /* 📰 訊息面與多週期走勢分析專屬樣式 */
   .intel-card { background: linear-gradient(135deg, #191f36 0%, #0f172a 100%); border: 1px solid rgba(167, 139, 250, 0.55); border-radius: 12px; padding: 15px; margin-bottom: 14px; }
   .intel-card h2 { font-size: 1.02rem; margin: 0 0 10px 0; color: #c4b5fd; border-bottom: 1px solid #334155; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
   .sent-pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: bold; }
   .sent-bull { background: rgba(248, 113, 113, 0.16); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.5); }
   .sent-bear { background: rgba(74, 222, 128, 0.16); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.5); }
   .sent-flat { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.45); }
+
+  /* ⏳ 仿頂部導覽列「即時行情／龍頭股」風格的分頁切換列 */
+  .tf-nav-wrap { margin: 12px 0 8px 0; }
+  .tf-nav-tabs {
+    display: flex; gap: 6px; background: #0f172a; padding: 5px;
+    border-radius: 10px; border: 1px solid #334155; flex-wrap: wrap;
+  }
+  .tf-nav-btn {
+    background: transparent; color: #94a3b8; border: none; padding: 7px 14px;
+    border-radius: 7px; font-size: 0.85rem; font-weight: bold; cursor: pointer;
+    transition: 0.2s; white-space: nowrap; flex: 1 1 auto; text-align: center;
+  }
+  .tf-nav-btn:hover { color: #f8fafc; background: rgba(255,255,255,0.06); }
+  .tf-nav-btn.active { background: #7c3aed; color: #ffffff; }
+  .tf-placeholder {
+    background: #0f172a; border: 1px dashed #334155; border-radius: 8px;
+    padding: 12px; color: #94a3b8; font-size: 0.84rem; text-align: center; margin-top: 8px;
+  }
+  .tf-panel {
+    background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(124, 58, 237, 0.45);
+    border-radius: 10px; padding: 12px; margin-top: 8px;
+  }
 
   /* 📊 劇本機率總覽條與卡片 */
   .prob-stack { display: flex; width: 100%; height: 10px; border-radius: 999px; overflow: hidden; margin: 8px 0 12px 0; background: #334155; }
@@ -61,7 +83,7 @@
   .prob-base { background: rgba(251, 191, 36, 0.18); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.5); }
   .prob-bear { background: rgba(74, 222, 128, 0.18); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.5); }
   .prob-bar-track { width: 100%; height: 6px; background: #0f172a; border-radius: 999px; overflow: hidden; margin-bottom: 8px; }
-  .prob-note { font-size: 0.74rem; color: #94a3b8; margin-top: 6px; }
+  .prob-note { font-size: 0.74rem; color: #94a3b8; margin-top: 6px; line-height: 1.5; }
 
   .news-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
   .news-item { background: #0f172a; border: 1px solid #263349; border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
@@ -103,6 +125,7 @@ let searchDir = [...BUILTIN_SEARCH_DIR];
 let currentSuggests = [];
 let activeSugIdx = -1;
 let isComposing = false;
+let activeTfKey = null; // 預設 null：點了才顯示
 
 const tickerInputEl = document.getElementById("tickerInput");
 const suggestBoxEl  = document.getElementById("searchSuggestions");
@@ -130,6 +153,12 @@ tickerInputEl.addEventListener("mouseup", function(e) {
   }
 });
 tickerInputEl.addEventListener("keydown", onSmartSearchKeydown);
+
+/* 點擊切換顯示；再點一次同一個按鈕會收合 */
+function toggleActiveTf(key) {
+  activeTfKey = (activeTfKey === key) ? null : key;
+  renderDiag();
+}
 
 function triggerSmartSearch() {
   const raw = tickerInputEl.value.trim();
@@ -247,7 +276,6 @@ async function loadSymbol(sym, presetName) {
   await runDiag(presetName, sym);
 }
 
-/* 超時保護 helper（避免免費 API 拖慢整體顯示） */
 function withTimeout(promise, ms = 6000) {
   return Promise.race([
     promise.catch(() => null),
@@ -255,7 +283,6 @@ function withTimeout(promise, ms = 6000) {
   ]);
 }
 
-/* 情緒關鍵字評分 */
 const BULL_WORDS = ["利多","創高","新高","成長","激增","大增","上修","買超","加碼","擴產","獲利","突破","訂單","爆單","AI","目標價上調","看旺","強勁","優於預期","翻揚","漲停","熱賣","動能","beat","surge","rally","upgrade","growth","record"];
 const BEAR_WORDS = ["利空","下滑","衰退","虧損","賣超","減碼","下修","跌破","砍單","警訊","裁員","跌停","重挫","暴跌","不如預期","疲軟","變數","壓力","轉弱","訴訟","罰款","miss","downgrade","plunge","cut","loss","drop"];
 
@@ -269,83 +296,151 @@ function scoreHeadline(title) {
   return { label: "中性", cls: "sent-flat", val: 0 };
 }
 
-/* 計算 3 種走勢劇本的量化機率（固定加總為 100%） */
-function calcScenarioProbabilities(b60, b120, intel, inst, rev) {
-  let bullW = 30;
-  let baseW = 45;
-  let bearW = 25;
-  const factors = [];
-
-  // 1. 60日箱體水位
-  if (b60.posPct <= 25) {
-    bullW += 12; bearW -= 6; baseW -= 6;
-    factors.push("60日箱底低檔");
-  } else if (b60.posPct >= 75) {
-    bearW += 10; bullW -= 8; baseW -= 2;
-    factors.push("60日箱頂壓力");
-  } else {
-    baseW += 6; bullW -= 3; bearW -= 3;
-    factors.push("60日中段震盪");
-  }
-
-  // 2. 120日箱體位階
-  if (b120.posPct <= 35) {
-    bullW += 6; bearW -= 3; baseW -= 3;
-  } else if (b120.posPct >= 80) {
-    bearW += 6; bullW -= 4; baseW -= 2;
-  }
-
-  // 3. 新聞情緒淨分數
-  if (intel && intel.items && intel.items.length > 0) {
-    const sNet = Math.max(-3, Math.min(3, intel.net || 0));
-    if (sNet !== 0) {
-      bullW += sNet * 4;
-      bearW -= sNet * 4;
-      factors.push(sNet > 0 ? "新聞情緒偏多" : "新聞情緒偏空");
-    }
-  }
-
-  // 4. 三大法人近 5 日買賣超（台股）
-  if (inst && typeof inst.total === "number") {
-    if (inst.total > 0) {
-      bullW += 8; bearW -= 5; baseW -= 3;
-      factors.push("法人淨買超");
-    } else if (inst.total < 0) {
-      bearW += 8; bullW -= 5; baseW -= 3;
-      factors.push("法人淨賣超");
-    }
-  }
-
-  // 5. 月營收年增率（台股）
-  if (rev && rev.yoy != null) {
-    if (rev.yoy >= 15) {
-      bullW += 6; bearW -= 3; baseW -= 3;
-      factors.push("營收高成長");
-    } else if (rev.yoy <= -10) {
-      bearW += 6; bullW -= 3; baseW -= 3;
-      factors.push("營收衰退");
-    }
-  }
-
-  // 保底 8%，避免出現過於極端的 0% 或 100%
+function normalizeProb(bullW, baseW, bearW) {
   bullW = Math.max(8, bullW);
   baseW = Math.max(8, baseW);
   bearW = Math.max(8, bearW);
-
   const sum = bullW + baseW + bearW;
   let bullPct = Math.round((bullW / sum) * 100);
   let bearPct = Math.round((bearW / sum) * 100);
   let basePct = 100 - bullPct - bearPct;
-
-  // 若因四捨五入導致 basePct 低於 8%，從較大項目微調
   if (basePct < 8) {
     const diff = 8 - basePct;
     basePct = 8;
     if (bullPct >= bearPct) bullPct -= diff;
     else bearPct -= diff;
   }
+  return { bullPct, basePct, bearPct };
+}
 
-  return { bullPct, basePct, bearPct, factors };
+/* ⏳ 建立 5 種時效性（1週／1個月／3個月／半年／1年）的量化劇本 */
+function buildTimeframeScenarios(series, b20, b60, b120, b240, intel, inst, rev, peInfo, pfx) {
+  const curr = series.curr;
+  const ma5 = Math.round((series.closes.slice(-5).reduce((a, b) => a + b, 0) / Math.min(5, series.closes.length)) * 100) / 100;
+  const sNet = intel && intel.items && intel.items.length ? Math.max(-3, Math.min(3, intel.net || 0)) : 0;
+  const instTotal = inst && typeof inst.total === "number" ? inst.total : null;
+  const revYoy = rev && rev.yoy != null ? rev.yoy : null;
+  const isCheapPe = !peInfo.isEtf && peInfo.curPe && peInfo.curPe <= peInfo.buyPeH;
+  const isHighPe  = !peInfo.isEtf && peInfo.curPe && peInfo.curPe >= peInfo.sellPeL;
+
+  const list = [];
+
+  // 1. 1 週（短線）
+  {
+    let bullW = 28, baseW = 44, bearW = 28;
+    const f = ["5MA動能", "20日短箱體"];
+    if (curr >= ma5) { bullW += 6; bearW -= 4; baseW -= 2; }
+    else { bearW += 6; bullW -= 4; baseW -= 2; }
+    if (sNet !== 0) { bullW += sNet * 5; bearW -= sNet * 5; f.push(sNet > 0 ? "新聞偏多" : "新聞偏空"); }
+    if (instTotal !== null) {
+      if (instTotal > 0) { bullW += 10; bearW -= 6; baseW -= 4; f.push("法人5日買超"); }
+      else if (instTotal < 0) { bearW += 10; bullW -= 6; baseW -= 4; f.push("法人5日賣超"); }
+    }
+    const p = normalizeProb(bullW, baseW, bearW);
+    list.push({
+      key: "1w", label: "1週", horizon: "短線 1～5 個交易日", ...p, factors: f,
+      bullText: `守穩 5MA（<strong>${pfx}${ma5}</strong>）且短線消息配合，有機會挑戰 20 日上緣 <strong>${pfx}${b20.bHigh}</strong>。`,
+      baseText: `多空拉鋸，股價高機率在 <strong>${pfx}${b20.bLow} ~ ${pfx}${b20.bHigh}</strong> 之間狹幅整理換手。`,
+      bearText: `若跌破 5MA（<strong>${pfx}${ma5}</strong>）且法人轉賣，需留意回測 20 日低點 <strong>${pfx}${b20.bLow}</strong>。`
+    });
+  }
+
+  // 2. 1 個月（月波段）
+  {
+    let bullW = 30, baseW = 44, bearW = 26;
+    const f = ["20日/60日水位"];
+    if (b20.posPct <= 30) { bullW += 10; bearW -= 5; baseW -= 5; }
+    else if (b20.posPct >= 75) { bearW += 9; bullW -= 7; baseW -= 2; }
+    if (sNet !== 0) { bullW += sNet * 3; bearW -= sNet * 3; f.push("新聞情緒"); }
+    if (instTotal !== null) {
+      if (instTotal > 0) { bullW += 7; bearW -= 4; baseW -= 3; f.push("法人籌碼"); }
+      else if (instTotal < 0) { bearW += 7; bullW -= 4; baseW -= 3; f.push("法人調節"); }
+    }
+    if (revYoy !== null) {
+      if (revYoy >= 15) { bullW += 7; bearW -= 4; baseW -= 3; f.push("月營收成長"); }
+      else if (revYoy <= -10) { bearW += 7; bullW -= 4; baseW -= 3; f.push("月營收衰退"); }
+    }
+    const p = normalizeProb(bullW, baseW, bearW);
+    list.push({
+      key: "1m", label: "1個月", horizon: "月波段（約 20 個交易日）", ...p, factors: f,
+      bullText: `站穩 60 日中軸 <strong>${pfx}${b60.sellMid}</strong> 並消化營收題材後，上看箱頂 <strong>${pfx}${b60.sellTop}</strong>。`,
+      baseText: `等待下一期月營收與籌碼表態，預期於 <strong>${pfx}${b60.buy1} ~ ${pfx}${b60.sellMid}</strong> 區間反覆震盪。`,
+      bearText: `若籌碼鬆動或題材退燒，留意回測 60 日箱底低吸區 <strong>${pfx}${b60.buy2} ~ ${pfx}${b60.buy1}</strong>。`
+    });
+  }
+
+  // 3. 3 個月（季波段）
+  {
+    let bullW = 30, baseW = 45, bearW = 25;
+    const f = ["60日季箱體"];
+    if (b60.posPct <= 25) { bullW += 12; bearW -= 6; baseW -= 6; f.push("季箱底低檔"); }
+    else if (b60.posPct >= 75) { bearW += 10; bullW -= 8; baseW -= 2; f.push("季箱頂壓力"); }
+    if (revYoy !== null) {
+      if (revYoy >= 15) { bullW += 9; bearW -= 5; baseW -= 4; f.push("營運動能強"); }
+      else if (revYoy <= -10) { bearW += 9; bullW -= 5; baseW -= 4; f.push("營運轉弱"); }
+    }
+    if (isCheapPe) { bullW += 8; bearW -= 4; baseW -= 4; f.push("本益比偏低"); }
+    else if (isHighPe) { bearW += 8; bullW -= 5; baseW -= 3; f.push("本益比偏高"); }
+    const p = normalizeProb(bullW, baseW, bearW);
+    list.push({
+      key: "3m", label: "3個月", horizon: "季波段（約 60 個交易日）", ...p, factors: f,
+      bullText: `帶量突破 60 日箱高 <strong>${pfx}${b60.bHigh}</strong>，波段目標上看 120 日高點 <strong>${pfx}${b120.bHigh}</strong>。`,
+      baseText: `維持第二水庫典型箱體操作節奏，於 <strong>${pfx}${b60.bLow} ~ ${pfx}${b60.bHigh}</strong> 高拋低吸。`,
+      bearText: `跌破 60 日硬停損線 <strong>${pfx}${b60.stop}</strong>，需防範向下測試 120 日箱底 <strong>${pfx}${b120.bLow}</strong>。`
+    });
+  }
+
+  // 4. 半年（中長線）
+  {
+    let bullW = 32, baseW = 42, bearW = 26;
+    const f = ["120日半年箱體"];
+    if (b120.posPct <= 35) { bullW += 12; bearW -= 6; baseW -= 6; f.push("半年相對低檔"); }
+    else if (b120.posPct >= 80) { bearW += 10; bullW -= 6; baseW -= 4; f.push("半年相對高檔"); }
+    if (isCheapPe) { bullW += 10; bearW -= 5; baseW -= 5; f.push("估值具吸引力"); }
+    else if (isHighPe) { bearW += 10; bullW -= 6; baseW -= 4; f.push("估值偏高"); }
+    if (revYoy !== null) {
+      if (revYoy >= 15) { bullW += 9; bearW -= 5; baseW -= 4; f.push("基本面成長"); }
+      else if (revYoy <= -10) { bearW += 9; bullW -= 5; baseW -= 4; f.push("基本面逆風"); }
+    }
+    const p = normalizeProb(bullW, baseW, bearW);
+    list.push({
+      key: "6m", label: "半年", horizon: "中長線（約 120 個交易日）", ...p, factors: f,
+      bullText: `受基本面與兩季財報驗證帶動，挑戰 120 日箱頂 <strong>${pfx}${b120.bHigh}</strong> 甚至年高 <strong>${pfx}${b240.bHigh}</strong>。`,
+      baseText: `處於中長線估值修復與籌碼沉澱期，區間參考 <strong>${pfx}${b120.bLow} ~ ${pfx}${b120.bHigh}</strong>。`,
+      bearText: `若未來兩季獲利不如預期，可能回測半年停損防守 <strong>${pfx}${b120.stop}</strong> 或年低 <strong>${pfx}${b240.bLow}</strong>。`
+    });
+  }
+
+  // 5. 1 年（長線佈局）
+  {
+    let bullW = 35, baseW = 40, bearW = 25;
+    const f = ["240日年線位階"];
+    if (b240.posPct <= 35) { bullW += 12; bearW -= 6; baseW -= 6; f.push("年度低水位"); }
+    else if (b240.posPct >= 80) { bearW += 9; bullW -= 5; baseW -= 4; f.push("年度高水位"); }
+    if (isCheapPe) { bullW += 12; bearW -= 7; baseW -= 5; f.push("長線低估區"); }
+    else if (isHighPe) { bearW += 12; bullW -= 7; baseW -= 5; f.push("長線高估區"); }
+    if (peInfo.isEtf) { bullW += 8; bearW -= 4; baseW -= 4; f.push("ETF分散風險"); }
+    if (revYoy !== null) {
+      if (revYoy >= 15) { bullW += 8; bearW -= 4; baseW -= 4; f.push("年成長動能"); }
+      else if (revYoy <= -10) { bearW += 8; bullW -= 4; baseW -= 4; f.push("營運週期下修"); }
+    }
+    const p = normalizeProb(bullW, baseW, bearW);
+    const yrBullTarget = peInfo.isEtf
+      ? Math.round(b240.bHigh * 1.1 * 10) / 10
+      : Math.round(Math.max(b240.bHigh, peInfo.sellPriceH || b240.bHigh) * 10) / 10;
+    const yrBearTarget = peInfo.isEtf
+      ? b240.bLow
+      : Math.round(Math.min(b240.bLow, peInfo.buyPriceL || b240.bLow) * 10) / 10;
+
+    list.push({
+      key: "1y", label: "1年", horizon: "長線配置（約 240 個交易日）", ...p, factors: f,
+      bullText: `若產業景氣向上且估值獲得重評，長線有機會挑戰 <strong>${pfx}${yrBullTarget}</strong> 以上（參考年高／合理賣價帶）。`,
+      baseText: `跟隨大盤與獲利穩步波動，適合第一水庫採定期定額或於 <strong>${pfx}${b240.bLow} ~ ${pfx}${b240.bHigh}</strong> 分批佈局。`,
+      bearText: `若遭遇總經逆風或產業衰退循環，長線回檔風險區需留意 <strong>${pfx}${yrBearTarget}</strong> 附近支撐。`
+    });
+  }
+
+  return list;
 }
 
 /* 📰 抓取台股/美股新聞（FinMind TaiwanStockNews + Google News RSS 備援） */
@@ -470,7 +565,10 @@ async function runDiag(presetName = "", explicitSymbol = "") {
     raw = firstToken;
   }
 
-  document.getElementById("diagResult").innerHTML = `<div class="card">⏳ 正在分析 <strong>${raw} ${presetName}</strong> 的即時報價、箱體區間、本益比與最新訊息面...</div>`;
+  // 切換新股票時重設為收合（點了才顯示）
+  activeTfKey = null;
+
+  document.getElementById("diagResult").innerHTML = `<div class="card">⏳ 正在分析 <strong>${raw} ${presetName}</strong> 的即時報價、箱體區間、本益比與多週期訊息面...</div>`;
 
   const isTw = raw.endsWith(".TW") || raw.endsWith(".TWO");
   const bare = raw.replace(/\.TWO?$/, "");
@@ -508,9 +606,10 @@ async function runDiag(presetName = "", explicitSymbol = "") {
 }
 
 function calcBox(highs, lows, curr, days) {
-  const subH = highs.slice(-days).sort((a, b) => b - a);
-  const subL = lows.slice(-days).sort((a, b) => a - b);
-  const trim = days === 60 ? 2 : 3;
+  const n = Math.max(5, Math.min(days, highs.length));
+  const subH = [...highs.slice(-n)].sort((a, b) => b - a);
+  const subL = [...lows.slice(-n)].sort((a, b) => a - b);
+  const trim = n <= 25 ? 1 : (n <= 70 ? 2 : 3);
   const bHigh = subH[Math.min(trim, subH.length - 1)] || curr * 1.08;
   const bLow  = subL[Math.min(trim, subL.length - 1)] || curr * 0.92;
   const bMid  = (bHigh + bLow) / 2;
@@ -524,10 +623,10 @@ function calcBox(highs, lows, curr, days) {
   };
 }
 
-function renderIntelSection(pfx, b60, b120) {
+function renderIntelSection(pfx, b20, b60, b120, b240, peInfo) {
   const { symbol, isTw, intel, inst, rev, intelLoading, series } = currentStock;
   if (intelLoading) {
-    return `<div class="intel-card"><h2><span>📰 訊息面、籌碼動能與接下來走勢研判</span><span class="badge">同步中...</span></h2><div style="color:#94a3b8; font-size:0.86rem;">⏳ 正在抓取近期新聞、法人買賣超與營收動能...</div></div>`;
+    return `<div class="intel-card"><h2><span>📰 訊息面、籌碼動能與多週期走勢劇本</span><span class="badge">同步中...</span></h2><div style="color:#94a3b8; font-size:0.86rem;">⏳ 正在抓取近期新聞、法人買賣超與營收動能...</div></div>`;
   }
 
   const instHtml = isTw
@@ -538,7 +637,7 @@ function renderIntelSection(pfx, b60, b120) {
              <div style="font-size:0.76rem; color:#cbd5e1; margin-top:3px;">外資 ${inst.foreign >= 0 ? '+' : ''}${inst.foreign} ｜ 投信 ${inst.trust >= 0 ? '+' : ''}${inst.trust} ｜ 自營 ${inst.dealer >= 0 ? '+' : ''}${inst.dealer}</div>
            </div>`
         : `<div class="box-cell"><div style="color:#94a3b8; font-size:0.76rem;">🏦 三大法人近 5 日</div><div style="color:#94a3b8; font-size:0.86rem; margin-top:4px;">暫無籌碼資料</div></div>`)
-    : `<div class="box-cell"><div style="color:#94a3b8; font-size:0.76rem;">🏦 美股法人籌碼</div><div style="color:#cbd5e1; font-size:0.84rem; margin-top:4px;">請搭配上方新聞情緒與 60/120 日箱體判斷資金流向。</div></div>`;
+    : `<div class="box-cell"><div style="color:#94a3b8; font-size:0.76rem;">🏦 美股法人籌碼</div><div style="color:#cbd5e1; font-size:0.84rem; margin-top:4px;">短線參考新聞情緒，中長線參考估值與箱體位階。</div></div>`;
 
   const revHtml = isTw
     ? (rev
@@ -558,50 +657,62 @@ function renderIntelSection(pfx, b60, b120) {
     </div>
   `;
 
-  // 📊 計算三劇本量化機率百分比
-  const prob = calcScenarioProbabilities(b60, b120, intel, inst, rev);
-  let mainTilt = "區間反覆震盪";
-  if (prob.bullPct >= prob.basePct && prob.bullPct >= prob.bearPct) mainTilt = `震盪偏多（機率約 ${prob.bullPct}%）`;
-  else if (prob.bearPct >= prob.basePct && prob.bearPct >= prob.bullPct) mainTilt = `承壓整理（機率約 ${prob.bearPct}%）`;
-  else mainTilt = `區間震盪（機率約 ${prob.basePct}%）`;
+  // 建立 5 種時效性劇本（仿頂部導覽列分頁，點了才顯示）
+  const tfList = buildTimeframeScenarios(series, b20, b60, b120, b240, intel, inst, rev, peInfo, pfx);
+  const activeTf = activeTfKey ? tfList.find(t => t.key === activeTfKey) : null;
 
-  const scenariosHtml = `
-    <div style="font-size:0.86rem; color:#e2e8f0; margin-bottom:2px;">
-      🧭 <strong>綜合傾向量化估算：</strong>${mainTilt}（現價 ${pfx}${series.curr}，位於 60 日箱體 <strong>${b60.posPct}%</strong> 水位）
-    </div>
-    <div class="prob-stack" title="偏多 ${prob.bullPct}% / 區間 ${prob.basePct}% / 轉弱 ${prob.bearPct}%">
-      <div class="prob-seg-bull" style="width:${prob.bullPct}%;"></div>
-      <div class="prob-seg-base" style="width:${prob.basePct}%;"></div>
-      <div class="prob-seg-bear" style="width:${prob.bearPct}%;"></div>
-    </div>
-    <div class="grid-3">
-      <div class="scenario-box bull">
-        <div class="scenario-head">
-          <strong style="color:#f87171;">📈 偏多上攻劇本</strong>
-          <span class="prob-badge prob-bull">${prob.bullPct}%</span>
+  const tabsHtml = tfList.map(t =>
+    `<button class="tf-nav-btn ${activeTf && t.key === activeTf.key ? "active" : ""}" onclick="toggleActiveTf('${t.key}')">${t.label}</button>`
+  ).join("");
+
+  let activeScenarioHtml = `<div class="tf-placeholder">👆 點選上方任一時效按鈕（1週／1個月／3個月／半年／1年），即可展開對應走勢劇本與機率</div>`;
+  if (activeTf) {
+    let mainTilt = "區間反覆震盪";
+    if (activeTf.bullPct >= activeTf.basePct && activeTf.bullPct >= activeTf.bearPct) mainTilt = `偏多傾向（約 ${activeTf.bullPct}%）`;
+    else if (activeTf.bearPct >= activeTf.basePct && activeTf.bearPct >= activeTf.bullPct) mainTilt = `偏空防守傾向（約 ${activeTf.bearPct}%）`;
+    else mainTilt = `區間震盪傾向（約 ${activeTf.basePct}%）`;
+
+    activeScenarioHtml = `
+      <div class="tf-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-size:0.88rem; color:#e2e8f0; margin-bottom:2px;">
+          <span>⏳ <strong>【${activeTf.label}劇本｜${activeTf.horizon}】</strong> 目前量化估算：<strong>${mainTilt}</strong></span>
+          <button class="btn" style="padding:3px 9px; font-size:0.74rem; background:#334155;" onclick="toggleActiveTf('${activeTf.key}')">收合 ✕</button>
         </div>
-        <div class="prob-bar-track"><div class="prob-seg-bull" style="width:${prob.bullPct}%;"></div></div>
-        若利多持續發酵且站穩中軸 <strong>${pfx}${b60.sellMid}</strong>，有機會往箱頂壓力 <strong>${pfx}${b60.sellTop}</strong> 挑戰；若帶量突破前高 <strong>${pfx}${b60.bHigh}</strong>，則開啟新一段波段空間。
-      </div>
-      <div class="scenario-box base">
-        <div class="scenario-head">
-          <strong style="color:#fbbf24;">↔️ 區間震盪劇本</strong>
-          <span class="prob-badge prob-base">${prob.basePct}%</span>
+        <div class="prob-stack" title="偏多 ${activeTf.bullPct}% / 區間 ${activeTf.basePct}% / 轉弱 ${activeTf.bearPct}%">
+          <div class="prob-seg-bull" style="width:${activeTf.bullPct}%;"></div>
+          <div class="prob-seg-base" style="width:${activeTf.basePct}%;"></div>
+          <div class="prob-seg-bear" style="width:${activeTf.bearPct}%;"></div>
         </div>
-        <div class="prob-bar-track"><div class="prob-seg-base" style="width:${prob.basePct}%;"></div></div>
-        訊息面多空交錯時，通常會在 <strong>${pfx}${b60.bLow} ~ ${pfx}${b60.bHigh}</strong> 箱體內來回換手。策略上維持低吸區（${pfx}${b60.buy2} ~ ${pfx}${b60.buy1}）分批接、高拋區先鎖利。
-      </div>
-      <div class="scenario-box bear">
-        <div class="scenario-head">
-          <strong style="color:#4ade80;">📉 轉弱防守劇本</strong>
-          <span class="prob-badge prob-bear">${prob.bearPct}%</span>
+        <div class="grid-3">
+          <div class="scenario-box bull">
+            <div class="scenario-head">
+              <strong style="color:#f87171;">📈 偏多上攻</strong>
+              <span class="prob-badge prob-bull">${activeTf.bullPct}%</span>
+            </div>
+            <div class="prob-bar-track"><div class="prob-seg-bull" style="width:${activeTf.bullPct}%;"></div></div>
+            ${activeTf.bullText}
+          </div>
+          <div class="scenario-box base">
+            <div class="scenario-head">
+              <strong style="color:#fbbf24;">↔️ 區間震盪</strong>
+              <span class="prob-badge prob-base">${activeTf.basePct}%</span>
+            </div>
+            <div class="prob-bar-track"><div class="prob-seg-base" style="width:${activeTf.basePct}%;"></div></div>
+            ${activeTf.baseText}
+          </div>
+          <div class="scenario-box bear">
+            <div class="scenario-head">
+              <strong style="color:#4ade80;">📉 轉弱防守</strong>
+              <span class="prob-badge prob-bear">${activeTf.bearPct}%</span>
+            </div>
+            <div class="prob-bar-track"><div class="prob-seg-bear" style="width:${activeTf.bearPct}%;"></div></div>
+            ${activeTf.bearText}
+          </div>
         </div>
-        <div class="prob-bar-track"><div class="prob-seg-bear" style="width:${prob.bearPct}%;"></div></div>
-        若出現利空消息或法人連續轉賣，留意 60 日箱底支撐 <strong>${pfx}${b60.bLow}</strong>；一旦有效跌破硬停損線 <strong>${pfx}${b60.stop}</strong>，應先紀律減碼防守。
+        <div class="prob-note">※ 本週期權重依據：${activeTf.factors.join("、")}。百分比為多因子相對傾向估算，非未來走勢保證；若出現突發事件或突破／跌破關鍵價位，需重新檢視。</div>
       </div>
-    </div>
-    <div class="prob-note">※ 機率依「${prob.factors.join("、") || "技術面位階"}」等因子加權估算，僅供多空傾向參考，非未來走勢保證。</div>
-  `;
+    `;
+  }
 
   const newsHtml = intel.items.length
     ? `<div class="news-list">
@@ -615,17 +726,22 @@ function renderIntelSection(pfx, b60, b120) {
           </div>
         `).join("")}
       </div>`
-    : `<div style="color:#94a3b8; font-size:0.86rem; margin-top:6px;">目前未取得 <strong>${symbol}</strong> 的近期新聞標題，建議可稍後重整或搭配下方箱體價位觀察。</div>`;
+    : `<div style="color:#94a3b8; font-size:0.86rem; margin-top:6px;">目前未取得 <strong>${symbol}</strong> 的近期新聞標題，建議可稍後重整或搭配箱體價位觀察。</div>`;
 
   return `
     <div class="intel-card">
       <h2>
-        <span>📰 訊息面、籌碼動能與接下來走勢研判</span>
+        <span>📰 訊息面、籌碼動能與多週期走勢劇本</span>
         <span class="sent-pill ${intel.overallCls}">${intel.overallLabel}</span>
       </h2>
       <div class="grid-3">${sentCard}${instHtml}${revHtml}</div>
-      ${scenariosHtml}
-      <div style="margin-top:12px; font-size:0.84rem; color:#94a3b8; font-weight:700;">🗞️ 近期相關新聞與情緒判讀</div>
+
+      <div class="tf-nav-wrap">
+        <nav class="tf-nav-tabs">${tabsHtml}</nav>
+        ${activeScenarioHtml}
+      </div>
+
+      <div style="margin-top:14px; font-size:0.84rem; color:#94a3b8; font-weight:700;">🗞️ 近期相關新聞與情緒判讀（主要影響 1 週～1 個月劇本）</div>
       ${newsHtml}
     </div>
   `;
@@ -636,9 +752,11 @@ function renderDiag() {
   const { symbol, name, isTw, series, peRaw } = currentStock;
   const pfx = isTw ? "" : "$";
   const curr = series.curr;
-  const b60 = calcBox(series.highs, series.lows, curr, 60);
-  const b120 = calcBox(series.highs, series.lows, curr, Math.min(120, series.closes.length));
-  const fav = isFavoriteStock(symbol);
+  const b20  = calcBox(series.highs, series.lows, curr, 20);
+  const b60  = calcBox(series.highs, series.lows, curr, 60);
+  const b120 = calcBox(series.highs, series.lows, curr, 120);
+  const b240 = calcBox(series.highs, series.lows, curr, 240);
+  const fav  = isFavoriteStock(symbol);
 
   const bare = symbol.replace(/\.TWO?$/, "");
   const isEtf = (isTw && bare.startsWith("00")) || ["SPY", "QQQ", "SOXX"].includes(symbol);
@@ -648,15 +766,17 @@ function renderDiag() {
 
   let peHtml = "";
   let curPe = null;
+  let buyPriceL = null, buyPriceH = null, sellPriceL = null, sellPriceH = null;
+
   if (isEtf) {
     peHtml = `<div class="card"><h2>📊 估值指標（ETF 標的）</h2><div>此標的為一籃子成分股 ETF，不適用單一企業本益比，請直接依 60日／120日箱體水位分批操作。</div></div>`;
   } else {
     curPe = peRaw?.per || Math.round((buyPeL + (b120.posPct / 100) * (sellPeH - buyPeL)) * 10) / 10;
     const eps = Math.round((curr / curPe) * 100) / 100;
-    const buyPriceL = Math.round(eps * buyPeL * 100) / 100;
-    const buyPriceH = Math.round(eps * buyPeH * 100) / 100;
-    const sellPriceL = Math.round(eps * sellPeL * 100) / 100;
-    const sellPriceH = Math.round(eps * sellPeH * 100) / 100;
+    buyPriceL = Math.round(eps * buyPeL * 100) / 100;
+    buyPriceH = Math.round(eps * buyPeH * 100) / 100;
+    sellPriceL = Math.round(eps * sellPeL * 100) / 100;
+    sellPriceH = Math.round(eps * sellPeH * 100) / 100;
     const peVerdict = curPe <= buyPeH ? `<span class="green-text">🟢 低估便宜區（適合買入）</span>` : (curPe >= sellPeL ? `<span class="red-text">🔴 高估警戒區（適合賣出）</span>` : `<span class="gold-text">🟡 合理震盪區</span>`);
     peHtml = `
       <div class="card">
@@ -668,6 +788,8 @@ function renderDiag() {
         </div>
       </div>`;
   }
+
+  const peInfo = { isEtf, curPe, buyPeL, buyPeH, sellPeL, sellPeH, buyPriceL, buyPriceH, sellPriceL, sellPriceH };
 
   let score = 50 + (b60.posPct <= 25 ? 22 : (b60.posPct >= 75 ? -18 : 5)) + (b120.posPct <= 35 ? 12 : 0);
   if (!isEtf && curPe) { if (curPe <= buyPeH) score += 15; else if (curPe >= sellPeL) score -= 14; }
@@ -714,12 +836,13 @@ function renderDiag() {
       </div>
       <div style="font-size:0.88rem; line-height:1.65;">
         • <strong>60日短波段水位：</strong>${b60.posPct}%（區間 ${pfx}${b60.bLow} ~ ${pfx}${b60.bHigh}，振幅 ${b60.amp}%）<br>
-        • <strong>120日半年線水位：</strong>${b120.posPct}%（區間 ${pfx}${b120.bLow} ~ ${pfx}${b120.bHigh}，振幅 ${b120.amp}%）
+        • <strong>120日半年線水位：</strong>${b120.posPct}%（區間 ${pfx}${b120.bLow} ~ ${pfx}${b120.bHigh}，振幅 ${b120.amp}%）<br>
+        • <strong>240日年線水位：</strong>${b240.posPct}%（區間 ${pfx}${b240.bLow} ~ ${pfx}${b240.bHigh}，振幅 ${b240.amp}%）
       </div>
       <div class="script-box">🎯 <strong>實戰操作劇本：</strong>${actionAdvice}${holdHtml}</div>
     </div>
 
-    ${renderIntelSection(pfx, b60, b120)}
+    ${renderIntelSection(pfx, b20, b60, b120, b240, peInfo)}
 
     <div class="grid-2">
       <div class="card" style="margin:0;">
