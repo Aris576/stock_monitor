@@ -11,12 +11,31 @@
   .level-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-bottom: 10px; }
   .level-box { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; }
   .level-advice { background: #0f172a; border-left: 3px solid #4ade80; padding: 8px 12px; border-radius: 6px; font-size: 0.86rem; color: #e2e8f0; }
-  .strategy-note { background: rgba(30, 41, 59, 0.85); border-left: 3px solid #fbbf24; padding: 10px 12px; border-radius: 6px; margin-bottom: 14px; font-size: 0.86rem; color: #cbd5e1; }
+  .strategy-note { background: rgba(30, 41, 59, 0.85); border-left: 3px solid #fbbf24; padding: 10px 12px; border-radius: 6px; margin-bottom: 14px; font-size: 0.86rem; color: #cbd5e1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
   .dip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
   .dip-stage-box { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px; }
   .dip-stage-box.active-left { border-color: #4ade80; box-shadow: 0 0 0 1px #4ade80; }
   .dip-stage-box.active-right { border-color: #fbbf24; box-shadow: 0 0 0 1px #fbbf24; }
   .verdict-box { background: #0f172a; padding: 12px 14px; border-left: 4px solid #38bdf8; border-radius: 8px; font-size: 0.92rem; line-height: 1.7; margin-bottom: 10px; }
+
+  /* ⏳ 仿頂部導覽列「即時行情／龍頭股」風格的策略分頁切換列 */
+  .mode-nav-wrap { margin-bottom: 14px; }
+  .mode-nav-tabs {
+    display: flex; gap: 6px; background: #1e293b; padding: 5px;
+    border-radius: 10px; border: 1px solid #334155; flex-wrap: wrap;
+  }
+  .mode-nav-btn {
+    background: transparent; color: #94a3b8; border: none; padding: 9px 14px;
+    border-radius: 7px; font-size: 0.88rem; font-weight: bold; cursor: pointer;
+    transition: 0.2s; white-space: nowrap; flex: 1 1 auto; text-align: center;
+  }
+  .mode-nav-btn:hover { color: #f8fafc; background: rgba(255,255,255,0.06); }
+  .mode-nav-btn.active { background: #0284c7; color: #ffffff; }
+  .mode-placeholder {
+    background: #1e293b; border: 1px dashed #475569; border-radius: 10px;
+    padding: 18px 14px; color: #94a3b8; font-size: 0.88rem; text-align: center;
+    margin-bottom: 14px;
+  }
 
   .sop-card { background: linear-gradient(135deg, #162436 0%, #1e293b 100%); border: 1px solid rgba(56, 189, 248, 0.55); border-radius: 12px; padding: 14px; margin-bottom: 14px; overflow-x: auto; }
   .sop-card h2 { font-size: 1.02rem; margin: 0 0 10px 0; color: #38bdf8; border-bottom: 1px solid #334155; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
@@ -48,21 +67,26 @@
 <div class="container">
   <div id="topNavContainer"></div>
 
-  <div class="control-box">
-    <select id="mktSelect" onchange="runStrategy(false)" style="min-width:150px;">
+  <div class="control-box" style="justify-content: space-between;">
+    <select id="mktSelect" onchange="runStrategy(false)" style="min-width:160px;">
       <option value="TW">🇹🇼 台股市場</option>
       <option value="US">🇺🇸 美股市場</option>
-    </select>
-    <select id="modeSelect" onchange="renderCurrentMode()" style="flex:1; min-width:250px;">
-      <option value="swing60">1️⃣ 波段高拋低吸（60日季箱體｜3個月・振幅10~30%）</option>
-      <option value="swing120">2️⃣ 中長線大波段（120日半年箱體｜6個月・振幅18~45%+）</option>
-      <option value="crash">3️⃣ 大盤急跌落底偵測（20%左側試單 ＋ 80%右側站穩 ＋ 三問SOP）</option>
     </select>
     <button id="calcBtn" class="btn btn-green" onclick="runStrategy(true)">⚡ 即時重新計算 (0點數)</button>
   </div>
 
   <div id="marketLevelArea"></div>
-  <div id="strategyNoteArea" class="strategy-note"></div>
+
+  <!-- 策略標題分頁列（點了就顯示、再點一次收合） -->
+  <div class="mode-nav-wrap">
+    <nav class="mode-nav-tabs" id="modeNavTabs">
+      <button class="mode-nav-btn" id="tab_swing60" onclick="toggleMode('swing60')">1️⃣ 60日季箱體（短波段）</button>
+      <button class="mode-nav-btn" id="tab_swing120" onclick="toggleMode('swing120')">2️⃣ 120日半年箱體（大波段）</button>
+      <button class="mode-nav-btn" id="tab_crash" onclick="toggleMode('crash')">3️⃣ 大盤急跌落底偵測（含三問SOP）</button>
+    </nav>
+  </div>
+
+  <div id="strategyNoteArea"></div>
   <div id="strategyMainArea"></div>
   <div id="strategyPricesArea"></div>
 </div>
@@ -98,6 +122,7 @@ const SIGNAL_GROUPS = [
 let marketStore = { TW: null, US: null };
 let isLoading = false;
 let activeSignalFilter = "ALL";
+let activeMode = null; // 預設 null：點了才顯示
 
 function round1(n) { return Math.round(n * 10) / 10; }
 function round2(n) { return Math.round(n * 100) / 100; }
@@ -107,6 +132,19 @@ function getSigClass(sig) {
   if (sig.includes("高拋")) return "sig-sell";
   if (sig.includes("停損")) return "sig-stop";
   return "sig-wait";
+}
+
+function toggleMode(mode) {
+  activeMode = (activeMode === mode) ? null : mode;
+  updateModeTabsUI();
+  renderCurrentMode();
+}
+
+function updateModeTabsUI() {
+  ["swing60", "swing120", "crash"].forEach(k => {
+    const el = document.getElementById(`tab_${k}`);
+    if (el) el.className = "mode-nav-btn" + (activeMode === k ? " active" : "");
+  });
 }
 
 function setSignalFilter(key) {
@@ -334,13 +372,17 @@ async function runStrategy(force = false) {
 
   isLoading = true;
   const btn = document.getElementById("calcBtn");
-  const mainArea = document.getElementById("strategyMainArea");
   btn.disabled = true;
   btn.innerText = "⏳ 同步中...";
 
   const idxSpec = isUS ? { symbol: "^GSPC", name: "S&P 500 指數" } : { symbol: "^TWII", name: "台灣加權指數" };
   const pool = POOLS[m];
-  mainArea.innerHTML = `<div class="card">⏳ 正在同步大盤與 ${pool.length} 檔標的（0 / ${pool.length}）...</div>`;
+
+  if (!activeMode) {
+    document.getElementById("strategyMainArea").innerHTML = `<div class="mode-placeholder">⏳ 正在同步大盤與 ${pool.length} 檔標的（0 / ${pool.length}）...</div>`;
+  } else {
+    document.getElementById("strategyMainArea").innerHTML = `<div class="card">⏳ 正在同步大盤與 ${pool.length} 檔標的（0 / ${pool.length}）...</div>`;
+  }
 
   const idxSeries = await fetchStockWithTimeout(idxSpec.symbol, 8000);
   if (idxSeries) {
@@ -390,14 +432,11 @@ async function runStrategy(force = false) {
 
 function renderCurrentMode() {
   const m = document.getElementById("mktSelect").value;
-  const mode = document.getElementById("modeSelect").value;
   const data = marketStore[m];
-  if (!data) return;
-
   const pfx = m === "US" ? "$" : "";
-  const c = data.crash;
 
-  if (c) {
+  if (data && data.crash) {
+    const c = data.crash;
     document.getElementById("marketLevelArea").innerHTML = `
       <div class="level-panel">
         <div class="level-header">
@@ -426,15 +465,34 @@ function renderCurrentMode() {
   }
 
   const noteEl = document.getElementById("strategyNoteArea");
-  if (mode === "swing60") {
-    noteEl.innerHTML = "📌 <strong>策略 1｜60日季箱體（短波段高拋低吸）：</strong>篩選均線糾結、近 3 個月橫盤震盪之標的，專供『第二水庫（30% 波段資金）』於箱底買區分兩批低吸、中軸與箱頂分批高拋。";
+  const mainEl = document.getElementById("strategyMainArea");
+  const pricesEl = document.getElementById("strategyPricesArea");
+
+  if (!activeMode) {
+    noteEl.innerHTML = "";
+    pricesEl.innerHTML = "";
+    mainEl.innerHTML = `<div class="mode-placeholder">👆 點選上方任一策略按鈕（60日季箱體／120日半年箱體／大盤急跌落底偵測），即可展開對應分析與清單</div>`;
+    return;
+  }
+
+  if (!data) {
+    noteEl.innerHTML = "";
+    pricesEl.innerHTML = "";
+    mainEl.innerHTML = `<div class="card">⏳ 資料同步中，請稍候...</div>`;
+    return;
+  }
+
+  const closeBtn = `<button class="btn" style="padding:3px 10px; font-size:0.76rem; background:#334155;" onclick="toggleMode('${activeMode}')">收合 ✕</button>`;
+
+  if (activeMode === "swing60") {
+    noteEl.innerHTML = `<div class="strategy-note"><span>📌 <strong>策略 1｜60日季箱體（短波段高拋低吸）：</strong>篩選均線糾結、近 3 個月橫盤震盪之標的，專供『第二水庫（30% 波段資金）』於箱底買區分兩批低吸、中軸與箱頂分批高拋。</span>${closeBtn}</div>`;
     renderBoxMode(data.box60, "60日季箱體", pfx, m);
-  } else if (mode === "swing120") {
-    noteEl.innerHTML = "📌 <strong>策略 2｜120日半年箱體（中長線大波段）：</strong>拉長至 6 個月觀察大級別箱體（振幅 18~45%+），適合抓大波段起漲與中長線區間來回操作。";
+  } else if (activeMode === "swing120") {
+    noteEl.innerHTML = `<div class="strategy-note"><span>📌 <strong>策略 2｜120日半年箱體（中長線大波段）：</strong>拉長至 6 個月觀察大級別箱體（振幅 18~45%+），適合抓大波段起漲與中長線區間來回操作。</span>${closeBtn}</div>`;
     renderBoxMode(data.box120, "120日半年箱體", pfx, m);
   } else {
-    noteEl.innerHTML = "📌 <strong>策略 3｜大盤急跌落底偵測（第三水庫 20% 預備金）：</strong>結合「20% 左側試單 / 80% 右側主力單」與《買在跌不下去的地方》三問 SOP（位置、慣性、標準圖打擊區）。";
-    renderCrashMode(c, pfx, m);
+    noteEl.innerHTML = `<div class="strategy-note"><span>📌 <strong>策略 3｜大盤急跌落底偵測（第三水庫 20% 預備金）：</strong>結合「20% 左側試單 / 80% 右側主力單」與《買在跌不下去的地方》三問 SOP（位置、慣性、標準圖打擊區）。</span>${closeBtn}</div>`;
+    renderCrashMode(data.crash, pfx, m);
   }
 }
 
@@ -505,7 +563,6 @@ function renderBoxMode(boxObj, label, pfx, m) {
     buildCard(`★ 高標準核心組 (${label})`, boxObj.strict) +
     buildCard(`☆ 放寬優選組 (${label} Top 6)`, boxObj.relaxed);
 
-  // 依目前操作訊號分類渲染監控池
   const pricesEl = document.getElementById("strategyPricesArea");
   if (!boxObj.allRows.length) {
     pricesEl.innerHTML = `<div class="card"><h2>💹 ${m === "TW" ? "台股" : "美股"} 監控池（依操作訊號分類）</h2><div style="color:#fbbf24; font-size:0.9rem;">⚠️ 尚未取得個股 K 線資料（可能正在同步中或 API 暫時逾時），請點擊右上角「⚡ 即時重新計算」重試。</div></div>`;
@@ -516,7 +573,7 @@ function renderBoxMode(boxObj, label, pfx, m) {
     ...g,
     items: boxObj.allRows
       .filter(r => g.match(r.signal))
-      .sort((a, b) => a.posPct - b.posPct) // 同組內依箱體水位由低到高排
+      .sort((a, b) => a.posPct - b.posPct)
   }));
 
   const filterBtnsHtml = [
@@ -724,6 +781,8 @@ function renderCrashMode(c, pfx, m) {
 }
 
 renderTopNav("STRATEGY");
+updateModeTabsUI();
+renderCurrentMode();
 runStrategy(false);
 </script>
 </body>
