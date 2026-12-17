@@ -92,7 +92,6 @@
       }
       .card tbody tr:nth-child(even), .sop-card tbody tr:nth-child(even) { background: #0f172a; }
 
-      /* 第一欄：卡片頂部標題（股名 + 代號） */
       .card tbody td:first-child, .sop-card tbody td:first-child {
         grid-column: 1 / -1;
         border-bottom: 1px solid #263349;
@@ -107,7 +106,6 @@
         font-size: 1.05rem;
       }
 
-      /* 顯示直接寫在每個格子裡的項目標題 */
       .m-lbl {
         display: block;
         font-size: 0.72rem;
@@ -119,7 +117,6 @@
         border-bottom: 1px dashed rgba(148, 163, 184, 0.2);
       }
 
-      /* 中間數據格：清楚分隔的獨立小卡片 */
       .card tbody td:not(:first-child):not(:last-child),
       .sop-card tbody td:not(:first-child) {
         background: #162235;
@@ -135,12 +132,10 @@
         white-space: normal;
       }
 
-      /* 長文字或區間欄位自動跨滿一整列，不擠成細條 */
       .card tbody td.mobile-full, .sop-card tbody td.mobile-full {
         grid-column: 1 / -1;
       }
 
-      /* 最後一欄：操作按鈕跨滿整列更好點 */
       .card tbody td:last-child {
         grid-column: 1 / -1;
         display: flex;
@@ -163,11 +158,10 @@
   else head.appendChild(style);
 })();
 
-/* ================= 共用導覽列渲染 ================= */
+/* ================= 共用導覽列渲染（龍頭股已併入即時行情 index.html） ================= */
 function renderTopNav(activeKey) {
   const navItems = [
     { key: "QUOTE",    href: "index.html",    label: "📊 即時行情",   cls: "active-emerald" },
-    { key: "LEADER",   href: "leader.html",   label: "👑 龍頭股",     cls: "active-amber" },
     { key: "SINGLE",   href: "single.html",   label: "🔍 個股診斷",   cls: "active-purple" },
     { key: "BREAKOUT", href: "breakout.html", label: "🚀 飆股分析",   cls: "active-rose" },
     { key: "STRATEGY", href: "strategy.html", label: "🇹🇼🇺🇸 策略分析", cls: "active" },
