@@ -17,6 +17,14 @@
   .dip-stage-box.active-left { border-color: #4ade80; box-shadow: 0 0 0 1px #4ade80; }
   .dip-stage-box.active-right { border-color: #fbbf24; box-shadow: 0 0 0 1px #fbbf24; }
   .verdict-box { background: #0f172a; padding: 12px 14px; border-left: 4px solid #38bdf8; border-radius: 8px; font-size: 0.92rem; line-height: 1.7; margin-bottom: 10px; }
+
+  /* 📖 《買在跌不下去的地方》三問 SOP 檢核表專屬樣式 */
+  .sop-card { background: linear-gradient(135deg, #162436 0%, #1e293b 100%); border: 1px solid rgba(56, 189, 248, 0.55); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .sop-card h2 { font-size: 1.02rem; margin: 0 0 10px 0; color: #38bdf8; border-bottom: 1px solid #334155; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .sop-tag-ok { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: bold; background: rgba(74, 222, 128, 0.18); color: #4ade80; border: 1px solid #4ade80; }
+  .sop-tag-no { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: bold; background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid #64748b; }
+  .sop-entry-strip { background: #0f172a; border-left: 4px solid #4ade80; padding: 10px 13px; border-radius: 7px; margin-top: 10px; font-size: 0.88rem; line-height: 1.6; }
+  .sop-entry-strip.wait { border-left-color: #fbbf24; }
 </style>
 </head>
 <body>
@@ -31,7 +39,7 @@
     <select id="modeSelect" onchange="renderCurrentMode()" style="flex:1; min-width:250px;">
       <option value="swing60">1️⃣ 波段高拋低吸（60日季箱體｜3個月・振幅10~30%）</option>
       <option value="swing120">2️⃣ 中長線大波段（120日半年箱體｜6個月・振幅18~45%+）</option>
-      <option value="crash">3️⃣ 大盤急跌落底偵測（20%左側試單 ＋ 80%右側站穩主力單）</option>
+      <option value="crash">3️⃣ 大盤急跌落底偵測（20%左側試單 ＋ 80%右側站穩 ＋ 三問SOP）</option>
     </select>
     <button id="calcBtn" class="btn btn-green" onclick="runStrategy(true)">⚡ 即時重新計算 (0點數)</button>
   </div>
@@ -64,13 +72,16 @@ const POOLS = {
 let marketStore = { TW: null, US: null };
 let isLoading = false;
 
+function round1(n) { return Math.round(n * 10) / 10; }
+function round2(n) { return Math.round(n * 100) / 100; }
+
 function calcPeriodPct(curr, closes, days) {
   if (!closes || closes.length < 2) return null;
   const base = closes.length > days ? closes[closes.length - 1 - days] : closes[0];
-  return base ? Math.round(((curr - base) / base) * 10000) / 100 : 0;
+  return base ? round2(((curr - base) / base) * 100) : 0;
 }
 
-/* 計算 60日 或 120日 箱體與雙分組（★高標準核心組 ＋ ☆放寬優選組） */
+/* 計算 60日 或 120日 箱體與雙分組 */
 function buildBoxGroup(records, boxDays, isUS) {
   const strict = [], others = [], allRows = [];
 
@@ -85,7 +96,8 @@ function buildBoxGroup(records, boxDays, isUS) {
     const ma20 = closes.slice(-20).reduce((a, b) => a + b, 0) / 20;
     const ma60 = closes.slice(-Math.min(60, closes.length)).reduce((a, b) => a + b, 0) / Math.min(60, closes.length);
     const maBase = closes.slice(-days).reduce((a, b) => a + b, 0) / days;
-    const maBase10d = closes.slice(-Math.min(closes.length, days + 10), -10).reduce((a, b) => a + b, 0) / Math.max(1, closes.slice(-Math.min(closes.length, days + 10), -10).length);
+    const prevBaseSlice = closes.slice(-Math.min(closes.length, days + 10), -10);
+    const maBase10d = prevBaseSlice.reduce((a, b) => a + b, 0) / Math.max(1, prevBaseSlice.length);
 
     const maxMa = Math.max(ma10, ma20, ma60), minMa = Math.min(ma10, ma20, ma60);
     const maSpread = minMa > 0 ? ((maxMa - minMa) / minMa) * 100 : 0;
@@ -97,14 +109,14 @@ function buildBoxGroup(records, boxDays, isUS) {
     const bHigh = subH[Math.min(trim, subH.length - 1)] || curr * 1.08;
     const bLow  = subL[Math.min(trim, subL.length - 1)] || curr * 0.92;
     const bMid  = (bHigh + bLow) / 2;
-    const amp   = Math.round(((bHigh - bLow) / bLow) * 1000) / 10;
-    const posPct = bHigh > bLow ? Math.round(((curr - bLow) / (bHigh - bLow)) * 1000) / 10 : 50;
+    const amp   = round1(((bHigh - bLow) / bLow) * 100);
+    const posPct = bHigh > bLow ? round1(((curr - bLow) / (bHigh - bLow)) * 100) : 50;
 
-    const buy1 = Math.round(bLow * 1.02 * 100) / 100;
-    const buy2 = Math.round(bLow * 1.008 * 100) / 100;
-    const sellMid = Math.round(bMid * 100) / 100;
-    const sellTop = Math.round(bHigh * 0.985 * 100) / 100;
-    const stop = Math.round(bLow * 0.95 * 100) / 100;
+    const buy1 = round2(bLow * 1.02);
+    const buy2 = round2(bLow * 1.008);
+    const sellMid = round2(bMid);
+    const sellTop = round2(bHigh * 0.985);
+    const stop = round2(bLow * 0.95);
 
     let sig = "⏳ 箱體震盪中";
     if (curr <= stop) sig = "🚨 破底停損";
@@ -117,14 +129,14 @@ function buildBoxGroup(records, boxDays, isUS) {
     const maxSpread = boxDays === 60 ? (isUS ? 7.5 : 6.5) : (isUS ? 10.5 : 9.5);
     const maxSlope  = boxDays === 60 ? (isUS ? 4.5 : 4.0) : (isUS ? 6.0 : 5.5);
     const strictCond = (maSpread <= maxSpread && maSlope <= maxSlope && ampOk);
-    const score = Math.round((maSpread + maSlope * 1.5) * 100) / 100;
+    const score = round2(maSpread + maSlope * 1.5);
 
     const item = {
       symbol, name, price: curr, diff, pct,
       pct7: calcPeriodPct(curr, closes, 7),
       pct30: calcPeriodPct(curr, closes, 30),
       pct120: calcPeriodPct(curr, closes, 120),
-      box: `${Math.round(bLow * 10) / 10} ~ ${Math.round(bHigh * 10) / 10}`,
+      box: `${round1(bLow)} ~ ${round1(bHigh)}`,
       amp, posPct,
       buyZone: `${buy2} ~ ${buy1}`,
       sellZone: `${sellMid} ~ ${sellTop}`,
@@ -149,47 +161,81 @@ function buildBoxGroup(records, boxDays, isUS) {
   return { strict, relaxed, allRows };
 }
 
-/* 計算大盤位階與雙階段急跌落底指標（20% 左側試單 ＋ 80% 右側站穩主力單） */
+/* 計算大盤位階、急跌落底指標 與 《買在跌不下去的地方》三問 SOP */
 function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
-  const { symbol, name, curr, diff, pct, closes, highs, lows } = idxRec;
+  const { symbol, name, curr, diff, pct, opens, closes, highs, lows } = idxRec;
   const subH120 = highs.slice(-120), subL120 = lows.slice(-120);
   const hi120 = Math.max(...subH120), lo120 = Math.min(...subL120);
-  const pos120 = hi120 > lo120 ? Math.round(((curr - lo120) / (hi120 - lo120)) * 1000) / 10 : 50;
+  const pos120 = hi120 > lo120 ? round1(((curr - lo120) / (hi120 - lo120)) * 100) : 50;
 
   const subH240 = highs.slice(-240), subL240 = lows.slice(-240);
   const hi240 = Math.max(...subH240), lo240 = Math.min(...subL240);
-  const pos240 = hi240 > lo240 ? Math.round(((curr - lo240) / (hi240 - lo240)) * 1000) / 10 : 50;
+  const pos240 = hi240 > lo240 ? round1(((curr - lo240) / (hi240 - lo240)) * 100) : 50;
 
-  const ddPct = Math.round(((curr - hi120) / hi120) * 10000) / 100;
-  const ma5 = Math.round((closes.slice(-5).reduce((a, b) => a + b, 0) / 5) * 100) / 100;
-  const ma5Prev = Math.round((closes.slice(-6, -1).reduce((a, b) => a + b, 0) / 5) * 100) / 100;
+  const ddPct = round2(((curr - hi120) / hi120) * 100);
+  const ma5 = round2(closes.slice(-5).reduce((a, b) => a + b, 0) / 5);
+  const ma5Prev = round2(closes.slice(-6, -1).reduce((a, b) => a + b, 0) / 5);
   const longLen = isUS ? 200 : 240;
-  const maLong = Math.round((closes.slice(-longLen).reduce((a, b) => a + b, 0) / Math.min(closes.length, longLen)) * 100) / 100;
+  const maLong = round2(closes.slice(-longLen).reduce((a, b) => a + b, 0) / Math.min(closes.length, longLen));
 
-  // 14日 RSI 計算
+  // 14日 RSI
   let gains = 0, losses = 0;
   for (let i = Math.max(1, closes.length - 14); i < closes.length; i++) {
     const d = closes[i] - closes[i - 1];
     if (d > 0) gains += d / 14;
     else losses += (-d) / 14;
   }
-  const rsi = losses > 0 ? Math.round((100 - (100 / (1 + gains / losses))) * 10) / 10 : 100;
+  const rsi = losses > 0 ? round1(100 - (100 / (1 + gains / losses))) : 100;
 
-  // 左側 20% 極端超跌試單條件：波段回檔 <= -15% 且 RSI <= 25
-  const left20Price = Math.round(hi120 * 0.85 * 10) / 10;
+  // 原有雙階段抄底條件
+  const left20Price = round1(hi120 * 0.85);
   const left20Active = (ddPct <= -15.0) && (rsi <= 25.0);
-
-  // 右側 80% 止跌確認主力單條件：回檔 <= -15% 且連續 2 日收盤站上 5MA、5MA 止跌翻揚、近 3 日低點不破新低
   const twoDaysAbove5 = (closes[closes.length - 2] > ma5Prev) && (curr > ma5);
   const noNewLow3d = lows[lows.length - 1] >= Math.min(...lows.slice(-3));
-  const right80Zone = `${ma5} ~ ${Math.round(ma5 * 1.008 * 10) / 10}`;
+  const right80Zone = `${ma5} ~ ${round1(ma5 * 1.008)}`;
   const right80Active = (ddPct <= -15.0) && twoDaysAbove5 && (ma5 >= ma5Prev) && noNewLow3d;
+
+  // === 📖 《買在跌不下去的地方》三問 SOP 量化計算 ===
+  // 1. 位置：大格局下緣（240日水位 <= 25% 或 120日回檔 <= -15%）
+  const posOk = (pos240 <= 25) || (ddPct <= -15.0);
+  const posBorderPrice = round1(lo240 + (hi240 - lo240) * 0.25); // 240日 25% 水位線
+
+  // 2. 慣性：下影線比例 >= 50% 或 破底翻（近 3 日破前 20 日低點後收盤站回）
+  const lastIdx = closes.length - 1;
+  const openEst = (opens && opens.length === closes.length) ? opens[lastIdx] : (closes[lastIdx - 1] || curr);
+  const bodyBottom = Math.min(openEst, curr);
+  const lowerShadow = Math.max(0, bodyBottom - lows[lastIdx]);
+  const candleRange = Math.max(0.01, highs[lastIdx] - lows[lastIdx]);
+  const shadowRatioPct = round1((lowerShadow / candleRange) * 100);
+  const hasLongLowerShadow = shadowRatioPct >= 50;
+
+  const prev20Slice = lows.slice(-23, -3);
+  const prev20Low = round1(prev20Slice.length ? Math.min(...prev20Slice) : lo120);
+  const recent3MinLow = round1(Math.min(...lows.slice(-3)));
+  const isFalseBreakout = (recent3MinLow < prev20Low) && (curr >= prev20Low);
+  const inertiaOk = hasLongLowerShadow || isFalseBreakout;
+
+  // 3. 標準圖（打擊區）：位置對 + 慣性回來 + 站穩 5MA 或破底翻成立
+  const standardSetupOk = posOk && inertiaOk && (curr >= ma5 || isFalseBreakout);
+
+  // 計算打擊區進場價與防守價
+  const strikeLow = isFalseBreakout ? prev20Low : round1(Math.min(prev20Low, recent3MinLow) * 1.002);
+  const strikeHigh = round1(Math.max(strikeLow, Math.min(curr, ma5 * 1.005)));
+  const strikeEntryRange = `${strikeLow} ~ ${strikeHigh}`;
+  const defensePrice = round1(recent3MinLow * 0.995);
+
+  const pfx = isUS ? "$" : "";
+  const sopSummary = standardSetupOk
+    ? `✅ <strong>三問 SOP 全數達標！</strong>可於打擊區 <strong>${pfx}${strikeEntryRange}</strong> 分批進場觀察（防守價：跌破 <strong>${pfx}${defensePrice}</strong> 離場）。`
+    : (posOk && !inertiaOk
+      ? `⚠️ <strong>已到位階但尚未「跌不下去」</strong>：請等出現「下影線 ≥ 50%」或「跌破 ${pfx}${prev20Low} 後收復（破底翻）」，再於 <strong>${pfx}${strikeEntryRange}</strong> 進場。`
+      : `⏳ <strong>尚未進入大格局打擊區</strong>：理想觀察邊界為 <strong>${pfx}${Math.min(left20Price, posBorderPrice)}</strong> 以下，並等待破底翻或長下影線訊號。`);
 
   let zoneLabel = pos240 >= 80 ? "🔴 年度相對高檔區" : (pos240 >= 35 ? "🟡 年度中軸震盪區" : "🟢 年度低檔超跌區");
   let levelAdvice = pos240 >= 80
     ? "大盤處於近一年相對高檔，第二水庫嚴格執行高拋不追高，第三水庫（20% 急跌抄底金）完整保留現金等待大回檔。"
     : (pos240 <= 35
-      ? "大盤處於近一年低檔區，密切留意左側 20% 試單與右側 80% 站穩 5MA 確認訊號，準備分批啟動第三水庫。"
+      ? "大盤處於近一年低檔區，密切留意左側 20% 試單、右側 80% 站穩 5MA 與三問 SOP 破底翻訊號。"
       : "大盤處於近一年中軸震盪區，維持『50% 第一水庫核心 ＋ 30% 第二水庫箱體波段 ＋ 20% 第三水庫預備金』標準配置。");
 
   let verdict = "";
@@ -198,28 +244,34 @@ function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
   else if (ddPct <= -12) verdict = `⚠️ 【進入急跌警戒區（回檔 ${ddPct}%）】距離左側 20% 試單線（${left20Price} 點，回檔 -15%）已不遠，請準備好第三水庫資金，切勿在未止跌前一次打光！`;
   else verdict = `🟢 【正常位階（回檔 ${ddPct}%）】尚未達到 -15% 急跌抄底門檻（左側 20% 試單線：${left20Price} 點），第三水庫 100% 保留現金待命。`;
 
-  // 計算 ETF 抄底目標價（台股 0050 / 00919；美股 SPY / QQQ / SOXX）
+  // ETF 抄底目標價
   const targetSyms = isUS ? ["SPY", "QQQ", "SOXX"] : ["0050.TW", "00919.TW"];
-  const pfx = isUS ? "$" : "";
   const etfTargets = targetSyms.map(sym => {
     const r = stockRecords.find(x => x.symbol === sym);
     if (!r) return null;
-    const eMa5 = Math.round((r.closes.slice(-5).reduce((a, b) => a + b, 0) / 5) * 100) / 100;
-    const eLow5 = Math.round(Math.min(...r.lows.slice(-5)) * 100) / 100;
+    const eMa5 = round2(r.closes.slice(-5).reduce((a, b) => a + b, 0) / 5);
+    const eLow5 = round2(Math.min(...r.lows.slice(-5)));
     return {
       symbol: r.symbol, name: r.name, curr: r.curr, pct: r.pct,
-      leftZone: `${pfx}${Math.round(Math.min(r.curr * 0.99, eLow5) * 100) / 100} ~ ${pfx}${r.curr}`,
-      rightZone: `${pfx}${eMa5} ~ ${pfx}${Math.round(eMa5 * 1.01 * 100) / 100}`
+      leftZone: `${pfx}${round2(Math.min(r.curr * 0.99, eLow5))} ~ ${pfx}${r.curr}`,
+      rightZone: `${pfx}${eMa5} ~ ${pfx}${round2(eMa5 * 1.01)}`
     };
   }).filter(Boolean);
 
   return {
     symbol, name, curr, diff, pct,
-    hi120: Math.round(hi120 * 10) / 10, lo120: Math.round(lo120 * 10) / 10, pos120,
-    hi240: Math.round(hi240 * 10) / 10, lo240: Math.round(lo240 * 10) / 10, pos240,
+    hi120: round1(hi120), lo120: round1(lo120), pos120,
+    hi240: round1(hi240), lo240: round1(lo240), pos240,
     ddPct, ma5, maLong, longLen, rsi,
     left20Price, left20Active, right80Zone, right80Active,
-    zoneLabel, levelAdvice, verdict, etfTargets
+    zoneLabel, levelAdvice, verdict, etfTargets,
+    sop: {
+      posOk, posBorderPrice,
+      shadowRatioPct, hasLongLowerShadow,
+      prev20Low, recent3MinLow, isFalseBreakout, inertiaOk,
+      standardSetupOk, strikeEntryRange, defensePrice, sopSummary,
+      usedExactOpen: Boolean(opens && opens.length === closes.length)
+    }
   };
 }
 
@@ -227,15 +279,12 @@ async function runStrategy(force = false) {
   if (isLoading) return;
   const m = document.getElementById("mktSelect").value;
   const isUS = m === "US";
-  if (!force && marketStore[m]) {
-    renderCurrentMode();
-    return;
-  }
+  if (!force && marketStore[m]) { renderCurrentMode(); return; }
 
   isLoading = true;
   const btn = document.getElementById("calcBtn");
   btn.disabled = true; btn.innerText = "⏳ 正在計算 60/120日箱體與大盤底部...";
-  document.getElementById("strategyMainArea").innerHTML = `<div class="card">⏳ 正在同步 ${isUS ? "美股" : "台股"} 大盤指數與全監控池歷史 K 線（計算 60日、120日箱體與急跌落底指標）...</div>`;
+  document.getElementById("strategyMainArea").innerHTML = `<div class="card">⏳ 正在同步 ${isUS ? "美股" : "台股"} 大盤指數與全監控池歷史 K 線...</div>`;
 
   const idxSpec = isUS ? { symbol: "^GSPC", name: "S&P 500 指數" } : { symbol: "^TWII", name: "台灣加權指數" };
   const idxSeries = await fetchStockHistoryAndQuote(idxSpec.symbol);
@@ -268,9 +317,8 @@ function renderCurrentMode() {
   if (!data) return;
 
   const pfx = m === "US" ? "$" : "";
-
-  // 1. 頂部大盤位階定位面板（所有模式皆顯示）
   const c = data.crash;
+
   if (c) {
     document.getElementById("marketLevelArea").innerHTML = `
       <div class="level-panel">
@@ -299,7 +347,6 @@ function renderCurrentMode() {
     `;
   }
 
-  // 2. 策略說明提示條
   const noteEl = document.getElementById("strategyNoteArea");
   if (mode === "swing60") {
     noteEl.innerHTML = "📌 <strong>策略 1｜60日季箱體（短波段高拋低吸）：</strong>篩選均線糾結、近 3 個月橫盤震盪之標的，專供『第二水庫（30% 波段資金）』於箱底買區分兩批低吸、中軸與箱頂分批高拋。";
@@ -308,7 +355,7 @@ function renderCurrentMode() {
     noteEl.innerHTML = "📌 <strong>策略 2｜120日半年箱體（中長線大波段）：</strong>拉長至 6 個月觀察大級別箱體（振幅 18~45%+），適合抓大波段起漲與中長線區間來回操作。";
     renderBoxMode(data.box120, "120日半年箱體", pfx, m);
   } else {
-    noteEl.innerHTML = "📌 <strong>策略 3｜大盤急跌落底偵測（第三水庫 20% 預備金）：</strong>① 波段回檔 ≥15% 且 RSI ≤25 啟動「20% 左側試單」；② 連續 2 日站穩 5MA 且均線翻揚啟動「80% 右側主力單」。";
+    noteEl.innerHTML = "📌 <strong>策略 3｜大盤急跌落底偵測（第三水庫 20% 預備金）：</strong>結合「20% 左側試單 / 80% 右側主力單」與《買在跌不下去的地方》三問 SOP（位置、慣性、標準圖打擊區）。";
     renderCrashMode(c, pfx, m);
   }
 }
@@ -334,7 +381,6 @@ function renderBoxMode(boxObj, label, pfx, m) {
     buildCard(`★ 高標準核心組 (${label})`, boxObj.strict) +
     buildCard(`☆ 放寬優選組 (${label} Top 6)`, boxObj.relaxed);
 
-  // 全部監控池總表
   const allRowsHtml = boxObj.allRows.map(r => `
     <tr>
       <td><strong>${r.symbol}</strong> ${r.name} <span class="badge">${r.status}</span></td>
@@ -356,6 +402,11 @@ function renderBoxMode(boxObj, label, pfx, m) {
 
 function renderCrashMode(c, pfx, m) {
   if (!c) return;
+  const s = c.sop;
+  const badge = (ok, yesText, noText) => ok
+    ? `<span class="sop-tag-ok">${yesText}</span>`
+    : `<span class="sop-tag-no">${noText}</span>`;
+
   const etfRows = c.etfTargets.map(e => `
     <tr>
       <td><strong>${e.symbol}</strong> ${e.name}</td>
@@ -389,6 +440,52 @@ function renderCrashMode(c, pfx, m) {
           </div>
         </div>
       </div>
+    </div>
+
+    <div class="sop-card">
+      <h2>
+        <span>📖 《買在跌不下去的地方》三問 SOP 檢核與進場價</span>
+        <span class="badge">${s.usedExactOpen ? "精準開盤價計算" : "昨收估算下影線"}</span>
+      </h2>
+      <table>
+        <thead>
+          <tr>
+            <th>檢核項目</th>
+            <th>是否符合</th>
+            <th>目前數值 / 符合門檻</th>
+            <th>對應進場價 / 防守價</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. 位置對不對？</strong><br><span style="font-size:0.75rem;color:#94a3b8;">大格局下緣邊界</span></td>
+            <td>${badge(s.posOk, "✅ 符合", "⏳ 未符合")}</td>
+            <td>240日水位 <strong>${c.pos240}%</strong>（門檻 ≤25%）<br>120日回檔 <strong>${c.ddPct}%</strong>（門檻 ≤-15%）</td>
+            <td>下緣邊界：<strong>${pfx}${s.posBorderPrice}</strong><br>左側線：<strong>${pfx}${c.left20Price}</strong></td>
+          </tr>
+          <tr>
+            <td><strong>2. 慣性對不對？</strong><br><span style="font-size:0.75rem;color:#94a3b8;">下影線 / 破底翻</span></td>
+            <td>${badge(s.inertiaOk, "✅ 符合", "⏳ 未符合")}</td>
+            <td>
+              下影線佔比：<strong>${s.shadowRatioPct}%</strong> ${s.hasLongLowerShadow ? "（≥50% 符合）" : "（未達 50%）"}<br>
+              破底翻：前20低 <strong>${pfx}${s.prev20Low}</strong> / 近3日低 <strong>${pfx}${s.recent3MinLow}</strong> ${s.isFalseBreakout ? "（已收復✅）" : "（未成立）"}
+            </td>
+            <td>關鍵前低：<strong>${pfx}${s.prev20Low}</strong></td>
+          </tr>
+          <tr>
+            <td><strong>3. 標準圖（打擊區）</strong><br><span style="font-size:0.75rem;color:#94a3b8;">位置 + 慣性 + 轉強</span></td>
+            <td>${badge(s.standardSetupOk, "🔥 達標可看", "⏳ 等待訊號")}</td>
+            <td>
+              位置 ${s.posOk ? "✅" : "✕"} ｜ 慣性 ${s.inertiaOk ? "✅" : "✕"} ｜ 站穩5MA/破底翻 ${(c.curr >= c.ma5 || s.isFalseBreakout) ? "✅" : "✕"}
+            </td>
+            <td>
+              <span class="green-text">進場區：${pfx}${s.strikeEntryRange}</span><br>
+              <span class="red-text">防守價：${pfx}${s.defensePrice}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="sop-entry-strip ${s.standardSetupOk ? "" : "wait"}">${s.sopSummary}</div>
     </div>
 
     <div class="card">
