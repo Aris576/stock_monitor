@@ -18,18 +18,23 @@
   .dip-stage-box.active-right { border-color: #fbbf24; box-shadow: 0 0 0 1px #fbbf24; }
   .verdict-box { background: #0f172a; padding: 12px 14px; border-left: 4px solid #38bdf8; border-radius: 8px; font-size: 0.92rem; line-height: 1.7; margin-bottom: 10px; }
 
-  /* ⏳ 仿頂部導覽列「即時行情／龍頭股」風格的策略分頁切換列 */
-  .mode-nav-wrap { margin-bottom: 14px; }
+  /* ⏳ 仿頂部導覽列「即時行情／龍頭股」風格的市場與策略分頁切換列 */
+  .mkt-nav-tabs,
   .mode-nav-tabs {
     display: flex; gap: 6px; background: #1e293b; padding: 5px;
     border-radius: 10px; border: 1px solid #334155; flex-wrap: wrap;
   }
+  .mkt-nav-tabs { flex: 1; min-width: 240px; }
+  .mode-nav-wrap { margin-bottom: 14px; }
+  .mkt-nav-btn,
   .mode-nav-btn {
     background: transparent; color: #94a3b8; border: none; padding: 9px 14px;
     border-radius: 7px; font-size: 0.88rem; font-weight: bold; cursor: pointer;
     transition: 0.2s; white-space: nowrap; flex: 1 1 auto; text-align: center;
   }
+  .mkt-nav-btn:hover,
   .mode-nav-btn:hover { color: #f8fafc; background: rgba(255,255,255,0.06); }
+  .mkt-nav-btn.active { background: #059669; color: #ffffff; }
   .mode-nav-btn.active { background: #0284c7; color: #ffffff; }
   .mode-placeholder {
     background: #1e293b; border: 1px dashed #475569; border-radius: 10px;
@@ -67,18 +72,19 @@
 <div class="container">
   <div id="topNavContainer"></div>
 
+  <!-- 市場分頁切換列（點了才顯示、再點一次收合） -->
   <div class="control-box" style="justify-content: space-between;">
-    <select id="mktSelect" onchange="runStrategy(false)" style="min-width:160px;">
-      <option value="TW">🇹🇼 台股市場</option>
-      <option value="US">🇺🇸 美股市場</option>
-    </select>
-    <button id="calcBtn" class="btn btn-green" onclick="runStrategy(true)">⚡ 即時重新計算 (0點數)</button>
+    <nav class="mkt-nav-tabs" id="mktNavTabs">
+      <button class="mkt-nav-btn" id="mkt_TW" onclick="toggleMarket('TW')">🇹🇼 台股市場</button>
+      <button class="mkt-nav-btn" id="mkt_US" onclick="toggleMarket('US')">🇺🇸 美股市場</button>
+    </nav>
+    <button id="calcBtn" class="btn btn-green" onclick="runStrategy(true)" disabled>⚡ 即時重新計算 (0點數)</button>
   </div>
 
   <div id="marketLevelArea"></div>
 
-  <!-- 策略標題分頁列（點了就顯示、再點一次收合） -->
-  <div class="mode-nav-wrap">
+  <!-- 策略標題分頁列（選定市場後顯示，點了才展開、再點一次收合） -->
+  <div class="mode-nav-wrap" id="modeNavWrap" style="display:none;">
     <nav class="mode-nav-tabs" id="modeNavTabs">
       <button class="mode-nav-btn" id="tab_swing60" onclick="toggleMode('swing60')">1️⃣ 60日季箱體（短波段）</button>
       <button class="mode-nav-btn" id="tab_swing120" onclick="toggleMode('swing120')">2️⃣ 120日半年箱體（大波段）</button>
@@ -122,7 +128,8 @@ const SIGNAL_GROUPS = [
 let marketStore = { TW: null, US: null };
 let isLoading = false;
 let activeSignalFilter = "ALL";
-let activeMode = null; // 預設 null：點了才顯示
+let activeMarket = null; // 預設 null：點了市場才顯示
+let activeMode = null;   // 預設 null：點了策略才顯示
 
 function round1(n) { return Math.round(n * 10) / 10; }
 function round2(n) { return Math.round(n * 100) / 100; }
@@ -132,6 +139,36 @@ function getSigClass(sig) {
   if (sig.includes("高拋")) return "sig-sell";
   if (sig.includes("停損")) return "sig-stop";
   return "sig-wait";
+}
+
+function toggleMarket(mkt) {
+  if (isLoading) return;
+  if (activeMarket === mkt) {
+    activeMarket = null;
+    activeMode = null;
+  } else {
+    activeMarket = mkt;
+    activeMode = null;
+    activeSignalFilter = "ALL";
+  }
+  updateMarketTabsUI();
+  updateModeTabsUI();
+  if (activeMarket) {
+    runStrategy(false);
+  } else {
+    renderCurrentMode();
+  }
+}
+
+function updateMarketTabsUI() {
+  ["TW", "US"].forEach(k => {
+    const el = document.getElementById(`mkt_${k}`);
+    if (el) el.className = "mkt-nav-btn" + (activeMarket === k ? " active" : "");
+  });
+  const btn = document.getElementById("calcBtn");
+  if (btn && !isLoading) btn.disabled = !activeMarket;
+  const modeWrap = document.getElementById("modeNavWrap");
+  if (modeWrap) modeWrap.style.display = activeMarket ? "block" : "none";
 }
 
 function toggleMode(mode) {
@@ -350,8 +387,8 @@ function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
 }
 
 async function runStrategy(force = false) {
-  if (isLoading) return;
-  const m = document.getElementById("mktSelect").value;
+  if (isLoading || !activeMarket) return;
+  const m = activeMarket;
   const isUS = m === "US";
   const cacheKey = `strategy_cache_v2_${m}`;
 
@@ -379,9 +416,9 @@ async function runStrategy(force = false) {
   const pool = POOLS[m];
 
   if (!activeMode) {
-    document.getElementById("strategyMainArea").innerHTML = `<div class="mode-placeholder">⏳ 正在同步大盤與 ${pool.length} 檔標的（0 / ${pool.length}）...</div>`;
+    document.getElementById("strategyMainArea").innerHTML = `<div class="mode-placeholder">⏳ 正在同步${isUS ? "美股" : "台股"}大盤與 ${pool.length} 檔標的（0 / ${pool.length}）...</div>`;
   } else {
-    document.getElementById("strategyMainArea").innerHTML = `<div class="card">⏳ 正在同步大盤與 ${pool.length} 檔標的（0 / ${pool.length}）...</div>`;
+    document.getElementById("strategyMainArea").innerHTML = `<div class="card">⏳ 正在同步${isUS ? "美股" : "台股"}大盤與 ${pool.length} 檔標的（0 / ${pool.length}）...</div>`;
   }
 
   const idxSeries = await fetchStockWithTimeout(idxSpec.symbol, 8000);
@@ -392,7 +429,7 @@ async function runStrategy(force = false) {
       crash: buildCrashDiagnosis({ ...idxSpec, ...idxSeries }, [], isUS),
       updatedAt: new Date().toLocaleTimeString("zh-TW")
     };
-    renderCurrentMode();
+    if (activeMarket === m) renderCurrentMode();
   }
 
   const stockRecords = [];
@@ -425,19 +462,32 @@ async function runStrategy(force = false) {
   }
 
   isLoading = false;
-  btn.disabled = false;
+  btn.disabled = !activeMarket;
   btn.innerText = "⚡ 即時重新計算 (0點數)";
   renderCurrentMode();
 }
 
 function renderCurrentMode() {
-  const m = document.getElementById("mktSelect").value;
+  const levelEl = document.getElementById("marketLevelArea");
+  const noteEl = document.getElementById("strategyNoteArea");
+  const mainEl = document.getElementById("strategyMainArea");
+  const pricesEl = document.getElementById("strategyPricesArea");
+
+  if (!activeMarket) {
+    levelEl.innerHTML = "";
+    noteEl.innerHTML = "";
+    pricesEl.innerHTML = "";
+    mainEl.innerHTML = `<div class="mode-placeholder">👆 點選上方「🇹🇼 台股市場」或「🇺🇸 美股市場」，即可載入大盤位階與策略分析</div>`;
+    return;
+  }
+
+  const m = activeMarket;
   const data = marketStore[m];
   const pfx = m === "US" ? "$" : "";
 
   if (data && data.crash) {
     const c = data.crash;
-    document.getElementById("marketLevelArea").innerHTML = `
+    levelEl.innerHTML = `
       <div class="level-panel">
         <div class="level-header">
           <strong style="color:#38bdf8;">🧭 ${c.name} (${c.symbol}) 大盤位階定位（現價：${pfx}${c.curr} ｜ 更新：${data.updatedAt}）</strong>
@@ -462,16 +512,16 @@ function renderCurrentMode() {
         <div class="level-advice">💡 <strong>三水庫配置建議：</strong>${c.levelAdvice}</div>
       </div>
     `;
+  } else if (isLoading) {
+    levelEl.innerHTML = "";
   }
-
-  const noteEl = document.getElementById("strategyNoteArea");
-  const mainEl = document.getElementById("strategyMainArea");
-  const pricesEl = document.getElementById("strategyPricesArea");
 
   if (!activeMode) {
     noteEl.innerHTML = "";
     pricesEl.innerHTML = "";
-    mainEl.innerHTML = `<div class="mode-placeholder">👆 點選上方任一策略按鈕（60日季箱體／120日半年箱體／大盤急跌落底偵測），即可展開對應分析與清單</div>`;
+    if (!isLoading) {
+      mainEl.innerHTML = `<div class="mode-placeholder">👆 點選上方任一策略按鈕（60日季箱體／120日半年箱體／大盤急跌落底偵測），即可展開對應分析與清單</div>`;
+    }
     return;
   }
 
@@ -781,9 +831,9 @@ function renderCrashMode(c, pfx, m) {
 }
 
 renderTopNav("STRATEGY");
+updateMarketTabsUI();
 updateModeTabsUI();
 renderCurrentMode();
-runStrategy(false);
 </script>
 </body>
 </html>
