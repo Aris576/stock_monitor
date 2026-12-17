@@ -10,6 +10,8 @@
     /* 頂部標題與導覽列 */
     .header-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
     h1 { font-size: 1.24rem; color: #38bdf8; margin: 0; letter-spacing: 0.5px; }
+    .home-title-link { color: #38bdf8; text-decoration: none; transition: 0.2s; }
+    .home-title-link:hover { color: #7dd3fc; text-decoration: underline; }
     .market-tabs { display: flex; gap: 6px; background: #1e293b; padding: 5px; border-radius: 10px; border: 1px solid #334155; flex-wrap: wrap; }
     .nav-link { text-decoration: none; color: #94a3b8; padding: 7px 11px; border-radius: 7px; font-size: 0.84rem; font-weight: bold; transition: 0.2s; white-space: nowrap; }
     .nav-link:hover { color: #f8fafc; background: rgba(255,255,255,0.05); }
@@ -40,10 +42,13 @@
     tbody tr:nth-child(even) { background: rgba(15, 23, 42, 0.35); }
     tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
 
+    /* 電腦版隱藏格子內嵌入的手機標題 */
+    .m-lbl { display: none; }
+
     .num-col { text-align: right; white-space: nowrap; }
     .cell-main { font-weight: 700; font-size: 0.94rem; color: #f8fafc; line-height: 1.3; }
-    .cell-sub  { font-size: 0.75rem; color: #94a3b8; margin-top: 2px; line-height: 1.25; }
-    .sig-pill  { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.76rem; font-weight: 700; white-space: nowrap; }
+    .cell-sub  { font-size: 0.76rem; color: #94a3b8; margin-top: 2px; line-height: 1.3; }
+    .sig-pill  { display: inline-block; padding: 4px 9px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
     .sig-buy   { background: rgba(74, 222, 128, 0.16); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.45); }
     .sig-sell  { background: rgba(251, 191, 36, 0.16); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.45); }
     .sig-stop  { background: rgba(248, 113, 113, 0.16); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.45); }
@@ -60,7 +65,7 @@
     .progress-track { width: 100%; height: 8px; background: #334155; border-radius: 999px; overflow: hidden; margin: 5px 0; }
     .progress-fill { height: 100%; border-radius: 999px; }
 
-    /* 手機與窄螢幕 RWD 響應式卡片排版（自動顯示 data-label 欄位標題） */
+    /* 手機與窄螢幕 RWD 響應式卡片排版（標題直接內嵌在值裡面） */
     @media (max-width: 768px) {
       body { padding: 10px 8px; }
       h1 { width: 100%; text-align: center; font-size: 1.12rem; }
@@ -78,12 +83,12 @@
       .card tbody tr, .sop-card tbody tr {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 8px;
+        gap: 9px;
         background: #0f172a;
-        border: 1px solid #334155;
-        border-radius: 11px;
-        padding: 12px;
-        margin-bottom: 11px;
+        border: 1px solid #3b4d66;
+        border-radius: 12px;
+        padding: 13px;
+        margin-bottom: 13px;
       }
       .card tbody tr:nth-child(even), .sop-card tbody tr:nth-child(even) { background: #0f172a; }
 
@@ -91,37 +96,46 @@
       .card tbody td:first-child, .sop-card tbody td:first-child {
         grid-column: 1 / -1;
         border-bottom: 1px solid #263349;
-        padding: 0 0 8px 0;
+        padding: 0 0 9px 0;
         display: flex;
         justify-content: space-between;
-        align-items: baseline;
+        align-items: center;
         flex-wrap: wrap;
         gap: 6px;
       }
-      .card tbody td:first-child::before, .sop-card tbody td:first-child::before { display: none; }
-
-      /* 中間數據格：自動在上方顯示灰色小標題 */
-      .card tbody td:not(:first-child):not(:last-child),
-      .sop-card tbody td:not(:first-child) {
-        background: #162032;
-        border: 1px solid #263349;
-        border-radius: 8px;
-        padding: 8px 10px;
-        font-size: 0.88rem;
-        line-height: 1.45;
-        text-align: left;
+      .card tbody td:first-child .cell-main, .sop-card tbody td:first-child .cell-main {
+        font-size: 1.05rem;
       }
-      .card tbody td.num-col, .sop-card tbody td.num-col { text-align: left; }
-      .card tbody td[data-label]::before, .sop-card tbody td[data-label]::before {
-        content: attr(data-label);
+
+      /* 顯示直接寫在每個格子裡的項目標題 */
+      .m-lbl {
         display: block;
         font-size: 0.72rem;
-        font-weight: 600;
-        color: #94a3b8;
+        font-weight: 700;
+        color: #7dd3fc;
+        letter-spacing: 0.3px;
         margin-bottom: 4px;
+        padding-bottom: 3px;
+        border-bottom: 1px dashed rgba(148, 163, 184, 0.2);
       }
 
-      /* 讓文字較長的欄位自動跨滿一整列，避免擠成細長條 */
+      /* 中間數據格：清楚分隔的獨立小卡片 */
+      .card tbody td:not(:first-child):not(:last-child),
+      .sop-card tbody td:not(:first-child) {
+        background: #162235;
+        border: 1px solid #28374d;
+        border-radius: 9px;
+        padding: 9px 10px;
+        font-size: 0.9rem;
+        line-height: 1.5;
+        text-align: left;
+      }
+      .card tbody td.num-col, .sop-card tbody td.num-col {
+        text-align: left;
+        white-space: normal;
+      }
+
+      /* 長文字或區間欄位自動跨滿一整列，不擠成細條 */
       .card tbody td.mobile-full, .sop-card tbody td.mobile-full {
         grid-column: 1 / -1;
       }
@@ -135,12 +149,12 @@
         border: none;
         background: transparent;
       }
-      .card tbody td:last-child::before { display: none; }
       .card tbody td:last-child button, .card tbody td:last-child a {
         flex: 1;
         text-align: center;
-        padding: 9px;
-        font-size: 0.86rem;
+        padding: 10px;
+        font-size: 0.9rem;
+        border-radius: 8px;
       }
     }
   `;
@@ -166,7 +180,7 @@ function renderTopNav(activeKey) {
   if (container) {
     container.innerHTML = `
       <div class="header-bar">
-        <h1>📊 台美股即時行情與策略控制台</h1>
+        <h1><a href="index.html" class="home-title-link">📊 台美股即時行情與策略控制台</a></h1>
         <nav class="market-tabs">${linksHtml}</nav>
       </div>
     `;
