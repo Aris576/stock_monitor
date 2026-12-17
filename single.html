@@ -11,25 +11,37 @@
   .fav-chip { background: #0f172a; border: 1px solid #475569; border-radius: 8px; padding: 6px 11px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
   .fav-chip.active { border-color: #fbbf24; background: rgba(245,158,11,0.18); }
 
-  /* 🔎 智慧搜尋即時聯想清單 */
-  .search-wrap { position: relative; flex: 1; min-width: 240px; }
-  .search-wrap input { width: 100%; border-color: #7c3aed; font-size: 0.95rem; padding: 10px 14px; }
+  /* 🔎 左右雙欄智慧搜尋（數字代號 ＋ 中文股名） */
+  .search-dual-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    flex: 1;
+    min-width: 260px;
+  }
+  .search-wrap { position: relative; width: 100%; }
+  .search-wrap input { width: 100%; border-color: #7c3aed; font-size: 0.94rem; padding: 10px 12px; }
   .search-wrap input:focus { outline: none; border-color: #a78bfa; box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.35); }
   .suggest-dropdown {
     position: absolute; top: calc(100% + 4px); left: 0; right: 0;
     background: #0f172a; border: 1px solid #7c3aed; border-radius: 10px;
-    max-height: 320px; overflow-y: auto; z-index: 999;
+    max-height: 300px; overflow-y: auto; z-index: 999;
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7); display: none;
   }
   .suggest-item {
-    padding: 10px 13px; border-bottom: 1px solid #1e293b; cursor: pointer;
+    padding: 10px 12px; border-bottom: 1px solid #1e293b; cursor: pointer;
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
   }
   .suggest-item:last-child { border-bottom: none; }
   .suggest-item:hover, .suggest-item.active { background: #1e293b; }
-  .suggest-code { font-weight: 800; color: #a78bfa; font-size: 0.96rem; min-width: 64px; display: inline-block; }
-  .suggest-name { color: #f8fafc; font-size: 0.92rem; font-weight: 600; }
-  .suggest-tag { font-size: 0.74rem; padding: 2px 7px; border-radius: 4px; background: #1e293b; color: #94a3b8; border: 1px solid #334155; white-space: nowrap; }
+  .suggest-code { font-weight: 800; color: #a78bfa; font-size: 0.94rem; min-width: 58px; display: inline-block; }
+  .suggest-name { color: #f8fafc; font-size: 0.9rem; font-weight: 600; }
+  .suggest-tag { font-size: 0.72rem; padding: 2px 6px; border-radius: 4px; background: #1e293b; color: #94a3b8; border: 1px solid #334155; white-space: nowrap; }
+
+  @media (max-width: 768px) {
+    .search-dual-grid { width: 100%; min-width: 0; gap: 8px; }
+    .search-wrap input { font-size: 0.88rem; padding: 9px 10px; }
+  }
 
   .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 14px; }
   .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 12px; }
@@ -128,14 +140,18 @@
     <div id="favChips" class="fav-chips"></div>
   </div>
 
-  <!-- 🔎 智慧搜尋列（支援前幾碼數字＋中文股名即時配對＋點擊全選） -->
+  <!-- 🔎 左右雙欄智慧搜尋列（數字代號 ＋ 中文股名） -->
   <div class="control-box">
-    <div class="search-wrap" id="searchWrapBox">
-      <input type="text" id="tickerInput" placeholder="🔎 打前幾碼數字（如 28、303）或中文股名（如 遠東、台積、欣興）..." autocomplete="off">
-      <div id="searchSuggestions" class="suggest-dropdown"></div>
+    <div class="search-dual-grid" id="searchDualBox">
+      <div class="search-wrap" id="codeWrapBox">
+        <input type="text" id="codeInput" placeholder="🔢 數字代號 (2330 / AAPL)" autocomplete="off">
+        <div id="codeSuggestions" class="suggest-dropdown"></div>
+      </div>
+      <div class="search-wrap" id="nameWrapBox">
+        <input type="text" id="nameInput" placeholder="🔤 中文股名 (台積 / 遠東)" autocomplete="off">
+        <div id="nameSuggestions" class="suggest-dropdown"></div>
+      </div>
     </div>
-    <input type="number" id="budgetInput" value="100000" placeholder="波段預算" onfocus="this.select()" oninput="renderDiag()" style="width:120px;">
-    <input type="number" id="costInput" value="" step="0.1" placeholder="持有均價(選填)" onfocus="this.select()" oninput="renderDiag()" style="width:135px;">
     <button class="btn btn-purple" onclick="runDiag()">🔍 查詢</button>
   </div>
 
@@ -145,38 +161,175 @@
 <script>
 let currentStock = null;
 let searchDir = [...BUILTIN_SEARCH_DIR];
-let currentSuggests = [];
-let activeSugIdx = -1;
-let isComposing = false;
 let activeTfKey = null;       // 預設 null：時效劇本點了才顯示
 let newsOpenOverride = null;  // null = 依螢幕寬度自動（手機預設收合、電腦預設展開）
 
-const tickerInputEl = document.getElementById("tickerInput");
-const suggestBoxEl  = document.getElementById("searchSuggestions");
+const codeInputEl = document.getElementById("codeInput");
+const codeSugEl   = document.getElementById("codeSuggestions");
+const nameInputEl = document.getElementById("nameInput");
+const nameSugEl   = document.getElementById("nameSuggestions");
 
-tickerInputEl.addEventListener("compositionstart", () => { isComposing = true; });
-tickerInputEl.addEventListener("compositionend", () => {
-  isComposing = false;
-  triggerSmartSearch();
-});
-tickerInputEl.addEventListener("input", () => {
-  if (!isComposing) triggerSmartSearch();
-});
-tickerInputEl.addEventListener("focus", function() {
-  if (this.value) {
-    this.select();
-    try { this.setSelectionRange(0, this.value.length); } catch (e) {}
+const suggestState = {
+  code: { items: [], idx: -1, composing: false },
+  name: { items: [], idx: -1, composing: false }
+};
+
+function bindSearchField(kind, inputEl, sugEl) {
+  const st = suggestState[kind];
+
+  inputEl.addEventListener("compositionstart", () => { st.composing = true; });
+  inputEl.addEventListener("compositionend", () => {
+    st.composing = false;
+    triggerDualSearch(kind);
+  });
+  inputEl.addEventListener("input", () => {
+    if (!st.composing) triggerDualSearch(kind);
+  });
+  inputEl.addEventListener("focus", function() {
+    if (this.value) {
+      this.select();
+      try { this.setSelectionRange(0, this.value.length); } catch (e) {}
+    }
+    if (this.value.trim()) triggerDualSearch(kind);
+  });
+  inputEl.addEventListener("mouseup", function(e) {
+    if (this.value && this.selectionStart === this.selectionEnd) {
+      e.preventDefault();
+      this.select();
+      try { this.setSelectionRange(0, this.value.length); } catch (err) {}
+    }
+  });
+  inputEl.addEventListener("keydown", (e) => {
+    if (st.composing) return;
+    if (e.key === "ArrowDown" && st.items.length > 0) {
+      e.preventDefault();
+      st.idx = (st.idx + 1) % st.items.length;
+      updateDualHighlight(kind);
+    } else if (e.key === "ArrowUp" && st.items.length > 0) {
+      e.preventDefault();
+      st.idx = (st.idx - 1 + st.items.length) % st.items.length;
+      updateDualHighlight(kind);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (st.idx >= 0 && st.items[st.idx]) {
+        const hit = st.items[st.idx];
+        pickSuggested(hit.symbol, hit.name);
+      } else if (st.items.length === 1) {
+        pickSuggested(st.items[0].symbol, st.items[0].name);
+      } else {
+        hideAllSuggests();
+        runDiag("", "", kind);
+      }
+    } else if (e.key === "Escape") {
+      hideAllSuggests();
+    }
+  });
+}
+
+bindSearchField("code", codeInputEl, codeSugEl);
+bindSearchField("name", nameInputEl, nameSugEl);
+
+function hideAllSuggests() {
+  codeSugEl.style.display = "none";
+  nameSugEl.style.display = "none";
+}
+
+function triggerDualSearch(kind) {
+  const inputEl = kind === "code" ? codeInputEl : nameInputEl;
+  const sugEl   = kind === "code" ? codeSugEl : nameSugEl;
+  const otherEl = kind === "code" ? nameSugEl : codeSugEl;
+  const st      = suggestState[kind];
+
+  otherEl.style.display = "none";
+
+  const raw = inputEl.value.trim();
+  const q = raw.toUpperCase();
+  if (!q) {
+    sugEl.style.display = "none";
+    st.items = [];
+    st.idx = -1;
+    return;
   }
-  if (this.value.trim()) triggerSmartSearch();
-});
-tickerInputEl.addEventListener("mouseup", function(e) {
-  if (this.value && this.selectionStart === this.selectionEnd) {
-    e.preventDefault();
-    this.select();
-    try { this.setSelectionRange(0, this.value.length); } catch (err) {}
+
+  let matches = [];
+  if (kind === "code") {
+    const prefix = [];
+    const contains = [];
+    for (const it of searchDir) {
+      const codeUp = it.code.toUpperCase();
+      const symUp  = it.symbol.toUpperCase();
+      if (codeUp.startsWith(q) || symUp.startsWith(q)) prefix.push(it);
+      else if (codeUp.includes(q) || symUp.includes(q)) contains.push(it);
+    }
+    prefix.sort((a, b) => a.code.localeCompare(b.code));
+    matches = [...prefix, ...contains].slice(0, 18);
+  } else {
+    const prefix = [];
+    const contains = [];
+    for (const it of searchDir) {
+      const nameUp = it.name.toUpperCase();
+      if (nameUp.startsWith(q)) prefix.push(it);
+      else if (nameUp.includes(q)) contains.push(it);
+    }
+    matches = [...prefix, ...contains].slice(0, 18);
   }
+
+  st.items = matches;
+  st.idx = -1;
+
+  if (!matches.length) {
+    if (kind === "code") {
+      sugEl.innerHTML = `<div class="suggest-item" onmousedown="pickSuggested('${q}','')">
+        <div><span class="suggest-code">${q}</span><span class="suggest-name">直接查詢此代號</span></div>
+        <span class="suggest-tag">Enter 查詢</span>
+      </div>`;
+    } else {
+      sugEl.innerHTML = `<div class="suggest-item" onmousedown="hideAllSuggests();runDiag('','','name');">
+        <div><span class="suggest-name">找不到「${raw}」相關股名</span></div>
+        <span class="suggest-tag">請換關鍵字</span>
+      </div>`;
+    }
+    sugEl.style.display = "block";
+    return;
+  }
+
+  sugEl.innerHTML = matches.map((m, idx) => {
+    const mktTag = m.symbol.endsWith(".TWO") ? "上櫃" : (m.market === "TW" ? "上市" : "美股");
+    return `
+      <div class="suggest-item" id="sug_${kind}_${idx}" onmousedown="pickSuggested('${m.symbol}','${m.name.replace(/'/g, "")}')">
+        <div>
+          <span class="suggest-code">${m.code}</span>
+          <span class="suggest-name">${m.name}</span>
+        </div>
+        <span class="suggest-tag">${mktTag}</span>
+      </div>
+    `;
+  }).join("");
+  sugEl.style.display = "block";
+}
+
+function updateDualHighlight(kind) {
+  const st = suggestState[kind];
+  st.items.forEach((_, idx) => {
+    const el = document.getElementById(`sug_${kind}_${idx}`);
+    if (el) {
+      el.className = "suggest-item" + (idx === st.idx ? " active" : "");
+      if (idx === st.idx) el.scrollIntoView({ block: "nearest" });
+    }
+  });
+}
+
+function pickSuggested(symbol, name) {
+  codeInputEl.value = symbol.replace(/\.TWO?$/, "");
+  nameInputEl.value = name || "";
+  hideAllSuggests();
+  runDiag(name, symbol);
+}
+
+document.addEventListener("click", (e) => {
+  const wrap = document.getElementById("searchDualBox");
+  if (wrap && !wrap.contains(e.target)) hideAllSuggests();
 });
-tickerInputEl.addEventListener("keydown", onSmartSearchKeydown);
 
 function isNewsOpen() {
   if (newsOpenOverride !== null) return newsOpenOverride;
@@ -194,105 +347,6 @@ function toggleActiveTf(key) {
   renderDiag();
 }
 
-function triggerSmartSearch() {
-  const raw = tickerInputEl.value.trim();
-  const q = raw.toUpperCase();
-  if (!q) {
-    suggestBoxEl.style.display = "none";
-    currentSuggests = [];
-    activeSugIdx = -1;
-    return;
-  }
-
-  const prefixCodeMatches = [];
-  const prefixNameMatches = [];
-  const containsMatches   = [];
-
-  for (const it of searchDir) {
-    const codeUp = it.code.toUpperCase();
-    const symUp  = it.symbol.toUpperCase();
-    const nameUp = it.name.toUpperCase();
-    if (codeUp.startsWith(q) || symUp.startsWith(q)) prefixCodeMatches.push(it);
-    else if (nameUp.startsWith(q)) prefixNameMatches.push(it);
-    else if (codeUp.includes(q) || nameUp.includes(q)) containsMatches.push(it);
-  }
-
-  prefixCodeMatches.sort((a, b) => a.code.localeCompare(b.code));
-  const matches = [...prefixCodeMatches, ...prefixNameMatches, ...containsMatches].slice(0, 18);
-  currentSuggests = matches;
-  activeSugIdx = -1;
-
-  if (!matches.length) {
-    suggestBoxEl.innerHTML = `<div class="suggest-item" onmousedown="pickSuggested('${q}','')">
-      <div><span class="suggest-code">${q}</span><span class="suggest-name">直接查詢此代號或名稱</span></div>
-      <span class="suggest-tag">按 Enter 查詢</span>
-    </div>`;
-    suggestBoxEl.style.display = "block";
-    return;
-  }
-
-  suggestBoxEl.innerHTML = matches.map((m, idx) => {
-    const mktTag = m.symbol.endsWith(".TWO") ? "🇹🇼 上櫃" : (m.market === "TW" ? "🇹🇼 上市" : "🇺🇸 美股");
-    return `
-      <div class="suggest-item" id="sug_${idx}" onmousedown="pickSuggested('${m.symbol}','${m.name.replace(/'/g, "")}')">
-        <div>
-          <span class="suggest-code">${m.code}</span>
-          <span class="suggest-name">${m.name}</span>
-        </div>
-        <span class="suggest-tag">${mktTag}</span>
-      </div>
-    `;
-  }).join("");
-  suggestBoxEl.style.display = "block";
-}
-
-function onSmartSearchKeydown(e) {
-  if (isComposing) return;
-  if (e.key === "ArrowDown" && currentSuggests.length > 0) {
-    e.preventDefault();
-    activeSugIdx = (activeSugIdx + 1) % currentSuggests.length;
-    updateSugHighlight();
-  } else if (e.key === "ArrowUp" && currentSuggests.length > 0) {
-    e.preventDefault();
-    activeSugIdx = (activeSugIdx - 1 + currentSuggests.length) % currentSuggests.length;
-    updateSugHighlight();
-  } else if (e.key === "Enter") {
-    e.preventDefault();
-    if (activeSugIdx >= 0 && currentSuggests[activeSugIdx]) {
-      const hit = currentSuggests[activeSugIdx];
-      pickSuggested(hit.symbol, hit.name);
-    } else if (currentSuggests.length === 1) {
-      pickSuggested(currentSuggests[0].symbol, currentSuggests[0].name);
-    } else {
-      suggestBoxEl.style.display = "none";
-      runDiag();
-    }
-  } else if (e.key === "Escape") {
-    suggestBoxEl.style.display = "none";
-  }
-}
-
-function updateSugHighlight() {
-  currentSuggests.forEach((_, idx) => {
-    const el = document.getElementById(`sug_${idx}`);
-    if (el) {
-      el.className = "suggest-item" + (idx === activeSugIdx ? " active" : "");
-      if (idx === activeSugIdx) el.scrollIntoView({ block: "nearest" });
-    }
-  });
-}
-
-function pickSuggested(symbol, name) {
-  tickerInputEl.value = name ? `${symbol.replace(/\.TWO?$/, "")} ${name}` : symbol;
-  suggestBoxEl.style.display = "none";
-  runDiag(name, symbol);
-}
-
-document.addEventListener("click", (e) => {
-  const wrap = document.getElementById("searchWrapBox");
-  if (wrap && !wrap.contains(e.target)) suggestBoxEl.style.display = "none";
-});
-
 function renderFavBar() {
   const favs = getFavorites();
   const curSym = currentStock?.symbol || "";
@@ -306,7 +360,8 @@ function renderFavBar() {
 }
 
 async function loadSymbol(sym, presetName) {
-  tickerInputEl.value = presetName ? `${sym.replace(/\.TWO?$/, "")} ${presetName}` : sym;
+  codeInputEl.value = sym.replace(/\.TWO?$/, "");
+  nameInputEl.value = presetName || "";
   await runDiag(presetName, sym);
 }
 
@@ -579,25 +634,32 @@ async function fetchTwLatestRevenue(bare) {
   return { label: `${last.revenue_year}/${String(last.revenue_month).padStart(2, "0")}`, revBillion, yoy };
 }
 
-async function runDiag(presetName = "", explicitSymbol = "") {
-  let raw = (explicitSymbol || tickerInputEl.value || "").trim().toUpperCase();
-  if (!raw) return;
+async function runDiag(presetName = "", explicitSymbol = "", preferKind = "") {
+  let raw = (explicitSymbol || "").trim().toUpperCase();
 
-  const firstToken = raw.split(/\s+/)[0];
-  const byName = searchDir.find(x => x.name.toUpperCase() === raw || x.name.toUpperCase().includes(raw));
-  const byCode = searchDir.find(x => x.code === firstToken || x.symbol === firstToken);
+  if (!raw) {
+    const codeVal = codeInputEl.value.trim().toUpperCase();
+    const nameVal = nameInputEl.value.trim();
 
-  if (byCode) {
-    raw = byCode.symbol;
-    if (!presetName) presetName = byCode.name;
-  } else if (byName) {
-    raw = byName.symbol;
-    if (!presetName) presetName = byName.name;
-  } else if (/^\d{4,6}[A-Z]?$/.test(firstToken)) {
-    raw = `${firstToken}.TW`;
-  } else {
-    raw = firstToken;
+    if (preferKind === "name" && nameVal) {
+      const hitName = searchDir.find(x => x.name.toUpperCase() === nameVal.toUpperCase() || x.name.toUpperCase().includes(nameVal.toUpperCase()));
+      if (hitName) { raw = hitName.symbol; presetName = hitName.name; }
+    } else if (preferKind === "code" && codeVal) {
+      const hitCode = searchDir.find(x => x.code.toUpperCase() === codeVal || x.symbol.toUpperCase() === codeVal);
+      if (hitCode) { raw = hitCode.symbol; presetName = hitCode.name; }
+      else raw = /^\d{4,6}[A-Z]?$/.test(codeVal) ? `${codeVal}.TW` : codeVal;
+    } else if (codeVal) {
+      const hitCode = searchDir.find(x => x.code.toUpperCase() === codeVal || x.symbol.toUpperCase() === codeVal);
+      if (hitCode) { raw = hitCode.symbol; presetName = presetName || hitCode.name; }
+      else raw = /^\d{4,6}[A-Z]?$/.test(codeVal) ? `${codeVal}.TW` : codeVal;
+    } else if (nameVal) {
+      const hitName = searchDir.find(x => x.name.toUpperCase() === nameVal.toUpperCase() || x.name.toUpperCase().includes(nameVal.toUpperCase()));
+      if (hitName) { raw = hitName.symbol; presetName = hitName.name; }
+      else raw = nameVal.toUpperCase();
+    }
   }
+
+  if (!raw) return;
 
   // 切換新股票時重設展開狀態
   activeTfKey = null;
@@ -620,6 +682,9 @@ async function runDiag(presetName = "", explicitSymbol = "") {
   const favHit = getFavorites().find(f => f.symbol === raw);
   const dirHit = searchDir.find(x => x.symbol === raw);
   const name = presetName || (favHit ? favHit.name : (dirHit ? dirHit.name : (series.name || raw)));
+
+  codeInputEl.value = bare;
+  nameInputEl.value = name;
 
   currentStock = { symbol: raw, name, isTw, series, peRaw, intel: null, inst: null, rev: null, intelLoading: true };
   renderFavBar();
@@ -848,15 +913,6 @@ function renderDiag() {
         ? `🟠 已站上箱體中軸（${pfx}${b60.sellMid}），持有者建議先減碼 50% 鎖利，剩餘抱向箱頂 ${pfx}${b60.sellTop}；空手者勿追高。`
         : `⏳ 目前在箱體中段震盪（水位 ${b60.posPct}%），建議預掛買單於 ${pfx}${b60.buy2} ~ ${pfx}${b60.buy1} 等待拉回。`));
 
-  const userCost = parseFloat(document.getElementById("costInput").value);
-  const budget = parseFloat(document.getElementById("budgetInput").value) || 0;
-  let holdHtml = "";
-  if (userCost > 0) {
-    const pnlPct = Math.round(((curr - userCost) / userCost) * 1000) / 10;
-    const pnlAmt = Math.round(budget * ((curr - userCost) / userCost));
-    holdHtml = `<div style="margin-top:8px; color:#7dd3fc;">💰 <strong>你的持倉損益（均價 ${pfx}${userCost}）：</strong>目前 <span class="${pnlPct >= 0 ? 'red-text' : 'green-text'}">${pnlPct >= 0 ? '+' : ''}${pnlPct}%（約 ${pfx}${pnlAmt.toLocaleString()}）</span></div>`;
-  }
-
   document.getElementById("diagResult").innerHTML = `
     <div class="card" style="border-color:#7c3aed;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
@@ -881,7 +937,7 @@ function renderDiag() {
         • <strong>120日半年線水位：</strong>${b120.posPct}%（區間 ${pfx}${b120.bLow} ~ ${pfx}${b120.bHigh}，振幅 ${b120.amp}%）<br>
         • <strong>240日年線水位：</strong>${b240.posPct}%（區間 ${pfx}${b240.bLow} ~ ${pfx}${b240.bHigh}，振幅 ${b240.amp}%）
       </div>
-      <div class="script-box">🎯 <strong>實戰操作劇本：</strong>${actionAdvice}${holdHtml}</div>
+      <div class="script-box">🎯 <strong>實戰操作劇本：</strong>${actionAdvice}</div>
     </div>
 
     ${renderIntelSection(pfx, b20, b60, b120, b240, peInfo)}
