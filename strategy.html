@@ -24,6 +24,24 @@
   .sop-tag-no { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: bold; background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid #64748b; }
   .sop-entry-strip { background: #0f172a; border-left: 4px solid #4ade80; padding: 10px 13px; border-radius: 7px; margin-top: 10px; font-size: 0.88rem; line-height: 1.6; }
   .sop-entry-strip.wait { border-left-color: #fbbf24; }
+
+  /* 訊號分類篩選列與群組標題 */
+  .sig-filter-bar { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+  .sig-filter-btn {
+    background: #0f172a; color: #cbd5e1; border: 1px solid #334155; border-radius: 999px;
+    padding: 6px 12px; font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: 0.15s;
+  }
+  .sig-filter-btn:hover { border-color: #7dd3fc; color: #fff; }
+  .sig-filter-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+  .sig-group-card { margin-bottom: 14px; }
+  .sig-group-head {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+    padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid #334155;
+  }
+  .sig-group-buy { border-color: rgba(74, 222, 128, 0.5); }
+  .sig-group-stop { border-color: rgba(248, 113, 113, 0.55); }
+  .sig-group-sell { border-color: rgba(251, 191, 36, 0.5); }
+  .sig-group-wait { border-color: #334155; }
 </style>
 </head>
 <body>
@@ -68,8 +86,18 @@ const POOLS = {
   ]
 };
 
+const SIGNAL_GROUPS = [
+  { key: "buy2",    label: "🟢🟢 第二批低吸區", desc: "接近箱底支撐下緣，適合分批加碼", cls: "sig-group-buy",  match: s => s.includes("第二批低吸") },
+  { key: "buy1",    label: "🟢 第一批低吸區",   desc: "進入箱底買區，適合建立底倉",     cls: "sig-group-buy",  match: s => s.includes("第一批低吸") },
+  { key: "stop",    label: "🚨 破底停損",       desc: "跌破箱底 -5% 防守線，留意風控",  cls: "sig-group-stop", match: s => s.includes("停損") },
+  { key: "sellTop", label: "🔴🔴 箱頂高拋區",   desc: "接近箱頂壓力，適合分批獲利了結", cls: "sig-group-sell", match: s => s.includes("箱頂高拋") },
+  { key: "sellMid", label: "🟠 中軸高拋區",     desc: "站上箱體中軸，持有者可先減碼鎖利", cls: "sig-group-sell", match: s => s.includes("中軸高拋") },
+  { key: "wait",    label: "⏳ 箱體震盪中",     desc: "未達明確買賣點，建議預掛區間等待", cls: "sig-group-wait", match: s => s.includes("震盪") }
+];
+
 let marketStore = { TW: null, US: null };
 let isLoading = false;
+let activeSignalFilter = "ALL";
 
 function round1(n) { return Math.round(n * 10) / 10; }
 function round2(n) { return Math.round(n * 100) / 100; }
@@ -79,6 +107,11 @@ function getSigClass(sig) {
   if (sig.includes("高拋")) return "sig-sell";
   if (sig.includes("停損")) return "sig-stop";
   return "sig-wait";
+}
+
+function setSignalFilter(key) {
+  activeSignalFilter = key;
+  renderCurrentMode();
 }
 
 function fetchStockWithTimeout(symbol, ms = 8000) {
@@ -405,55 +438,55 @@ function renderCurrentMode() {
   }
 }
 
+function buildBoxRowHtml(r, label, pfx, m) {
+  const chgCls = r.pct >= 0 ? (m === "TW" ? "red-text" : "green-text") : (m === "TW" ? "green-text" : "red-text");
+  const sgn = r.pct > 0 ? "+" : "";
+  const barColor = r.posPct <= 25 ? "#4ade80" : (r.posPct >= 75 ? "#f87171" : "#38bdf8");
+  return `
+    <tr>
+      <td>
+        <div class="cell-main">${r.name}</div>
+        <div class="cell-sub">${r.symbol} · ${r.status}</div>
+      </td>
+      <td class="num-col">
+        <span class="m-lbl">現價 / 今日漲跌</span>
+        <div class="cell-main ${chgCls}">${pfx}${r.price}</div>
+        <div class="cell-sub ${chgCls}">${sgn}${r.pct}%</div>
+      </td>
+      <td class="mobile-full">
+        <span class="m-lbl">目前操作訊號</span>
+        <span class="sig-pill ${getSigClass(r.signal)}">${r.signal}</span>
+      </td>
+      <td class="mobile-full">
+        <span class="m-lbl">${label}水位（箱體區間）</span>
+        <div style="font-size:0.88rem;"><strong>${r.posPct}%</strong> 水位 <span class="cell-sub">(${pfx}${r.box})</span></div>
+        <div class="progress-track" style="height:7px; margin-top:5px;"><div class="progress-fill" style="width:${Math.max(0,Math.min(100,r.posPct))}%; background:${barColor};"></div></div>
+      </td>
+      <td class="num-col">
+        <span class="m-lbl">🟢 低吸買區 / 停損</span>
+        <div class="green-text">${pfx}${r.buyZone}</div>
+        <div class="cell-sub">停損 <span class="red-text">${pfx}${r.stopLoss}</span></div>
+      </td>
+      <td class="num-col">
+        <span class="m-lbl">🟡 高拋賣區 / 振幅</span>
+        <div class="gold-text">${pfx}${r.sellZone}</div>
+        <div class="cell-sub">振幅 ${r.amp}%</div>
+      </td>
+      <td><a class="btn-jump" href="single.html?s=${encodeURIComponent(r.symbol)}&n=${encodeURIComponent(r.name)}">🔍 個股深度診斷</a></td>
+    </tr>
+  `;
+}
+
 function renderBoxMode(boxObj, label, pfx, m) {
   const buildCard = (title, list) => {
-    if (!list.length) return `<div class="card"><h2>${title}</h2><div style="color:#94a3b8; font-size:0.86rem;">目前無符合嚴格均線糾結條件之標的，可參考下方優選組與總表。</div></div>`;
-    const rows = list.map(r => {
-      const chgCls = r.pct >= 0 ? (m === "TW" ? "red-text" : "green-text") : (m === "TW" ? "green-text" : "red-text");
-      const sgn = r.pct > 0 ? "+" : "";
-      const barColor = r.posPct <= 25 ? "#4ade80" : (r.posPct >= 75 ? "#f87171" : "#38bdf8");
-      return `
-        <tr>
-          <td>
-            <div class="cell-main">${r.name}</div>
-            <div class="cell-sub">${r.symbol}</div>
-          </td>
-          <td class="num-col">
-            <span class="m-lbl">現價 / 今日漲跌</span>
-            <div class="cell-main ${chgCls}">${pfx}${r.price}</div>
-            <div class="cell-sub ${chgCls}">${sgn}${r.pct}%</div>
-          </td>
-          <td class="mobile-full">
-            <span class="m-lbl">目前操作訊號</span>
-            <span class="sig-pill ${getSigClass(r.signal)}">${r.signal}</span>
-          </td>
-          <td class="mobile-full">
-            <span class="m-lbl">${label}水位（箱體區間）</span>
-            <div style="font-size:0.88rem;"><strong>${r.posPct}%</strong> 水位 <span class="cell-sub">(${pfx}${r.box})</span></div>
-            <div class="progress-track" style="height:7px; margin-top:5px;"><div class="progress-fill" style="width:${Math.max(0,Math.min(100,r.posPct))}%; background:${barColor};"></div></div>
-          </td>
-          <td class="num-col">
-            <span class="m-lbl">🟢 低吸買區 / 停損</span>
-            <div class="green-text">${pfx}${r.buyZone}</div>
-            <div class="cell-sub">停損 <span class="red-text">${pfx}${r.stopLoss}</span></div>
-          </td>
-          <td class="num-col">
-            <span class="m-lbl">🟡 高拋賣區 / 振幅</span>
-            <div class="gold-text">${pfx}${r.sellZone}</div>
-            <div class="cell-sub">振幅 ${r.amp}%</div>
-          </td>
-          <td><a class="btn-jump" href="single.html?s=${encodeURIComponent(r.symbol)}&n=${encodeURIComponent(r.name)}">🔍 個股深度診斷</a></td>
-        </tr>
-      `;
-    }).join("");
-
+    if (!list.length) return `<div class="card"><h2>${title}</h2><div style="color:#94a3b8; font-size:0.86rem;">目前無符合嚴格均線糾結條件之標的，可參考下方依訊號分類總表。</div></div>`;
     return `
       <div class="card">
         <h2>${title}（共 ${list.length} 檔）</h2>
         <table>
           <thead>
             <tr>
-              <th>標的</th>
+              <th>標的 / 分組</th>
               <th class="num-col">現價 / 漲跌</th>
               <th>目前訊號</th>
               <th>${label}水位</th>
@@ -462,7 +495,7 @@ function renderBoxMode(boxObj, label, pfx, m) {
               <th>操作</th>
             </tr>
           </thead>
-          <tbody>${rows}</tbody>
+          <tbody>${list.map(r => buildBoxRowHtml(r, label, pfx, m)).join("")}</tbody>
         </table>
       </div>
     `;
@@ -472,61 +505,65 @@ function renderBoxMode(boxObj, label, pfx, m) {
     buildCard(`★ 高標準核心組 (${label})`, boxObj.strict) +
     buildCard(`☆ 放寬優選組 (${label} Top 6)`, boxObj.relaxed);
 
-  const allRowsHtml = boxObj.allRows.length
-    ? boxObj.allRows.map(r => {
-      const chgCls = r.pct >= 0 ? (m === "TW" ? "red-text" : "green-text") : (m === "TW" ? "green-text" : "red-text");
-      const sgn = r.pct > 0 ? "+" : "";
-      return `
-        <tr>
-          <td>
-            <div class="cell-main">${r.name}</div>
-            <div class="cell-sub">${r.symbol} · ${r.status}</div>
-          </td>
-          <td class="num-col">
-            <span class="m-lbl">現價 / 今日漲跌</span>
-            <div class="cell-main ${chgCls}">${pfx}${r.price}</div>
-            <div class="cell-sub ${chgCls}">${sgn}${r.pct}%</div>
-          </td>
-          <td class="num-col">
-            <span class="m-lbl">目前操作訊號</span>
-            <span class="sig-pill ${getSigClass(r.signal)}">${r.signal}</span>
-          </td>
-          <td class="num-col mobile-full">
-            <span class="m-lbl">買 / 賣參考區間</span>
-            <div class="green-text">低吸買區：${pfx}${r.buyZone}</div>
-            <div class="gold-text" style="margin-top:2px;">高拋賣區：${pfx}${r.sellZone}</div>
-          </td>
-          <td class="num-col mobile-full">
-            <span class="m-lbl">波段漲跌幅（7日 / 30日 / 半年）</span>
-            <span>7日 <strong>${r.pct7 != null ? r.pct7 + "%" : "-"}</strong></span>
-            <span style="color:#475569; margin:0 6px;">｜</span>
-            <span>30日 <strong>${r.pct30 != null ? r.pct30 + "%" : "-"}</strong></span>
-            <span style="color:#475569; margin:0 6px;">｜</span>
-            <span>半年 <strong>${r.pct120 != null ? r.pct120 + "%" : "-"}</strong></span>
-          </td>
-          <td><a class="btn-jump" href="single.html?s=${encodeURIComponent(r.symbol)}&n=${encodeURIComponent(r.name)}">🔍 個股深度診斷</a></td>
-        </tr>
-      `;
-    }).join("")
-    : `<tr><td colspan="6" class="mobile-full" style="color:#fbbf24;">⚠️ 尚未取得個股 K 線資料（可能正在同步中或 API 暫時逾時），請點擊右上角「⚡ 即時重新計算」重試。</td></tr>`;
+  // 依目前操作訊號分類渲染監控池
+  const pricesEl = document.getElementById("strategyPricesArea");
+  if (!boxObj.allRows.length) {
+    pricesEl.innerHTML = `<div class="card"><h2>💹 ${m === "TW" ? "台股" : "美股"} 監控池（依操作訊號分類）</h2><div style="color:#fbbf24; font-size:0.9rem;">⚠️ 尚未取得個股 K 線資料（可能正在同步中或 API 暫時逾時），請點擊右上角「⚡ 即時重新計算」重試。</div></div>`;
+    return;
+  }
 
-  document.getElementById("strategyPricesArea").innerHTML = `
+  const buckets = SIGNAL_GROUPS.map(g => ({
+    ...g,
+    items: boxObj.allRows
+      .filter(r => g.match(r.signal))
+      .sort((a, b) => a.posPct - b.posPct) // 同組內依箱體水位由低到高排
+  }));
+
+  const filterBtnsHtml = [
+    `<button class="sig-filter-btn ${activeSignalFilter === "ALL" ? "active" : ""}" onclick="setSignalFilter('ALL')">全部 (${boxObj.allRows.length})</button>`,
+    ...buckets.map(b =>
+      `<button class="sig-filter-btn ${activeSignalFilter === b.key ? "active" : ""}" onclick="setSignalFilter('${b.key}')">${b.label} (${b.items.length})</button>`
+    )
+  ].join("");
+
+  const visibleBuckets = buckets.filter(b =>
+    b.items.length > 0 && (activeSignalFilter === "ALL" || activeSignalFilter === b.key)
+  );
+
+  const groupedHtml = visibleBuckets.length
+    ? visibleBuckets.map(b => `
+        <div class="card sig-group-card ${b.cls}">
+          <div class="sig-group-head">
+            <div>
+              <strong style="font-size:1rem; color:#f8fafc;">${b.label}</strong>
+              <span style="font-size:0.8rem; color:#94a3b8; margin-left:6px;">${b.desc}</span>
+            </div>
+            <span class="badge">${b.items.length} 檔</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>標的 / 分組</th>
+                <th class="num-col">現價 / 漲跌</th>
+                <th>目前訊號</th>
+                <th>${label}水位</th>
+                <th class="num-col">低吸買區 / 停損</th>
+                <th class="num-col">高拋賣區 / 振幅</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>${b.items.map(r => buildBoxRowHtml(r, label, pfx, m)).join("")}</tbody>
+          </table>
+        </div>
+      `).join("")
+    : `<div class="card" style="color:#94a3b8;">此訊號分類目前沒有符合的標的。</div>`;
+
+  pricesEl.innerHTML = `
     <div class="card">
-      <h2>💹 ${m === "TW" ? "台股" : "美股"} 監控池完整報價與 ${label} 總表</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>標的 / 分組</th>
-            <th class="num-col">現價 / 漲跌</th>
-            <th>目前訊號</th>
-            <th class="num-col">買 / 賣參考區間</th>
-            <th class="num-col">波段漲跌幅</th>
-            <th>操作</th>
-          </tr>
-        </thead>
-        <tbody>${allRowsHtml}</tbody>
-      </table>
+      <h2>🗂️ ${m === "TW" ? "台股" : "美股"} 監控池（依目前操作訊號分類｜${label}）</h2>
+      <div class="sig-filter-bar">${filterBtnsHtml}</div>
     </div>
+    ${groupedHtml}
   `;
 }
 
