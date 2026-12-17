@@ -85,7 +85,30 @@
   .prob-bar-track { width: 100%; height: 6px; background: #0f172a; border-radius: 999px; overflow: hidden; margin-bottom: 8px; }
   .prob-note { font-size: 0.74rem; color: #94a3b8; margin-top: 6px; line-height: 1.5; }
 
-  .news-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  /* 🗞️ 可折疊新聞區塊 */
+  .news-toggle-bar {
+    margin-top: 14px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 9px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+    transition: 0.15s;
+  }
+  .news-toggle-bar:hover { border-color: #a78bfa; background: #162032; }
+  .news-toggle-title { font-size: 0.85rem; color: #cbd5e1; font-weight: 700; line-height: 1.4; }
+  .news-toggle-state {
+    font-size: 0.76rem; color: #c4b5fd; font-weight: 700; white-space: nowrap;
+    background: rgba(124, 58, 237, 0.18); border: 1px solid rgba(124, 58, 237, 0.45);
+    padding: 3px 9px; border-radius: 999px;
+  }
+
+  .news-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
   .news-item { background: #0f172a; border: 1px solid #263349; border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
   .news-item a { color: #f1f5f9; text-decoration: none; font-size: 0.9rem; font-weight: 600; line-height: 1.45; }
   .news-item a:hover { color: #7dd3fc; text-decoration: underline; }
@@ -125,7 +148,8 @@ let searchDir = [...BUILTIN_SEARCH_DIR];
 let currentSuggests = [];
 let activeSugIdx = -1;
 let isComposing = false;
-let activeTfKey = null; // 預設 null：點了才顯示
+let activeTfKey = null;       // 預設 null：時效劇本點了才顯示
+let newsOpenOverride = null;  // null = 依螢幕寬度自動（手機預設收合、電腦預設展開）
 
 const tickerInputEl = document.getElementById("tickerInput");
 const suggestBoxEl  = document.getElementById("searchSuggestions");
@@ -153,6 +177,16 @@ tickerInputEl.addEventListener("mouseup", function(e) {
   }
 });
 tickerInputEl.addEventListener("keydown", onSmartSearchKeydown);
+
+function isNewsOpen() {
+  if (newsOpenOverride !== null) return newsOpenOverride;
+  return window.innerWidth > 768; // 手機版預設收合，電腦版預設展開
+}
+
+function toggleNewsList() {
+  newsOpenOverride = !isNewsOpen();
+  renderDiag();
+}
 
 /* 點擊切換顯示；再點一次同一個按鈕會收合 */
 function toggleActiveTf(key) {
@@ -565,8 +599,9 @@ async function runDiag(presetName = "", explicitSymbol = "") {
     raw = firstToken;
   }
 
-  // 切換新股票時重設為收合（點了才顯示）
+  // 切換新股票時重設展開狀態
   activeTfKey = null;
+  newsOpenOverride = null;
 
   document.getElementById("diagResult").innerHTML = `<div class="card">⏳ 正在分析 <strong>${raw} ${presetName}</strong> 的即時報價、箱體區間、本益比與多週期訊息面...</div>`;
 
@@ -714,19 +749,23 @@ function renderIntelSection(pfx, b20, b60, b120, b240, peInfo) {
     `;
   }
 
-  const newsHtml = intel.items.length
-    ? `<div class="news-list">
-        ${intel.items.map(n => `
-          <div class="news-item">
-            <div>
-              <a href="${n.link}" target="_blank" rel="noopener noreferrer">${n.title}</a>
-              <div class="news-meta">${n.source} ｜ ${n.date}</div>
-            </div>
-            <span class="sent-pill ${n.sent.cls}" style="flex-shrink:0;">${n.sent.label}</span>
-          </div>
-        `).join("")}
-      </div>`
-    : `<div style="color:#94a3b8; font-size:0.86rem; margin-top:6px;">目前未取得 <strong>${symbol}</strong> 的近期新聞標題，建議可稍後重整或搭配箱體價位觀察。</div>`;
+  // 🗞️ 新聞清單（手機版預設收合、點擊展開；電腦版預設展開）
+  const newsOpen = isNewsOpen();
+  const newsBodyHtml = newsOpen
+    ? (intel.items.length
+        ? `<div class="news-list">
+            ${intel.items.map(n => `
+              <div class="news-item">
+                <div>
+                  <a href="${n.link}" target="_blank" rel="noopener noreferrer">${n.title}</a>
+                  <div class="news-meta">${n.source} ｜ ${n.date}</div>
+                </div>
+                <span class="sent-pill ${n.sent.cls}" style="flex-shrink:0;">${n.sent.label}</span>
+              </div>
+            `).join("")}
+          </div>`
+        : `<div style="color:#94a3b8; font-size:0.86rem; margin-top:8px; padding:0 4px;">目前未取得 <strong>${symbol}</strong> 的近期新聞標題，建議可稍後重整或搭配箱體價位觀察。</div>`)
+    : "";
 
   return `
     <div class="intel-card">
@@ -741,8 +780,11 @@ function renderIntelSection(pfx, b20, b60, b120, b240, peInfo) {
         ${activeScenarioHtml}
       </div>
 
-      <div style="margin-top:14px; font-size:0.84rem; color:#94a3b8; font-weight:700;">🗞️ 近期相關新聞與情緒判讀（主要影響 1 週～1 個月劇本）</div>
-      ${newsHtml}
+      <div class="news-toggle-bar" onclick="toggleNewsList()">
+        <span class="news-toggle-title">🗞️ 近期相關新聞與情緒判讀（主要影響 1 週～1 個月劇本｜${intel.items.length} 則）</span>
+        <span class="news-toggle-state">${newsOpen ? "收合 ▲" : "點開顯示 ▼"}</span>
+      </div>
+      ${newsBodyHtml}
     </div>
   `;
 }
