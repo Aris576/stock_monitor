@@ -57,7 +57,6 @@
       .nav-link { flex: 1 1 auto; text-align: center; font-size: 0.78rem; padding: 7px 6px; }
       .control-box > select, .control-box > input, .control-box > button { width: 100%; }
 
-      /* 一般資料表在手機版自動轉為雙欄卡片，絕不超出螢幕 */
       .card table, .card thead, .card tbody, .card th, .card td, .card tr { display: block; width: 100%; }
       .card thead { display: none; }
       .card tbody tr {
@@ -156,7 +155,7 @@ function toggleFavoriteStock(symbol, name) {
   return idx < 0;
 }
 
-/* ================= 共用即時報價與歷史 K 線抓取 ================= */
+/* ================= 共用即時報價與歷史 K 線抓取（含開盤價 opens） ================= */
 function toCnyesSymbol(symbol) {
   const s = symbol.trim().toUpperCase();
   if (s === "^TWII") return "TWS:TSE01:INDEX";
@@ -180,20 +179,20 @@ async function fetchStockHistoryAndQuote(symbol) {
     const d = (await histResp.json())?.data;
     if (!d || !Array.isArray(d.c) || d.c.length < 20) return null;
 
-   let opens = (d.o || []).map(Number), closes = d.c.map(Number), highs = d.h.map(Number), lows = d.l.map(Number);
-const times = Array.isArray(d.t) ? d.t.map(Number) : [];
-if (times.length >= 2 && times[0] > times[times.length - 1]) { opens.reverse(); closes.reverse(); highs.reverse(); lows.reverse(); }
+    let opens = Array.isArray(d.o) ? d.o.map(Number) : [];
+    let closes = d.c.map(Number), highs = d.h.map(Number), lows = d.l.map(Number);
+    const times = Array.isArray(d.t) ? d.t.map(Number) : [];
+    if (times.length >= 2 && times[0] > times[times.length - 1]) {
+      opens.reverse(); closes.reverse(); highs.reverse(); lows.reverse();
+    }
 
-const validO = [], validC = [], validH = [], validL = [];
-for (let i = 0; i < closes.length; i++) {
-  if (!isNaN(closes[i]) && closes[i] > 0) {
-    validO.push(opens[i] || closes[i]);
-    validC.push(closes[i]); validH.push(highs[i]); validL.push(lows[i]);
-  }
-}
-
-// 2. 最後 return 加上 opens: validO
-return { curr, diff, pct, opens: validO, closes: validC, highs: validH, lows: validL, name: q["200009"] || "" };
+    const validO = [], validC = [], validH = [], validL = [];
+    for (let i = 0; i < closes.length; i++) {
+      if (!isNaN(closes[i]) && closes[i] > 0) {
+        validO.push(!isNaN(opens[i]) && opens[i] > 0 ? opens[i] : closes[i]);
+        validC.push(closes[i]); validH.push(highs[i]); validL.push(lows[i]);
+      }
+    }
     let liveQ = null;
     if (quoteResp && quoteResp.ok) {
       const qJson = await quoteResp.json().catch(() => null);
@@ -206,9 +205,12 @@ return { curr, diff, pct, opens: validO, closes: validC, highs: validH, lows: va
     const pct  = q["56"] != null ? Math.round(Number(q["56"]) * 100) / 100 : (prev ? Math.round((diff / prev) * 10000) / 100 : 0);
 
     if (curr > 0 && Math.abs(curr - validC[validC.length - 1]) > 0.001) {
-      validC.push(curr); validH.push(curr); validL.push(curr);
+      validO.push(q["19"] != null && Number(q["19"]) > 0 ? Number(q["19"]) : prev);
+      validC.push(curr);
+      validH.push(q["12"] != null && Number(q["12"]) > 0 ? Math.max(curr, Number(q["12"])) : curr);
+      validL.push(q["13"] != null && Number(q["13"]) > 0 ? Math.min(curr, Number(q["13"])) : curr);
     }
-    return { curr, diff, pct, closes: validC, highs: validH, lows: validL, name: q["200009"] || "" };
+    return { curr, diff, pct, opens: validO, closes: validC, highs: validH, lows: validL, name: q["200009"] || "" };
   } catch (e) { return null; }
 }
 
