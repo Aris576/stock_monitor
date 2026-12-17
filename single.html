@@ -44,10 +44,25 @@
   .sent-bull { background: rgba(248, 113, 113, 0.16); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.5); }
   .sent-bear { background: rgba(74, 222, 128, 0.16); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.5); }
   .sent-flat { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.45); }
+
+  /* 📊 劇本機率總覽條與卡片 */
+  .prob-stack { display: flex; width: 100%; height: 10px; border-radius: 999px; overflow: hidden; margin: 8px 0 12px 0; background: #334155; }
+  .prob-seg-bull { background: #f87171; height: 100%; }
+  .prob-seg-base { background: #fbbf24; height: 100%; }
+  .prob-seg-bear { background: #4ade80; height: 100%; }
+
   .scenario-box { background: #162032; border: 1px solid #334155; border-radius: 9px; padding: 11px 12px; font-size: 0.86rem; line-height: 1.55; }
   .scenario-box.bull { border-left: 4px solid #f87171; }
   .scenario-box.base { border-left: 4px solid #fbbf24; }
   .scenario-box.bear { border-left: 4px solid #4ade80; }
+  .scenario-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .prob-badge { font-size: 0.82rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+  .prob-bull { background: rgba(248, 113, 113, 0.18); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.5); }
+  .prob-base { background: rgba(251, 191, 36, 0.18); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.5); }
+  .prob-bear { background: rgba(74, 222, 128, 0.18); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.5); }
+  .prob-bar-track { width: 100%; height: 6px; background: #0f172a; border-radius: 999px; overflow: hidden; margin-bottom: 8px; }
+  .prob-note { font-size: 0.74rem; color: #94a3b8; margin-top: 6px; }
+
   .news-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
   .news-item { background: #0f172a; border: 1px solid #263349; border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
   .news-item a { color: #f1f5f9; text-decoration: none; font-size: 0.9rem; font-weight: 600; line-height: 1.45; }
@@ -254,6 +269,85 @@ function scoreHeadline(title) {
   return { label: "中性", cls: "sent-flat", val: 0 };
 }
 
+/* 計算 3 種走勢劇本的量化機率（固定加總為 100%） */
+function calcScenarioProbabilities(b60, b120, intel, inst, rev) {
+  let bullW = 30;
+  let baseW = 45;
+  let bearW = 25;
+  const factors = [];
+
+  // 1. 60日箱體水位
+  if (b60.posPct <= 25) {
+    bullW += 12; bearW -= 6; baseW -= 6;
+    factors.push("60日箱底低檔");
+  } else if (b60.posPct >= 75) {
+    bearW += 10; bullW -= 8; baseW -= 2;
+    factors.push("60日箱頂壓力");
+  } else {
+    baseW += 6; bullW -= 3; bearW -= 3;
+    factors.push("60日中段震盪");
+  }
+
+  // 2. 120日箱體位階
+  if (b120.posPct <= 35) {
+    bullW += 6; bearW -= 3; baseW -= 3;
+  } else if (b120.posPct >= 80) {
+    bearW += 6; bullW -= 4; baseW -= 2;
+  }
+
+  // 3. 新聞情緒淨分數
+  if (intel && intel.items && intel.items.length > 0) {
+    const sNet = Math.max(-3, Math.min(3, intel.net || 0));
+    if (sNet !== 0) {
+      bullW += sNet * 4;
+      bearW -= sNet * 4;
+      factors.push(sNet > 0 ? "新聞情緒偏多" : "新聞情緒偏空");
+    }
+  }
+
+  // 4. 三大法人近 5 日買賣超（台股）
+  if (inst && typeof inst.total === "number") {
+    if (inst.total > 0) {
+      bullW += 8; bearW -= 5; baseW -= 3;
+      factors.push("法人淨買超");
+    } else if (inst.total < 0) {
+      bearW += 8; bullW -= 5; baseW -= 3;
+      factors.push("法人淨賣超");
+    }
+  }
+
+  // 5. 月營收年增率（台股）
+  if (rev && rev.yoy != null) {
+    if (rev.yoy >= 15) {
+      bullW += 6; bearW -= 3; baseW -= 3;
+      factors.push("營收高成長");
+    } else if (rev.yoy <= -10) {
+      bearW += 6; bullW -= 3; baseW -= 3;
+      factors.push("營收衰退");
+    }
+  }
+
+  // 保底 8%，避免出現過於極端的 0% 或 100%
+  bullW = Math.max(8, bullW);
+  baseW = Math.max(8, baseW);
+  bearW = Math.max(8, bearW);
+
+  const sum = bullW + baseW + bearW;
+  let bullPct = Math.round((bullW / sum) * 100);
+  let bearPct = Math.round((bearW / sum) * 100);
+  let basePct = 100 - bullPct - bearPct;
+
+  // 若因四捨五入導致 basePct 低於 8%，從較大項目微調
+  if (basePct < 8) {
+    const diff = 8 - basePct;
+    basePct = 8;
+    if (bullPct >= bearPct) bullPct -= diff;
+    else bearPct -= diff;
+  }
+
+  return { bullPct, basePct, bearPct, factors };
+}
+
 /* 📰 抓取台股/美股新聞（FinMind TaiwanStockNews + Google News RSS 備援） */
 async function fetchStockNewsIntel(bare, name, isTw) {
   const items = [];
@@ -277,7 +371,6 @@ async function fetchStockNewsIntel(bare, name, isTw) {
     } catch (e) {}
   }
 
-  // 若台股當期無新聞或為美股，改抓 Google News RSS（經 rss2json 轉 JSON）
   if (!items.length) {
     try {
       const q = isTw ? `${bare} ${name || ""} 股票` : `${bare} stock news`;
@@ -395,7 +488,6 @@ async function runDiag(presetName = "", explicitSymbol = "") {
   const dirHit = searchDir.find(x => x.symbol === raw);
   const name = presetName || (favHit ? favHit.name : (dirHit ? dirHit.name : (series.name || raw)));
 
-  // 先渲染主體診斷（不用等新聞與籌碼），再非同步填入訊息面與走勢研判
   currentStock = { symbol: raw, name, isTw, series, peRaw, intel: null, inst: null, rev: null, intelLoading: true };
   renderFavBar();
   renderDiag();
@@ -432,7 +524,7 @@ function calcBox(highs, lows, curr, days) {
   };
 }
 
-function renderIntelSection(pfx, b60) {
+function renderIntelSection(pfx, b60, b120) {
   const { symbol, isTw, intel, inst, rev, intelLoading, series } = currentStock;
   if (intelLoading) {
     return `<div class="intel-card"><h2><span>📰 訊息面、籌碼動能與接下來走勢研判</span><span class="badge">同步中...</span></h2><div style="color:#94a3b8; font-size:0.86rem;">⏳ 正在抓取近期新聞、法人買賣超與營收動能...</div></div>`;
@@ -466,29 +558,49 @@ function renderIntelSection(pfx, b60) {
     </div>
   `;
 
-  // 綜合接下來走勢 3 種劇本
-  const bullBias = (intel.net >= 1) || (inst && inst.total > 0) || (rev && rev.yoy >= 10);
-  const bearBias = (intel.net <= -1) || (inst && inst.total < 0);
-  const mainTilt = bullBias && !bearBias ? "短期偏向「震盪偏多」" : (bearBias && !bullBias ? "短期偏向「承壓整理」" : "短期偏向「區間反覆震盪」");
+  // 📊 計算三劇本量化機率百分比
+  const prob = calcScenarioProbabilities(b60, b120, intel, inst, rev);
+  let mainTilt = "區間反覆震盪";
+  if (prob.bullPct >= prob.basePct && prob.bullPct >= prob.bearPct) mainTilt = `震盪偏多（機率約 ${prob.bullPct}%）`;
+  else if (prob.bearPct >= prob.basePct && prob.bearPct >= prob.bullPct) mainTilt = `承壓整理（機率約 ${prob.bearPct}%）`;
+  else mainTilt = `區間震盪（機率約 ${prob.basePct}%）`;
 
   const scenariosHtml = `
-    <div style="font-size:0.86rem; color:#e2e8f0; margin-bottom:8px;">
-      🧭 <strong>綜合結論：</strong>${mainTilt}（現價 ${pfx}${series.curr}，位於 60 日箱體 <strong>${b60.posPct}%</strong> 水位）。以下為接下來 3 種可能走勢劇本：
+    <div style="font-size:0.86rem; color:#e2e8f0; margin-bottom:2px;">
+      🧭 <strong>綜合傾向量化估算：</strong>${mainTilt}（現價 ${pfx}${series.curr}，位於 60 日箱體 <strong>${b60.posPct}%</strong> 水位）
+    </div>
+    <div class="prob-stack" title="偏多 ${prob.bullPct}% / 區間 ${prob.basePct}% / 轉弱 ${prob.bearPct}%">
+      <div class="prob-seg-bull" style="width:${prob.bullPct}%;"></div>
+      <div class="prob-seg-base" style="width:${prob.basePct}%;"></div>
+      <div class="prob-seg-bear" style="width:${prob.bearPct}%;"></div>
     </div>
     <div class="grid-3">
       <div class="scenario-box bull">
-        <strong style="color:#f87171;">📈 偏多上攻劇本</strong><br>
+        <div class="scenario-head">
+          <strong style="color:#f87171;">📈 偏多上攻劇本</strong>
+          <span class="prob-badge prob-bull">${prob.bullPct}%</span>
+        </div>
+        <div class="prob-bar-track"><div class="prob-seg-bull" style="width:${prob.bullPct}%;"></div></div>
         若利多持續發酵且站穩中軸 <strong>${pfx}${b60.sellMid}</strong>，有機會往箱頂壓力 <strong>${pfx}${b60.sellTop}</strong> 挑戰；若帶量突破前高 <strong>${pfx}${b60.bHigh}</strong>，則開啟新一段波段空間。
       </div>
       <div class="scenario-box base">
-        <strong style="color:#fbbf24;">↔️ 區間震盪劇本</strong><br>
+        <div class="scenario-head">
+          <strong style="color:#fbbf24;">↔️ 區間震盪劇本</strong>
+          <span class="prob-badge prob-base">${prob.basePct}%</span>
+        </div>
+        <div class="prob-bar-track"><div class="prob-seg-base" style="width:${prob.basePct}%;"></div></div>
         訊息面多空交錯時，通常會在 <strong>${pfx}${b60.bLow} ~ ${pfx}${b60.bHigh}</strong> 箱體內來回換手。策略上維持低吸區（${pfx}${b60.buy2} ~ ${pfx}${b60.buy1}）分批接、高拋區先鎖利。
       </div>
       <div class="scenario-box bear">
-        <strong style="color:#4ade80;">📉 轉弱防守劇本</strong><br>
+        <div class="scenario-head">
+          <strong style="color:#4ade80;">📉 轉弱防守劇本</strong>
+          <span class="prob-badge prob-bear">${prob.bearPct}%</span>
+        </div>
+        <div class="prob-bar-track"><div class="prob-seg-bear" style="width:${prob.bearPct}%;"></div></div>
         若出現利空消息或法人連續轉賣，留意 60 日箱底支撐 <strong>${pfx}${b60.bLow}</strong>；一旦有效跌破硬停損線 <strong>${pfx}${b60.stop}</strong>，應先紀律減碼防守。
       </div>
     </div>
+    <div class="prob-note">※ 機率依「${prob.factors.join("、") || "技術面位階"}」等因子加權估算，僅供多空傾向參考，非未來走勢保證。</div>
   `;
 
   const newsHtml = intel.items.length
@@ -607,7 +719,7 @@ function renderDiag() {
       <div class="script-box">🎯 <strong>實戰操作劇本：</strong>${actionAdvice}${holdHtml}</div>
     </div>
 
-    ${renderIntelSection(pfx, b60)}
+    ${renderIntelSection(pfx, b60, b120)}
 
     <div class="grid-2">
       <div class="card" style="margin:0;">
