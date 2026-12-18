@@ -1,32 +1,293 @@
-<!DOCTYPE html>
-<html lang="zh-TW">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>名人持倉｜台美股策略控制台</title>
-<script src="shared.js"></script>
-</head>
-<body>
-<div class="container">
-  <div id="topNavContainer"></div>
-  <div id="guruArea"></div>
+<!-- ================= 🌐 國際指標總經燈號與多週期推演（按 F5 不重抓） ================= -->
+<style>
+  .macro-panel {
+    background: linear-gradient(135deg, #132238 0%, #1e293b 100%);
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 16px;
+  }
+  .macro-head {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
+    border-bottom: 1px solid #334155; padding-bottom: 8px;
+  }
+  .macro-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    gap: 10px; margin-bottom: 12px;
+  }
+  .macro-card {
+    background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px 12px;
+  }
+  .macro-name { font-size: 0.78rem; color: #94a3b8; }
+  .macro-val { font-size: 1.25rem; font-weight: 800; color: #f8fafc; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .macro-chg { font-size: 0.8rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  .signal-banner {
+    background: #0f172a; border-radius: 10px; padding: 12px 14px;
+    border-left: 5px solid #fbbf24; margin-bottom: 12px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  .signal-banner.gas { border-left-color: #4ade80; }
+  .signal-banner.cruise { border-left-color: #fbbf24; }
+  .signal-banner.brake { border-left-color: #f87171; }
+  .signal-pill-lg {
+    padding: 5px 12px; border-radius: 999px; font-weight: 800; font-size: 0.88rem; white-space: nowrap;
+  }
+  .sig-gas { background: rgba(74,222,128,0.18); color: #4ade80; border: 1px solid #4ade80; }
+  .sig-cruise { background: rgba(251,191,36,0.18); color: #fbbf24; border: 1px solid #fbbf24; }
+  .sig-brake { background: rgba(248,113,113,0.18); color: #f87171; border: 1px solid #f87171; }
+
+  .macro-tf-tabs {
+    display: flex; gap: 6px; background: #0f172a; padding: 5px;
+    border-radius: 10px; border: 1px solid #334155; flex-wrap: wrap; margin-bottom: 10px;
+  }
+  .macro-tf-btn {
+    background: transparent; color: #94a3b8; border: none; padding: 6px 12px;
+    border-radius: 7px; font-size: 0.82rem; font-weight: bold; cursor: pointer; flex: 1 1 auto;
+  }
+  .macro-tf-btn.active { background: #0284c7; color: #fff; }
+  .macro-outlook-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 9px;
+  }
+  .outlook-box {
+    background: #0f172a; border: 1px solid #263349; border-radius: 9px; padding: 10px 12px; font-size: 0.84rem; line-height: 1.55;
+  }
+  .outlook-box.bull { border-left: 4px solid #f87171; }
+  .outlook-box.base { border-left: 4px solid #fbbf24; }
+  .outlook-box.bear { border-left: 4px solid #4ade80; }
+</style>
+
+<div class="macro-panel" id="macroPanel">
+  <div class="macro-head">
+    <div>
+      <strong style="font-size:1.05rem; color:#38bdf8;">🌐 國際總經指標 × 倉位油門／煞車判讀</strong>
+      <span id="macroUpdatedHint" style="font-size:0.76rem; color:#94a3b8; margin-left:8px;"></span>
+    </div>
+    <button id="macroRefreshBtn" class="btn btn-green" style="padding:5px 12px; font-size:0.8rem;" onclick="loadMacroIndicators(true)">⚡ 更新國際指標</button>
+  </div>
+
+  <div id="macroCardsGrid" class="macro-grid"></div>
+  <div id="macroSignalBanner"></div>
+
+  <div class="macro-tf-tabs" id="macroTfTabs"></div>
+  <div id="macroOutlookArea"></div>
 </div>
+
 <script>
-const GURUS = [
-  { name: "八大官股行庫（台股國家隊護盤）", level: "78% 股票 / 22% 現金", picks: "2330 台積電、0050、00919、兆豐金", note: "外資大賣超時逆勢低接護盤，大盤反彈時逢高調節。" },
-  { name: "台股投信年底作帳主力", level: "88% 股票 / 12% 現金", picks: "3037 欣興、2308 台達電、2891 中信金、2885 元大金", note: "鎖定 AI 上游載板與高殖利率金控進行作帳。" },
-  { name: "全球央行購金聯盟 (WGC)", level: "82% 配置 / 連25月增持", picks: "實體黃金儲備、GLD 黃金 ETF", note: "趁金價回檔持續吸納，為黃金提供長線底部支撐。" },
-  { name: "華倫·巴菲特 (波克夏)", level: "46% 股票 / 54% 現金", picks: "AAPL 蘋果、AXP 美國運通、OXY 西方石油", note: "維持高現金防禦水位，完全呼應第三水庫預備金紀律。" }
+const MACRO_CACHE_KEY = "guru_macro_indicators_v1";
+const MACRO_SPECS = [
+  { key: "TNX", sym: "USI:TNX:INDEX", alt: "^TNX", name: "美債 10 年期殖利率", unit: "%", desc: "無風險定價之錨" },
+  { key: "DXY", sym: "USI:DXY:INDEX", alt: "DX-Y.NYB", name: "美元指數 (DXY)", unit: "", desc: "全球流動性方向" },
+  { key: "VIX", sym: "USI:VIX:INDEX", alt: "^VIX", name: "恐慌指數 (VIX)", unit: "", desc: "30天波動率定價" },
+  { key: "GOLD", sym: "CME:GC:FUTURE", alt: "GC=F", name: "黃金期貨 (Gold)", unit: "$", desc: "避險與通膨情緒" }
 ];
 
-document.getElementById("guruArea").innerHTML = GURUS.map(g => `
-  <div class="card">
-    <h2>🏆 ${g.name}</h2>
-    <div><strong>配置水位：</strong><span class="gold-text">${g.level}</span> ｜ <strong>核心重倉：</strong>${g.picks}</div>
-    <div style="margin-top:8px; color:#cbd5e1; font-size:0.88rem;">💡 ${g.note}</div>
-  </div>
-`).join("");
-renderTopNav("GURU");
+const MACRO_TIMEFRAMES = [
+  { key: "1m", label: "1個月" },
+  { key: "3m", label: "3個月" },
+  { key: "6m", label: "半年" },
+  { key: "1y", label: "1年" },
+  { key: "3y", label: "3年" },
+  { key: "5y", label: "5年" }
+];
+
+let macroState = { data: {}, updatedAt: "" };
+let activeMacroTf = "1m";
+let isMacroLoading = false;
+
+async function fetchCnyesQuoteOnly(cSym) {
+  try {
+    const resp = await fetch(`https://ws.api.cnyes.com/ws/api/v1/quote/quotes/${encodeURIComponent(cSym)}`, { cache: "no-store" });
+    if (!resp.ok) return null;
+    const q = (await resp.json())?.data?.[0];
+    if (!q || !q["6"] || Number(q["6"]) <= 0) return null;
+    return {
+      price: Math.round(Number(q["6"]) * 100) / 100,
+      diff: Math.round(Number(q["11"] || 0) * 100) / 100,
+      pct: Math.round(Number(q["56"] || 0) * 100) / 100
+    };
+  } catch (e) { return null; }
+}
+
+function loadMacroCache() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(MACRO_CACHE_KEY) || "null");
+    if (raw && raw.data && Object.keys(raw.data).length > 0) {
+      macroState = raw;
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+async function loadMacroIndicators(force = false) {
+  if (isMacroLoading) return;
+  if (!force && (Object.keys(macroState.data).length > 0 || loadMacroCache())) {
+    renderMacroPanel();
+    return;
+  }
+
+  isMacroLoading = true;
+  const btn = document.getElementById("macroRefreshBtn");
+  if (btn) { btn.disabled = true; btn.innerText = "⏳ 更新中..."; }
+
+  await Promise.all(MACRO_SPECS.map(async (sp) => {
+    let q = await fetchCnyesQuoteOnly(sp.sym);
+    if (!q && sp.alt && typeof fetchStockHistoryAndQuote === "function") {
+      const s = await fetchStockHistoryAndQuote(sp.alt).catch(() => null);
+      if (s) q = { price: s.curr, diff: s.diff, pct: s.pct };
+    }
+    if (q) macroState.data[sp.key] = q;
+  }));
+
+  macroState.updatedAt = new Date().toLocaleString("zh-TW", { hour12: false });
+  try { localStorage.setItem(MACRO_CACHE_KEY, JSON.stringify(macroState)); } catch (e) {}
+
+  isMacroLoading = false;
+  if (btn) { btn.disabled = false; btn.innerText = "⚡ 更新國際指標"; }
+  renderMacroPanel();
+}
+
+function evaluateMacroStance() {
+  const tnx = macroState.data.TNX;
+  const dxy = macroState.data.DXY;
+  const vix = macroState.data.VIX;
+  const gold = macroState.data.GOLD;
+
+  // 風險分數：越高越偏防守（煞車），越低越偏順風（油門）
+  let riskScore = 0;
+  const reasons = [];
+
+  if (vix) {
+    if (vix.price >= 28) { riskScore += 2; reasons.push(`VIX 偏高（${vix.price}），市場波動放大`); }
+    else if (vix.price >= 20) { riskScore += 1; reasons.push(`VIX 位於警戒邊緣（${vix.price}）`); }
+    else if (vix.price <= 15) { riskScore -= 1; reasons.push(`VIX 低檔溫和（${vix.price}），風險偏好平穩`); }
+  }
+  if (tnx) {
+    if (tnx.price >= 4.6) { riskScore += 2; reasons.push(`美債殖利率高檔（${tnx.price}%），估值壓力較重`); }
+    else if (tnx.price >= 4.2) { riskScore += 1; reasons.push(`美債殖利率中高位（${tnx.price}%）`); }
+    else if (tnx.price <= 3.8) { riskScore -= 1; reasons.push(`美債殖利率回落（${tnx.price}%），有利成長股評價`); }
+  }
+  if (dxy) {
+    if (dxy.price >= 106) { riskScore += 1; reasons.push(`美元偏強（${dxy.price}），留意非美資金外流`); }
+    else if (dxy.price <= 101) { riskScore -= 1; reasons.push(`美元偏弱（${dxy.price}），資金環境較寬鬆`); }
+  }
+  if (gold && gold.pct >= 1.5) {
+    reasons.push(`黃金單日轉強（+${gold.pct}%），避險情緒升溫`);
+  }
+
+  if (riskScore >= 3) {
+    return {
+      key: "brake", cls: "brake", pillCls: "sig-brake",
+      label: "🔴 踩煞車（偏防守）",
+      summary: "建議降低追高與槓桿，50% 核心照紀律續抱，30% 波段嚴守停損，20% 急跌預備金保留現金等待宣洩。",
+      reasons: reasons.length ? reasons.join("；") : "多項總經指標偏向高波動／緊縮環境。"
+    };
+  }
+  if (riskScore <= -1) {
+    return {
+      key: "gas", cls: "gas", pillCls: "sig-gas",
+      label: "🟢 踩油門（偏順風）",
+      summary: "大環境相對友善，50% 核心維持佈局，30% 波段可於箱底／突破點積極操作，但仍維持紀律不重押。",
+      reasons: reasons.length ? reasons.join("；") : "波動度與利率環境皆偏向寬鬆。"
+    };
+  }
+  return {
+    key: "cruise", cls: "cruise", pillCls: "sig-cruise",
+    label: "🟡 維持巡航（中性）",
+    summary: "維持標準三水庫配置（50% 定投 / 30% 箱體高拋低吸 / 20% 預備金待命），看個股位階與財報挑選。",
+    reasons: reasons.length ? reasons.join("；") : "指標多空交錯，屬於常態震盪環境。"
+  };
+}
+
+function getMacroOutlooks(stanceKey) {
+  const isBrake = stanceKey === "brake";
+  const isGas = stanceKey === "gas";
+  return {
+    "1m": {
+      bull: isBrake ? "若恐慌指數見頂回落且殖利率停止急彈，容易出現跌深技術反彈。" : "資金動能延續，有利權值股與強勢題材維持多頭輪動。",
+      base: "受數據公布與法人換手影響，整體偏向區間反覆震盪、選股不選市。",
+      bear: isGas ? "若突發通膨數據偏熱推升殖利率，短線可能拉回測試月線。" : "高波動與美元偏強易壓抑追價意願，留意跌破前低後的洗盤風險。"
+    },
+    "3m": {
+      bull: "財報季展望優於預期搭配利率趨穩，有機會推動評價修復與波段突破。",
+      base: "維持季箱體節奏，適合 30% 波段資金於支撐低吸、壓力高拋。",
+      bear: "若連續一季面臨緊縮或獲利下修，中小型與高估值標的修正壓力較大。"
+    },
+    "6m": {
+      bull: "基本面成長確認、流動性改善，大盤有望挑戰前高或上移波動中軸。",
+      base: "景氣溫和成長但估值偏高，指數傾向高檔寬幅盤整消化獲利。",
+      bear: "若總經數據轉弱引發衰退疑慮，可能回測半年線／年線支撐，考驗現金水位。"
+    },
+    "1y": {
+      bull: "利率循環走向正常化、企業獲利穩健擴張，長線資金（50% 核心）具複利優勢。",
+      base: "報酬率傾向回歸企業盈餘增速，高檔震盪期配息與分散配置更顯重要。",
+      bear: "若遭遇系統性回檔（≥15%），反而是 20% 急跌預備金分批左側／右側承接的窗口。"
+    },
+    "3y": {
+      bull: "AI 與自動化等長線生產力循環兌現，大型龍頭與市值 ETF 具備長線趨勢支撐。",
+      base: "經歷 1～2 次中期修正後震盪向上，紀律定期定額與再平衡勝率通常較高。",
+      bear: "若長期通膨與高利率居高不下，高負債與無獲利成長股將持續面臨估值壓縮。"
+    },
+    "5y": {
+      bull: "全球資本支出與科技創新持續推進，長期持有寬基指數（如 0050、SPY）通常能跨過景氣循環。",
+      base: "整體年化報酬回歸歷史均值區間，股利再投入與資產配置是主要貢獻來源。",
+      bear: "地緣政治與財政赤字等結構性變數，建議長期保留防禦資產或現金彈性以應對極端風險。"
+    }
+  };
+}
+
+function setMacroTf(key) {
+  activeMacroTf = key;
+  renderMacroPanel();
+}
+
+function renderMacroPanel() {
+  const hint = document.getElementById("macroUpdatedHint");
+  if (hint) hint.innerText = macroState.updatedAt ? `快取：${macroState.updatedAt}（F5不重抓）` : "尚未更新，請點右側更新";
+
+  const cardsEl = document.getElementById("macroCardsGrid");
+  cardsEl.innerHTML = MACRO_SPECS.map(sp => {
+    const q = macroState.data[sp.key];
+    const chgCls = q ? (q.pct >= 0 ? "red-text" : "green-text") : "";
+    const sgn = q && q.diff > 0 ? "+" : "";
+    return `
+      <div class="macro-card">
+        <div class="macro-name">${sp.name}（${sp.desc}）</div>
+        <div class="macro-val">${q ? (sp.unit === "$" ? "$" : "") + q.price + (sp.unit === "%" ? "%" : "") : "-"}</div>
+        <div class="macro-chg ${chgCls}">${q ? sgn + q.diff + " (" + sgn + q.pct + "%)" : "暫無資料"}</div>
+      </div>
+    `;
+  }).join("");
+
+  const stance = evaluateMacroStance();
+  document.getElementById("macroSignalBanner").innerHTML = `
+    <div class="signal-banner ${stance.cls}">
+      <div>
+        <div style="font-weight:800; color:#f8fafc; margin-bottom:3px;">倉位節奏建議：${stance.summary}</div>
+        <div style="font-size:0.78rem; color:#cbd5e1;">判讀依據：${stance.reasons}</div>
+      </div>
+      <span class="signal-pill-lg ${stance.pillCls}">${stance.label}</span>
+    </div>
+  `;
+
+  document.getElementById("macroTfTabs").innerHTML = MACRO_TIMEFRAMES.map(tf =>
+    `<button class="macro-tf-btn ${activeMacroTf === tf.key ? "active" : ""}" onclick="setMacroTf('${tf.key}')">${tf.label}</button>`
+  ).join("");
+
+  const outlooks = getMacroOutlooks(stance.key)[activeMacroTf];
+  document.getElementById("macroOutlookArea").innerHTML = `
+    <div class="macro-outlook-grid">
+      <div class="outlook-box bull"><strong style="color:#f87171;">📈 偏多情境</strong><div style="margin-top:4px; color:#e2e8f0;">${outlooks.bull}</div></div>
+      <div class="outlook-box base"><strong style="color:#fbbf24;">↔️ 基準區間</strong><div style="margin-top:4px; color:#e2e8f0;">${outlooks.base}</div></div>
+      <div class="outlook-box bear"><strong style="color:#4ade80;">📉 防守風險</strong><div style="margin-top:4px; color:#e2e8f0;">${outlooks.bear}</div></div>
+    </div>
+    <div style="font-size:0.74rem; color:#94a3b8; margin-top:8px;">
+      ※ 註：以上為依總經指標結構歸納的條件情境與機率傾向，非未來點位保證。實際進出場仍建議搭配個股 60/120 日箱體與財報數據。
+    </div>
+  `;
+}
+
+loadMacroIndicators(false);
 </script>
-</body>
-</html>
