@@ -33,7 +33,7 @@
     .btn-rose { background: #e11d48; }
     .btn:disabled { background: #475569; cursor: not-allowed; }
 
-    /* 通用卡片與易讀性升級表格（等寬數字、斑馬紋、主次雙層文字） */
+    /* 通用卡片與易讀性升級表格 */
     .card { background: #1e293b; border-radius: 12px; padding: 14px; margin-bottom: 14px; border: 1px solid #334155; overflow-x: auto; }
     .card h2 { font-size: 1.02rem; margin: 0 0 10px 0; color: #7dd3fc; border-bottom: 1px solid #334155; padding-bottom: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
@@ -42,9 +42,7 @@
     tbody tr:nth-child(even) { background: rgba(15, 23, 42, 0.35); }
     tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
 
-    /* 電腦版隱藏格子內嵌入的手機標題 */
     .m-lbl { display: none; }
-
     .num-col { text-align: right; white-space: nowrap; }
     .cell-main { font-weight: 700; font-size: 0.94rem; color: #f8fafc; line-height: 1.3; }
     .cell-sub  { font-size: 0.76rem; color: #94a3b8; margin-top: 2px; line-height: 1.3; }
@@ -65,92 +63,25 @@
     .progress-track { width: 100%; height: 8px; background: #334155; border-radius: 999px; overflow: hidden; margin: 5px 0; }
     .progress-fill { height: 100%; border-radius: 999px; }
 
-    /* 手機與窄螢幕 RWD 響應式卡片排版（標題直接內嵌在值裡面） */
     @media (max-width: 768px) {
       body { padding: 10px 8px; }
       h1 { width: 100%; text-align: center; font-size: 1.12rem; }
       .market-tabs { width: 100%; justify-content: center; gap: 5px; }
       .nav-link { flex: 1 1 30%; text-align: center; font-size: 0.78rem; padding: 7px 4px; }
       .control-box > select, .control-box > input, .control-box > button { width: 100%; }
-
       .card, .sop-card { padding: 12px 10px; }
       .card table, .card thead, .card tbody, .card th, .card td, .card tr,
-      .sop-card table, .sop-card thead, .sop-card tbody, .sop-card th, .sop-card td, .sop-card tr {
-        display: block; width: 100%;
-      }
+      .sop-card table, .sop-card thead, .sop-card tbody, .sop-card th, .sop-card td, .sop-card tr { display: block; width: 100%; }
       .card thead, .sop-card thead { display: none; }
-
-      .card tbody tr, .sop-card tbody tr {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 9px;
-        background: #0f172a;
-        border: 1px solid #3b4d66;
-        border-radius: 12px;
-        padding: 13px;
-        margin-bottom: 13px;
-      }
+      .card tbody tr, .sop-card tbody tr { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; background: #0f172a; border: 1px solid #3b4d66; border-radius: 12px; padding: 13px; margin-bottom: 13px; }
       .card tbody tr:nth-child(even), .sop-card tbody tr:nth-child(even) { background: #0f172a; }
-
-      .card tbody td:first-child, .sop-card tbody td:first-child {
-        grid-column: 1 / -1;
-        border-bottom: 1px solid #263349;
-        padding: 0 0 9px 0;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-      .card tbody td:first-child .cell-main, .sop-card tbody td:first-child .cell-main {
-        font-size: 1.05rem;
-      }
-
-      .m-lbl {
-        display: block;
-        font-size: 0.72rem;
-        font-weight: 700;
-        color: #7dd3fc;
-        letter-spacing: 0.3px;
-        margin-bottom: 4px;
-        padding-bottom: 3px;
-        border-bottom: 1px dashed rgba(148, 163, 184, 0.2);
-      }
-
-      .card tbody td:not(:first-child):not(:last-child),
-      .sop-card tbody td:not(:first-child) {
-        background: #162235;
-        border: 1px solid #28374d;
-        border-radius: 9px;
-        padding: 9px 10px;
-        font-size: 0.9rem;
-        line-height: 1.5;
-        text-align: left;
-      }
-      .card tbody td.num-col, .sop-card tbody td.num-col {
-        text-align: left;
-        white-space: normal;
-      }
-
-      .card tbody td.mobile-full, .sop-card tbody td.mobile-full {
-        grid-column: 1 / -1;
-      }
-
-      .card tbody td:last-child {
-        grid-column: 1 / -1;
-        display: flex;
-        gap: 8px;
-        padding: 4px 0 0 0;
-        border: none;
-        background: transparent;
-      }
-      .card tbody td:last-child button, .card tbody td:last-child a {
-        flex: 1;
-        text-align: center;
-        padding: 10px;
-        font-size: 0.9rem;
-        border-radius: 8px;
-      }
+      .card tbody td:first-child, .sop-card tbody td:first-child { grid-column: 1 / -1; border-bottom: 1px solid #263349; padding: 0 0 9px 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+      .m-lbl { display: block; font-size: 0.72rem; font-weight: 700; color: #7dd3fc; letter-spacing: 0.3px; margin-bottom: 4px; padding-bottom: 3px; border-bottom: 1px dashed rgba(148, 163, 184, 0.2); }
+      .card tbody td:not(:first-child):not(:last-child), .sop-card tbody td:not(:first-child) { background: #162235; border: 1px solid #28374d; border-radius: 9px; padding: 9px 10px; font-size: 0.9rem; line-height: 1.5; text-align: left; }
+      .card tbody td.num-col, .sop-card tbody td.num-col { text-align: left; white-space: normal; }
+      .card tbody td.mobile-full, .sop-card tbody td.mobile-full { grid-column: 1 / -1; }
+      .card tbody td:last-child { grid-column: 1 / -1; display: flex; gap: 8px; padding: 4px 0 0 0; border: none; background: transparent; }
+      .card tbody td:last-child button, .card tbody td:last-child a { flex: 1; text-align: center; padding: 10px; font-size: 0.9rem; border-radius: 8px; }
     }
   `;
   const head = document.head;
@@ -158,7 +89,7 @@
   else head.appendChild(style);
 })();
 
-/* ================= 共用導覽列渲染（已移除獨立龍頭股分頁） ================= */
+/* ================= 共用導覽列渲染 ================= */
 function renderTopNav(activeKey) {
   const navItems = [
     { key: "QUOTE",    href: "index.html",    label: "📊 即時行情",   cls: "active-emerald" },
@@ -212,21 +143,21 @@ function toggleFavoriteStock(symbol, name) {
   return idx < 0;
 }
 
-/* ================= 共用即時報價與歷史 K 線抓取（含開盤價 opens） ================= */
-function toCnyesSymbol(symbol) {
+/* ================= 共用即時報價與歷史 K 線抓取（含 ETF 備援與 FinMind 降級） ================= */
+function toCnyesSymbol(symbol, kindOverride = "") {
   const s = symbol.trim().toUpperCase();
   if (s === "^TWII") return "TWS:TSE01:INDEX";
   if (s === "^GSPC") return "USI:SPX:INDEX";
   if (s === "^NDX")  return "USI:NDX:INDEX";
   const bare = s.replace(/\.TWO?$/, "");
-  if (/^\d{4,6}[A-Z]?$/.test(bare)) return `TWS:${bare}:STOCK`;
+  if (/^\d{4,6}[A-Z]?$/.test(bare)) {
+    const kind = kindOverride || "STOCK";
+    return `TWS:${bare}:${kind}`;
+  }
   return `USS:${s.replace("-", ".")}:STOCK`;
 }
 
-async function fetchStockHistoryAndQuote(symbol) {
-  const cSym = toCnyesSymbol(symbol);
-  const nowSec = Math.floor(Date.now() / 1000) + 86400;
-  const pastSec = nowSec - 420 * 86400;
+async function fetchCnyesBySymbol(cSym, nowSec, pastSec) {
   try {
     const [histResp, quoteResp] = await Promise.all([
       fetch(`https://ws.api.cnyes.com/ws/api/v1/charting/history?resolution=D&symbol=${encodeURIComponent(cSym)}&from=${nowSec}&to=${pastSec}`, { cache: "no-store" }),
@@ -250,6 +181,8 @@ async function fetchStockHistoryAndQuote(symbol) {
         validC.push(closes[i]); validH.push(highs[i]); validL.push(lows[i]);
       }
     }
+    if (validC.length < 20) return null;
+
     let liveQ = null;
     if (quoteResp && quoteResp.ok) {
       const qJson = await quoteResp.json().catch(() => null);
@@ -269,6 +202,48 @@ async function fetchStockHistoryAndQuote(symbol) {
     }
     return { curr, diff, pct, opens: validO, closes: validC, highs: validH, lows: validL, name: q["200009"] || "" };
   } catch (e) { return null; }
+}
+
+async function fetchFinMindFallback(bareCode) {
+  try {
+    const startDt = new Date(Date.now() - 420 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+    const resp = await fetch(`https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${encodeURIComponent(bareCode)}&start_date=${startDt}`);
+    if (!resp.ok) return null;
+    const rows = (await resp.json())?.data || [];
+    if (rows.length < 20) return null;
+    const valid = rows.filter(r => Number(r.close) > 0);
+    if (valid.length < 20) return null;
+    const opens = valid.map(r => Number(r.open) || Number(r.close));
+    const closes = valid.map(r => Number(r.close));
+    const highs = valid.map(r => Number(r.max) || Number(r.close));
+    const lows = valid.map(r => Number(r.min) || Number(r.close));
+    const curr = Math.round(closes[closes.length - 1] * 100) / 100;
+    const prev = closes[closes.length - 2] || curr;
+    const diff = Math.round((curr - prev) * 100) / 100;
+    const pct = prev ? Math.round((diff / prev) * 10000) / 100 : 0;
+    return { curr, diff, pct, opens, closes, highs, lows, name: "" };
+  } catch (e) { return null; }
+}
+
+async function fetchStockHistoryAndQuote(symbol) {
+  const s = symbol.trim().toUpperCase();
+  const nowSec = Math.floor(Date.now() / 1000) + 86400;
+  const pastSec = nowSec - 420 * 86400;
+  const bare = s.replace(/\.TWO?$/, "");
+  const isTwStock = /^\d{4,6}[A-Z]?$/.test(bare);
+
+  const primary = await fetchCnyesBySymbol(toCnyesSymbol(s, "STOCK"), nowSec, pastSec);
+  if (primary) return primary;
+
+  if (isTwStock && bare.startsWith("00")) {
+    const etfRes = await fetchCnyesBySymbol(toCnyesSymbol(s, "ETF"), nowSec, pastSec);
+    if (etfRes) return etfRes;
+  }
+
+  if (isTwStock) {
+    return await fetchFinMindFallback(bare);
+  }
+  return null;
 }
 
 async function fetchTwPeRatio(bareCode) {
