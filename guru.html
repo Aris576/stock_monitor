@@ -100,7 +100,7 @@
 <div class="container">
   <div id="topNavContainer"></div>
 
-  <!-- 🌐 國際總經指標 × 倉位油門／煞車判讀（純快取，手動點按鈕才更新） -->
+  <!-- 🌐 國際總經指標（改用穩定美股代理 ETF，純快取、手動點按鈕才更新） -->
   <div class="macro-panel" id="macroPanel">
     <div class="macro-head">
       <div>
@@ -125,12 +125,13 @@
 </div>
 
 <script>
-const MACRO_CACHE_KEY = "guru_macro_indicators_v2";
+const MACRO_CACHE_KEY = "guru_macro_indicators_v3";
+// 改用穩定可抓的美股代理 ETF（直接走鉅亨網 USS:xxx:STOCK）
 const MACRO_SPECS = [
-  { key: "TNX",  cnyesCandidates: ["GLC:US10Y:INDEX", "USI:TNX:INDEX", "WSS:US10YY:INDEX"], yahoo: "^TNX",     name: "美債 10 年期殖利率", unit: "%", desc: "無風險定價之錨" },
-  { key: "DXY",  cnyesCandidates: ["USI:DXY:INDEX", "FOREX:DXY:INDEX", "WSS:DXY:INDEX"],    yahoo: "DX-Y.NYB", name: "美元指數 (DXY)",     unit: "",  desc: "全球流動性方向" },
-  { key: "VIX",  cnyesCandidates: ["USI:VIX:INDEX", "WSS:VIX:INDEX", "CBOE:VIX:INDEX"],     yahoo: "^VIX",     name: "恐慌指數 (VIX)",     unit: "",  desc: "30天波動率定價" },
-  { key: "GOLD", cnyesCandidates: ["CME:GC:FUTURE", "COMEX:GC1:FUTURE", "FOREX:XAUUSD:SPOT"], yahoo: "GC=F",   name: "黃金期貨 (Gold)",    unit: "$", desc: "避險與通膨情緒" }
+  { key: "BOND", sym: "IEF",  name: "美國 7-10年公債 (IEF)", unit: "$", desc: "跌=殖利率升 / 漲=回落" },
+  { key: "USD",  sym: "UUP",  name: "美元指數 ETF (UUP)",    unit: "$", desc: "全球流動性方向" },
+  { key: "VIX",  sym: "VIXY", name: "恐慌指數 ETF (VIXY)",   unit: "$", desc: "急漲=波動恐慌升溫" },
+  { key: "GOLD", sym: "GLD",  name: "黃金 ETF (GLD)",        unit: "$", desc: "避險與通膨情緒" }
 ];
 
 const MACRO_TIMEFRAMES = [
@@ -152,44 +153,6 @@ const GURUS = [
 let macroState = { data: {}, updatedAt: "" };
 let activeMacroTf = "1m";
 let isMacroLoading = false;
-
-async function tryFetchCnyes(cSym) {
-  try {
-    const resp = await fetch(`https://ws.api.cnyes.com/ws/api/v1/quote/quotes/${encodeURIComponent(cSym)}`, { cache: "no-store" });
-    if (!resp.ok) return null;
-    const q = (await resp.json())?.data?.[0];
-    if (!q || !q["6"] || Number(q["6"]) <= 0) return null;
-    return {
-      price: Math.round(Number(q["6"]) * 100) / 100,
-      diff: Math.round(Number(q["11"] || 0) * 100) / 100,
-      pct: Math.round(Number(q["56"] || 0) * 100) / 100,
-      src: "CNYES"
-    };
-  } catch (e) { return null; }
-}
-
-async function tryFetchYahooViaProxy(ySym) {
-  const target = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ySym)}?interval=1d&range=5d`;
-  const urls = [
-    `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`,
-    `https://corsproxy.io/?${encodeURIComponent(target)}`
-  ];
-  for (const url of urls) {
-    try {
-      const resp = await fetch(url, { cache: "no-store" });
-      if (!resp.ok) continue;
-      const json = await resp.json();
-      const meta = json?.chart?.result?.[0]?.meta;
-      if (!meta || !meta.regularMarketPrice) continue;
-      const curr = Math.round(Number(meta.regularMarketPrice) * 100) / 100;
-      const prev = Number(meta.chartPreviousClose || meta.previousClose || curr);
-      const diff = Math.round((curr - prev) * 100) / 100;
-      const pct  = prev ? Math.round((diff / prev) * 10000) / 100 : 0;
-      return { price: curr, diff, pct, src: "Yahoo" };
-    } catch (e) {}
-  }
-  return null;
-}
 
 function loadMacroCache() {
   try {
@@ -216,20 +179,26 @@ async function loadMacroIndicators(force = false) {
   const btn = document.getElementById("macroRefreshBtn");
   if (btn) { btn.disabled = true; btn.innerText = "⏳ 更新中..."; }
 
+  let okCount = 0;
   await Promise.all(MACRO_SPECS.map(async (sp) => {
-    let q = null;
-    for (const cSym of sp.cnyesCandidates) {
-      q = await tryFetchCnyes(cSym);
-      if (q) break;
+    const s = await fetchStockHistoryAndQuote(sp.sym);
+    if (s && s.curr > 0) {
+      macroState.data[sp.key] = {
+        price: s.curr,
+        diff: s.diff,
+        pct: s.pct,
+        src: "CNYES ETF"
+      };
+      okCount++;
     }
-    if (!q && sp.yahoo) {
-      q = await tryFetchYahooViaProxy(sp.yahoo);
-    }
-    if (q) macroState.data[sp.key] = q;
   }));
 
-  macroState.updatedAt = new Date().toLocaleString("zh-TW", { hour12: false });
-  try { localStorage.setItem(MACRO_CACHE_KEY, JSON.stringify(macroState)); } catch (e) {}
+  if (okCount > 0) {
+    macroState.updatedAt = new Date().toLocaleString("zh-TW", { hour12: false });
+    try { localStorage.setItem(MACRO_CACHE_KEY, JSON.stringify(macroState)); } catch (e) {}
+  } else {
+    alert("目前無法連線取得代理 ETF 報價，請稍後再試或檢查網路。");
+  }
 
   isMacroLoading = false;
   if (btn) { btn.disabled = false; btn.innerText = "⚡ 更新國際指標"; }
@@ -302,30 +271,29 @@ function renderCycleEvents() {
 }
 
 function evaluateMacroStance() {
-  const tnx = macroState.data.TNX;
-  const dxy = macroState.data.DXY;
-  const vix = macroState.data.VIX;
+  const bond = macroState.data.BOND;
+  const usd  = macroState.data.USD;
+  const vix  = macroState.data.VIX;
   const gold = macroState.data.GOLD;
 
   let riskScore = 0;
   const reasons = [];
   if (vix) {
-    if (vix.price >= 28) { riskScore += 2; reasons.push(`VIX 偏高（${vix.price}），市場波動放大`); }
-    else if (vix.price >= 20) { riskScore += 1; reasons.push(`VIX 位於警戒邊緣（${vix.price}）`); }
-    else if (vix.price <= 15) { riskScore -= 1; reasons.push(`VIX 低檔溫和（${vix.price}），風險偏好平穩`); }
+    if (vix.pct >= 4) { riskScore += 2; reasons.push(`VIXY 單日急升（+${vix.pct}%），波動恐慌升溫`); }
+    else if (vix.pct >= 1.5) { riskScore += 1; reasons.push(`VIXY 轉強（+${vix.pct}%），留意短線震盪`); }
+    else if (vix.pct <= -2) { riskScore -= 1; reasons.push(`VIXY 回落（${vix.pct}%），恐慌情緒降溫`); }
   }
-  if (tnx) {
-    if (tnx.price >= 4.6) { riskScore += 2; reasons.push(`美債殖利率高檔（${tnx.price}%），估值壓力較重`); }
-    else if (tnx.price >= 4.2) { riskScore += 1; reasons.push(`美債殖利率中高位（${tnx.price}%）`); }
-    else if (tnx.price <= 3.8) { riskScore -= 1; reasons.push(`美債殖利率回落（${tnx.price}%），有利成長股評價`); }
+  if (bond) {
+    if (bond.pct <= -0.8) { riskScore += 1; reasons.push(`公債價格走弱（IEF ${bond.pct}%），代表殖利率偏升壓縮估值`); }
+    else if (bond.pct >= 0.6) { riskScore -= 1; reasons.push(`公債價格走強（IEF +${bond.pct}%），利率壓力緩解`); }
   }
-  if (dxy) {
-    if (dxy.price >= 106) { riskScore += 1; reasons.push(`美元偏強（${dxy.price}），留意非美資金外流`); }
-    else if (dxy.price <= 101) { riskScore -= 1; reasons.push(`美元偏弱（${dxy.price}），資金環境較寬鬆`); }
+  if (usd) {
+    if (usd.pct >= 0.6) { riskScore += 1; reasons.push(`美元走強（UUP +${usd.pct}%），留意非美資金外流`); }
+    else if (usd.pct <= -0.5) { riskScore -= 1; reasons.push(`美元轉弱（UUP ${usd.pct}%），資金環境較寬鬆`); }
   }
-  if (gold && gold.pct >= 1.5) reasons.push(`黃金單日轉強（+${gold.pct}%），避險情緒升溫`);
+  if (gold && gold.pct >= 1.5) reasons.push(`黃金轉強（GLD +${gold.pct}%），避險情緒升溫`);
 
-  if (riskScore >= 3) {
+  if (riskScore >= 2) {
     return {
       key: "brake", cls: "brake", pillCls: "sig-brake",
       label: "🔴 踩煞車（偏防守）",
@@ -354,9 +322,9 @@ function getMacroOutlooks(stanceKey) {
   const isGas = stanceKey === "gas";
   return {
     "1m": {
-      bull: isBrake ? "若恐慌指數見頂回落且殖利率停止急彈，容易出現跌深技術反彈。" : "資金動能延續，有利權值股與強勢題材維持多頭輪動。",
+      bull: isBrake ? "若恐慌指數見頂回落且公債止跌，容易出現跌深技術反彈。" : "資金動能延續，有利權值股與強勢題材維持多頭輪動。",
       base: "受數據公布與法人換手影響，整體偏向區間反覆震盪、選股不選市。",
-      bear: isGas ? "若突發通膨數據偏熱推升殖利率，短線可能拉回測試月線。" : "高波動與美元偏強易壓抑追價意願，留意跌破前低後的洗盤風險。"
+      bear: isGas ? "若突發通膨數據偏熱壓低公債，短線可能拉回測試月線。" : "高波動與美元偏強易壓抑追價意願，留意跌破前低後的洗盤風險。"
     },
     "3m": {
       bull: "財報季展望優於預期搭配利率趨穩，有機會推動評價修復與波段突破。",
@@ -402,7 +370,7 @@ function renderMacroPanel() {
     return `
       <div class="macro-card">
         <div class="macro-name">${sp.name}（${sp.desc}）</div>
-        <div class="macro-val">${q ? (sp.unit === "$" ? "$" : "") + q.price + (sp.unit === "%" ? "%" : "") : "-"}</div>
+        <div class="macro-val">${q ? sp.unit + q.price : "-"}</div>
         <div class="macro-chg ${chgCls}">${q ? sgn + q.diff + " (" + sgn + q.pct + "%)" : "尚未更新 / 暫無資料"}</div>
         ${q && q.src ? `<div class="macro-src">來源：${q.src}</div>` : ""}
       </div>
@@ -434,7 +402,7 @@ function renderMacroPanel() {
       <div class="outlook-box bear"><strong style="color:#4ade80;">📉 防守風險</strong><div style="margin-top:4px; color:#e2e8f0;">${outlooks.bear}</div></div>
     </div>
     <div style="font-size:0.74rem; color:#94a3b8; margin-top:8px;">
-      ※ 註：以上為依總經指標結構歸納的條件情境與機率傾向，非未來點位保證。實際進出場仍建議搭配個股 60/120 日箱體與財報數據。
+      ※ 註：改用 IEF、UUP、VIXY、GLD 等美股高流動性 ETF 作為國際總經代理指標，確保瀏覽器端穩定連線。以上情境推演僅為機率傾向參考，實際進出仍請搭配個股箱體與財報。
     </div>
   `;
 }
