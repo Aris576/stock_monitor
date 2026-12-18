@@ -13,7 +13,7 @@
     .home-title-link { color: #38bdf8; text-decoration: none; transition: 0.2s; }
     .home-title-link:hover { color: #7dd3fc; text-decoration: underline; }
     .market-tabs { display: flex; gap: 6px; background: #1e293b; padding: 5px; border-radius: 10px; border: 1px solid #334155; flex-wrap: wrap; }
-    .nav-link { text-decoration: none; color: #94a3b8; padding: 7px 11px; border-radius: 7px; font-size: 0.84rem; font-weight: bold; transition: 0.2s; white-space: nowrap; }
+    .nav-link { text-decoration: none; color: #94a3b8; padding: 7px 11px; border-radius: 7px; font-size: 0.84rem; font-weight: bold; transition: 0.2s; white-space: nowrap; border: none; background: transparent; cursor: pointer; }
     .nav-link:hover { color: #f8fafc; background: rgba(255,255,255,0.05); }
     .nav-link.active { background: #0284c7; color: #ffffff; }
     .nav-link.active-emerald { background: #059669; color: #ffffff; }
@@ -93,13 +93,13 @@
 /* ================= 共用導覽列渲染 ================= */
 function renderTopNav(activeKey) {
   const navItems = [
-    { key: "QUOTE",     href: "index.html",     label: "📊 即時行情",   cls: "active-emerald" },
-    { key: "PORTFOLIO", href: "portfolio.html", label: "💼 持倉狀態",   cls: "active-cyan" },
-    { key: "CRYPTO",    href: "crypto.html",    label: "🪙 加密貨幣",   cls: "active-amber" },
-    { key: "SINGLE",    href: "single.html",    label: "🔍 個股診斷",   cls: "active-purple" },
-    { key: "BREAKOUT",  href: "breakout.html",  label: "🚀 飆股分析",   cls: "active-rose" },
+    { key: "QUOTE",     href: "index.html",     label: "📊 即時行情",     cls: "active-emerald" },
+    { key: "PORTFOLIO", href: "portfolio.html", label: "💼 持倉狀態",     cls: "active-cyan" },
+    { key: "CRYPTO",    href: "crypto.html",    label: "🪙 加密貨幣",     cls: "active-amber" },
+    { key: "SINGLE",    href: "single.html",    label: "🔍 個股診斷",     cls: "active-purple" },
+    { key: "BREAKOUT",  href: "breakout.html",  label: "🚀 飆股分析",     cls: "active-rose" },
     { key: "STRATEGY",  href: "strategy.html",  label: "🇹🇼🇺🇸 策略分析", cls: "active" },
-    { key: "GURU",      href: "guru.html",      label: "🏆 名人持倉",   cls: "active-gold" }
+    { key: "GURU",      href: "guru.html",      label: "🏆 名人持倉",     cls: "active-gold" }
   ];
   const linksHtml = navItems.map(it =>
     `<a href="${it.href}" class="nav-link ${activeKey === it.key ? it.cls : ""}">${it.label}</a>`
@@ -146,7 +146,7 @@ function toggleFavoriteStock(symbol, name) {
   return idx < 0;
 }
 
-/* ================= 共用即時報價與歷史 K 線抓取（含 ETF 備援與 FinMind 降級） ================= */
+/* ================= 共用即時報價與歷史 K 線抓取 ================= */
 function toCnyesSymbol(symbol, kindOverride = "") {
   const s = symbol.trim().toUpperCase();
   if (s === "^TWII") return "TWS:TSE01:INDEX";
@@ -243,9 +243,7 @@ async function fetchStockHistoryAndQuote(symbol) {
     if (etfRes) return etfRes;
   }
 
-  if (isTwStock) {
-    return await fetchFinMindFallback(bare);
-  }
+  if (isTwStock) return await fetchFinMindFallback(bare);
   return null;
 }
 
@@ -259,89 +257,4 @@ async function fetchTwPeRatio(bareCode) {
     const last = rows[rows.length - 1];
     return Number(last.PER) > 0 ? { per: Math.round(Number(last.PER) * 100) / 100, pbr: Number(last.PBR) || null, dy: Number(last.dividend_yield) ?? null } : null;
   } catch (e) { return null; }
-}
-
-/* ================= 🔎 全上市＋上櫃＋美股智慧搜尋代號庫 ================= */
-const BUILTIN_SEARCH_DIR = [
-  { code: "2330", symbol: "2330.TW", name: "台積電", market: "TW" },
-  { code: "2317", symbol: "2317.TW", name: "鴻海", market: "TW" },
-  { code: "2308", symbol: "2308.TW", name: "台達電", market: "TW" },
-  { code: "2382", symbol: "2382.TW", name: "廣達", market: "TW" },
-  { code: "2454", symbol: "2454.TW", name: "聯發科", market: "TW" },
-  { code: "2412", symbol: "2412.TW", name: "中華電", market: "TW" },
-  { code: "2881", symbol: "2881.TW", name: "富邦金", market: "TW" },
-  { code: "2882", symbol: "2882.TW", name: "國泰金", market: "TW" },
-  { code: "2891", symbol: "2891.TW", name: "中信金", market: "TW" },
-  { code: "2886", symbol: "2886.TW", name: "兆豐金", market: "TW" },
-  { code: "2885", symbol: "2885.TW", name: "元大金", market: "TW" },
-  { code: "2883", symbol: "2883.TW", name: "凱基金", market: "TW" },
-  { code: "2845", symbol: "2845.TW", name: "遠東銀", market: "TW" },
-  { code: "3037", symbol: "3037.TW", name: "欣興", market: "TW" },
-  { code: "6282", symbol: "6282.TW", name: "康舒", market: "TW" },
-  { code: "2313", symbol: "2313.TW", name: "華通", market: "TW" },
-  { code: "3017", symbol: "3017.TW", name: "奇鋐", market: "TW" },
-  { code: "2049", symbol: "2049.TW", name: "上銀", market: "TW" },
-  { code: "2359", symbol: "2359.TW", name: "所羅門", market: "TW" },
-  { code: "3363", symbol: "3363.TWO", name: "上詮", market: "TW" },
-  { code: "3163", symbol: "3163.TWO", name: "波若威", market: "TW" },
-  { code: "3491", symbol: "3491.TWO", name: "昇達科", market: "TW" },
-  { code: "3661", symbol: "3661.TW", name: "世芯-KY", market: "TW" },
-  { code: "2603", symbol: "2603.TW", name: "長榮", market: "TW" },
-  { code: "1519", symbol: "1519.TW", name: "華城", market: "TW" },
-  { code: "0050", symbol: "0050.TW", name: "元大台灣50", market: "TW" },
-  { code: "00919", symbol: "00919.TW", name: "群益台灣精選高息", market: "TW" },
-  { code: "00878", symbol: "00878.TW", name: "國泰永續高股息", market: "TW" },
-  { code: "0056", symbol: "0056.TW", name: "元大高股息", market: "TW" },
-  { code: "AAPL", symbol: "AAPL", name: "蘋果 Apple", market: "US" },
-  { code: "MSFT", symbol: "MSFT", name: "微軟 Microsoft", market: "US" },
-  { code: "NVDA", symbol: "NVDA", name: "輝達 NVIDIA", market: "US" },
-  { code: "GOOGL", symbol: "GOOGL", name: "谷歌 Alphabet", market: "US" },
-  { code: "AMZN", symbol: "AMZN", name: "亞馬遜 Amazon", market: "US" },
-  { code: "META", symbol: "META", name: "Meta 臉書", market: "US" },
-  { code: "TSLA", symbol: "TSLA", name: "特斯拉 Tesla", market: "US" },
-  { code: "AVGO", symbol: "AVGO", name: "博通 Broadcom", market: "US" },
-  { code: "AMD", symbol: "AMD", name: "超微 AMD", market: "US" },
-  { code: "TSM", symbol: "TSM", name: "台積電 ADR", market: "US" },
-  { code: "MU", symbol: "MU", name: "美光 Micron", market: "US" },
-  { code: "PLTR", symbol: "PLTR", name: "帕蘭泰爾 Palantir", market: "US" },
-  { code: "SPY", symbol: "SPY", name: "標普500 ETF", market: "US" },
-  { code: "QQQ", symbol: "QQQ", name: "納斯達克100 ETF", market: "US" },
-  { code: "SOXX", symbol: "SOXX", name: "費城半導體 ETF", market: "US" }
-];
-
-async function getSmartSearchDirectory() {
-  const map = new Map();
-  BUILTIN_SEARCH_DIR.forEach(it => map.set(it.symbol, it));
-  getFavorites().forEach(f => {
-    if (!map.has(f.symbol)) {
-      const isTw = f.symbol.endsWith(".TW") || f.symbol.endsWith(".TWO");
-      map.set(f.symbol, { code: f.symbol.replace(/\.TWO?$/, ""), symbol: f.symbol, name: f.name, market: isTw ? "TW" : "US" });
-    }
-  });
-
-  try {
-    const cached = JSON.parse(localStorage.getItem("tw_all_market_dir_v2") || "null");
-    if (cached && Array.isArray(cached.items) && cached.items.length >= 1500 && (Date.now() - cached.ts < 7 * 24 * 3600 * 1000)) {
-      cached.items.forEach(it => { if (!map.has(it.symbol)) map.set(it.symbol, it); });
-      return Array.from(map.values());
-    }
-    const resp = await fetch("https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo");
-    if (resp.ok) {
-      const rows = (await resp.json())?.data || [];
-      const seen = new Set(), items = [];
-      rows.forEach(r => {
-        if ((r.type === "twse" || r.type === "tpex") && /^\d{4,6}[A-Z]?$/.test(r.stock_id) && !seen.has(r.stock_id)) {
-          seen.add(r.stock_id);
-          const suffix = r.type === "tpex" ? ".TWO" : ".TW";
-          const obj = { code: r.stock_id, symbol: `${r.stock_id}${suffix}`, name: r.stock_name.trim(), market: "TW" };
-          items.push(obj);
-          if (!map.has(obj.symbol)) map.set(obj.symbol, obj);
-        }
-      });
-      if (items.length >= 1500) {
-        localStorage.setItem("tw_all_market_dir_v2", JSON.stringify({ ts: Date.now(), items }));
-      }
-    }
-  } catch (e) {}
-  return Array.from(map.values());
 }
