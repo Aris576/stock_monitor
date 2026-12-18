@@ -8,11 +8,9 @@
 <style>
   .qt-summary-banner { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border: 1px solid rgba(16, 185, 129, 0.45); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
   .qt-summary-banner.leader-banner { border-color: rgba(245, 158, 11, 0.55); background: linear-gradient(135deg, #271f10 0%, #0f172a 100%); }
-  .qt-summary-banner.crypto-banner { border-color: rgba(251, 191, 36, 0.55); background: linear-gradient(135deg, #241b0c 0%, #0f172a 100%); }
   .qt-rank-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin-top: 10px; }
   .qt-rank-card { background: #0f172a; border: 1px solid #334155; border-radius: 9px; padding: 9px 11px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
   .qt-rank-card:hover { border-color: #10b981; }
-  .qt-rank-card.selected { border-color: #fbbf24; box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.4); }
   .qt-rank-top { display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 0.88rem; }
   .qt-movers-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
   .qt-sector-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -33,18 +31,12 @@
   .mkt-nav-btn:hover { color: #f8fafc; background: rgba(255,255,255,0.06); }
   .mkt-nav-btn.active { background: #059669; color: #ffffff; }
   .mkt-nav-btn.active-leader { background: #d97706; color: #ffffff; }
-  .mkt-nav-btn.active-crypto { background: #b45309; color: #fef3c7; }
   .sync-meta { font-size: 0.78rem; color: #94a3b8; }
   .mode-placeholder {
     background: #1e293b; border: 1px dashed #475569; border-radius: 10px;
     padding: 18px 14px; color: #94a3b8; font-size: 0.88rem; text-align: center;
     margin-bottom: 14px;
   }
-  .crypto-chart-box {
-    width: 100%; height: 220px; background: #0f172a;
-    border: 1px solid #263349; border-radius: 10px; padding: 8px;
-  }
-  canvas#homeCryptoCanvas { width: 100%; height: 100%; display: block; }
 
   /* 🏆 個股診斷綜合評分 Top 20 專屬樣式（預設收合、點了才展開） */
   .diag-top20-card { background: linear-gradient(135deg, #132238 0%, #1e293b 100%); border: 1px solid rgba(56, 189, 248, 0.55); border-radius: 12px; padding: 14px; margin-bottom: 16px; }
@@ -142,13 +134,12 @@
 <div class="container">
   <div id="topNavContainer"></div>
 
-  <!-- 選項切換（預設台股市場；龍頭股與 Crypto 已併入此處；再點一次可收合）＋ 手動刷新 -->
+  <!-- 選項切換（預設台股市場；龍頭股已併入此處；再點一次可收合）＋ 手動刷新 -->
   <div class="control-box" style="justify-content:space-between;">
     <nav class="mkt-nav-tabs" id="mktNavTabs">
       <button class="mkt-nav-btn active" id="mktBtn_TW" onclick="toggleMarket('TW')">🇹🇼 台股市場</button>
       <button class="mkt-nav-btn" id="mktBtn_US" onclick="toggleMarket('US')">🇺🇸 美股市場</button>
       <button class="mkt-nav-btn" id="mktBtn_LEADER" onclick="toggleMarket('LEADER')">👑 龍頭股</button>
-      <button class="mkt-nav-btn" id="mktBtn_CRYPTO" onclick="toggleMarket('CRYPTO')">🪙 Crypto</button>
     </nav>
     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
       <span id="updatedMeta" class="sync-meta"></span>
@@ -166,7 +157,7 @@
     <div class="qt-sector-pills" id="sectorPills"></div>
   </div>
 
-  <!-- 1. 即時行情總覽（台股 / 美股 / 龍頭股 / Crypto） -->
+  <!-- 1. 即時行情總覽（台股 / 美股 / 龍頭股） -->
   <div id="quoteOverviewArea"></div>
 
   <!-- 2. 個股診斷綜合評分排行 Top 20（預設收合、點了才展開） -->
@@ -180,7 +171,6 @@
 const TW_CACHE_KEY = "qt_tw_cache_v2";
 const US_CACHE_KEY = "qt_us_cache_v2";
 const LEADER_CACHE_KEY = "qt_leader_cache_v1";
-const CRYPTO_CACHE_KEY = "crypto_hub_cache_v1";
 
 const FALLBACK_SECTORS = {
   CORE: { label: "🇹🇼 大盤與核心權值", items: [
@@ -272,12 +262,6 @@ const LEADER_GROUPS = [
   ]}
 ];
 
-const CRYPTO_COINS = [
-  { key: "BTC", pair: "BTCUSDT", name: "比特幣 Bitcoin" },
-  { key: "ETH", pair: "ETHUSDT", name: "以太坊 Ethereum" },
-  { key: "SOL", pair: "SOLUSDT", name: "索拉納 Solana" }
-];
-
 let currentMarket = "TW";   // 預設顯示台股市場
 let currentSector = "ALL";
 let isTop20Open = false;    // 預設收合：點了才展開
@@ -296,18 +280,13 @@ let usUpdatedTimeStr = "";
 let leaderQuotesMap = {};
 let leaderUpdatedTimeStr = "";
 
-let cryptoState = { coins: {}, updatedAt: "" };
-let selectedCryptoCoin = "BTC";
-
 function updateMarketTabsUI() {
   const twEl = document.getElementById("mktBtn_TW");
   const usEl = document.getElementById("mktBtn_US");
   const ldEl = document.getElementById("mktBtn_LEADER");
-  const crEl = document.getElementById("mktBtn_CRYPTO");
   if (twEl) twEl.className = "mkt-nav-btn" + (currentMarket === "TW" ? " active" : "");
   if (usEl) usEl.className = "mkt-nav-btn" + (currentMarket === "US" ? " active" : "");
   if (ldEl) ldEl.className = "mkt-nav-btn" + (currentMarket === "LEADER" ? " active-leader" : "");
-  if (crEl) crEl.className = "mkt-nav-btn" + (currentMarket === "CRYPTO" ? " active-crypto" : "");
 
   const twCtrl = document.getElementById("twControlsWrap");
   if (twCtrl) twCtrl.style.display = currentMarket === "TW" ? "block" : "none";
@@ -318,7 +297,6 @@ function updateMarketTabsUI() {
     if (currentMarket === "TW" && updatedTimeStr) meta.innerText = `快取：${updatedTimeStr}（F5不重抓）`;
     else if (currentMarket === "US" && usUpdatedTimeStr) meta.innerText = `快取：${usUpdatedTimeStr}（F5不重抓）`;
     else if (currentMarket === "LEADER" && leaderUpdatedTimeStr) meta.innerText = `快取：${leaderUpdatedTimeStr}（F5不重抓）`;
-    else if (currentMarket === "CRYPTO" && cryptoState.updatedAt) meta.innerText = `快取：${cryptoState.updatedAt}（F5不重抓）`;
     else meta.innerText = "";
   }
 }
@@ -335,7 +313,6 @@ function toggleMarket(mkt) {
   if (currentMarket === "TW") initAllQuoteData(false);
   else if (currentMarket === "US") initUsQuoteData(false);
   else if (currentMarket === "LEADER") initLeaderData(false);
-  else if (currentMarket === "CRYPTO") initCryptoData(false);
   else renderAllSections();
 }
 
@@ -344,7 +321,6 @@ function refreshCurrentMarket() {
   if (currentMarket === "TW") initAllQuoteData(true);
   else if (currentMarket === "US") initUsQuoteData(true);
   else if (currentMarket === "LEADER") initLeaderData(true);
-  else if (currentMarket === "CRYPTO") initCryptoData(true);
 }
 
 function toggleTop20() {
@@ -653,143 +629,6 @@ async function initLeaderData(force = false) {
   renderAllSections();
 }
 
-function loadCryptoCache() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(CRYPTO_CACHE_KEY) || "null");
-    if (raw && raw.coins && Object.keys(raw.coins).length > 0) {
-      cryptoState = raw;
-      return true;
-    }
-  } catch (e) {}
-  return false;
-}
-
-async function initCryptoData(force = false) {
-  if (!force) {
-    if (Object.keys(cryptoState.coins).length > 0 || loadCryptoCache()) {
-      updateMarketTabsUI();
-      renderAllSections();
-      return;
-    }
-  }
-
-  isLoading = true;
-  const btn = document.getElementById("refreshBtn");
-  if (btn) { btn.disabled = true; btn.innerText = "⏳ 同步幣安行情中..."; }
-  document.getElementById("quoteOverviewArea").innerHTML = `<div class="card">⏳ 正在同步 BTC / ETH / SOL 即時行情與 90 日 K 線...</div>`;
-  document.getElementById("diagTop20Area").innerHTML = "";
-  document.getElementById("sectorDetailArea").innerHTML = "";
-
-  let ok = 0;
-  await Promise.all(CRYPTO_COINS.map(async c => {
-    try {
-      const [tRes, kRes] = await Promise.all([
-        fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${c.pair}`, { cache: "no-store" }),
-        fetch(`https://api.binance.com/api/v3/klines?symbol=${c.pair}&interval=1d&limit=90`, { cache: "no-store" })
-      ]);
-      if (!tRes.ok || !kRes.ok) return;
-      const t = await tRes.json();
-      const k = await kRes.json();
-      cryptoState.coins[c.key] = {
-        price: Number(t.lastPrice),
-        pct24h: Math.round(Number(t.priceChangePercent) * 100) / 100,
-        high24h: Number(t.highPrice),
-        low24h: Number(t.lowPrice),
-        closes: k.map(r => Number(r[4])).filter(v => v > 0)
-      };
-      ok++;
-    } catch (e) {}
-  }));
-
-  if (ok > 0) {
-    cryptoState.updatedAt = new Date().toLocaleString("zh-TW", { hour12: false });
-    try { localStorage.setItem(CRYPTO_CACHE_KEY, JSON.stringify(cryptoState)); } catch (e) {}
-  }
-
-  isLoading = false;
-  if (btn) { btn.disabled = false; btn.innerText = "⚡ 刷新即時行情 (0點數)"; }
-  updateMarketTabsUI();
-  renderAllSections();
-}
-
-function drawHomeCryptoChart() {
-  const canvas = document.getElementById("homeCryptoCanvas");
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-  const dpr = window.devicePixelRatio || 1;
-  const rect = canvas.getBoundingClientRect();
-  canvas.width = Math.max(260, rect.width * dpr);
-  canvas.height = Math.max(150, rect.height * dpr);
-  ctx.scale(dpr, dpr);
-  const W = rect.width, H = rect.height;
-  ctx.clearRect(0, 0, W, H);
-
-  const closes = cryptoState.coins[selectedCryptoCoin]?.closes || [];
-  if (!closes.length) {
-    ctx.fillStyle = "#94a3b8"; ctx.font = "13px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("點擊右上角「⚡ 刷新即時行情」載入 90 日價格曲線", W / 2, H / 2);
-    return;
-  }
-
-  const padL = 62, padR = 14, padT = 14, padB = 20;
-  let minV = Math.min(...closes), maxV = Math.max(...closes);
-  if (minV === maxV) { minV *= 0.95; maxV *= 1.05; }
-  const xOf = i => padL + (i / Math.max(1, closes.length - 1)) * (W - padL - padR);
-  const yOf = v => padT + (1 - (v - minV) / (maxV - minV)) * (H - padT - padB);
-
-  ctx.beginPath();
-  closes.forEach((v, i) => { const x = xOf(i), y = yOf(v); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
-  ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2.3; ctx.stroke();
-
-  ctx.fillStyle = "#94a3b8"; ctx.font = "11px sans-serif"; ctx.textAlign = "right";
-  ctx.fillText("$" + Math.round(maxV).toLocaleString(), padL - 6, padT + 10);
-  ctx.fillText("$" + Math.round(minV).toLocaleString(), padL - 6, H - padB);
-}
-
-function renderCryptoView() {
-  const ovEl = document.getElementById("quoteOverviewArea");
-  const topEl = document.getElementById("diagTop20Area");
-  const detEl = document.getElementById("sectorDetailArea");
-  topEl.innerHTML = "";
-
-  const fmtP = n => n >= 1000 ? "$" + n.toLocaleString("en-US", { maximumFractionDigits: 1 }) : "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-  ovEl.innerHTML = `
-    <div class="qt-summary-banner crypto-banner">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <strong style="color:#fbbf24;">🪙 加密貨幣即時快覽（BTC / ETH / SOL）</strong>
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span style="font-size:0.78rem; color:#fcd34d;">更新時間：${cryptoState.updatedAt || "尚未更新"}</span>
-          <a class="btn-jump" href="crypto.html">開啟完整加密貨幣專區 ↗</a>
-        </div>
-      </div>
-      <div class="qt-rank-grid">
-        ${CRYPTO_COINS.map(c => {
-          const d = cryptoState.coins[c.key];
-          const chgCls = d ? (d.pct24h >= 0 ? "green-text" : "red-text") : "";
-          const sgn = d && d.pct24h > 0 ? "+" : "";
-          return `
-            <div class="qt-rank-card ${selectedCryptoCoin === c.key ? "selected" : ""}" onclick="selectedCryptoCoin='${c.key}';renderCryptoView();">
-              <div class="qt-rank-top"><span>${c.key} · ${c.name}</span><span class="${chgCls}">${d ? sgn + d.pct24h + "%" : "-"}</span></div>
-              <div style="font-size:1.1rem; font-weight:800; color:#f8fafc;">${d ? fmtP(d.price) : "-"}</div>
-              <div style="font-size:0.74rem; color:#94a3b8;">${d ? "24H 高 " + fmtP(d.high24h) + " / 低 " + fmtP(d.low24h) : "點擊右上角刷新"}</div>
-            </div>
-          `;
-        }).join("")}
-      </div>
-    </div>
-  `;
-
-  const coinSpec = CRYPTO_COINS.find(c => c.key === selectedCryptoCoin) || CRYPTO_COINS[0];
-  detEl.innerHTML = `
-    <div class="card">
-      <h2>📈 ${coinSpec.name}（${coinSpec.key}）90 日價格曲線</h2>
-      <div class="crypto-chart-box"><canvas id="homeCryptoCanvas"></canvas></div>
-    </div>
-  `;
-  drawHomeCryptoChart();
-}
-
 function buildMenus() {
   const sel = document.getElementById("sectorSelect");
   const pills = document.getElementById("sectorPills");
@@ -811,7 +650,7 @@ function buildMenus() {
 
 function renderAllSections() {
   if (!currentMarket) {
-    document.getElementById("quoteOverviewArea").innerHTML = `<div class="mode-placeholder">👆 點選上方「🇹🇼 台股市場」、「🇺🇸 美股市場」、「👑 龍頭股」或「🪙 Crypto」即可展開內容</div>`;
+    document.getElementById("quoteOverviewArea").innerHTML = `<div class="mode-placeholder">👆 點選上方「🇹🇼 台股市場」、「🇺🇸 美股市場」或「👑 龍頭股」即可展開內容</div>`;
     document.getElementById("diagTop20Area").innerHTML = "";
     document.getElementById("sectorDetailArea").innerHTML = "";
     return;
@@ -824,11 +663,6 @@ function renderAllSections() {
 
   if (currentMarket === "LEADER") {
     renderLeaderView();
-    return;
-  }
-
-  if (currentMarket === "CRYPTO") {
-    renderCryptoView();
     return;
   }
 
@@ -1147,9 +981,7 @@ function renderSectorDetail() {
   }).join("");
 }
 
-window.addEventListener("resize", () => { if (currentMarket === "CRYPTO") drawHomeCryptoChart(); });
 renderTopNav("QUOTE");
-loadCryptoCache();
 updateMarketTabsUI();
 initAllQuoteData(false);
 </script>
