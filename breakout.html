@@ -3,10 +3,30 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>飆股分析（依進出提示分類）｜台美股策略控制台</title>
+<title>飆股分析（台美股分頁＋依進出提示分類）｜台美股策略控制台</title>
 <script src="shared.js"></script>
 <style>
   .sync-meta { font-size: 0.78rem; color: #cbd5e1; margin-right: 4px; }
+
+  /* 仿 strategy.html 風格的市場分頁切換列（預設台股、再點一次可收合） */
+  .mkt-nav-tabs {
+    display: flex; gap: 6px; background: #1e293b; padding: 5px;
+    border-radius: 10px; border: 1px solid #334155; flex-wrap: wrap;
+    flex: 1; min-width: 240px;
+  }
+  .mkt-nav-btn {
+    background: transparent; color: #94a3b8; border: none; padding: 9px 14px;
+    border-radius: 7px; font-size: 0.88rem; font-weight: bold; cursor: pointer;
+    transition: 0.2s; white-space: nowrap; flex: 1 1 auto; text-align: center;
+  }
+  .mkt-nav-btn:hover { color: #f8fafc; background: rgba(255,255,255,0.06); }
+  .mkt-nav-btn.active { background: #e11d48; color: #ffffff; }
+  .mode-placeholder {
+    background: #1e293b; border: 1px dashed #475569; border-radius: 10px;
+    padding: 18px 14px; color: #94a3b8; font-size: 0.88rem; text-align: center;
+    margin-bottom: 14px;
+  }
+
   .filter-bar { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
   .filter-btn {
     background: #1e293b; color: #cbd5e1; border: 1px solid #334155; border-radius: 999px;
@@ -30,12 +50,16 @@
 <div class="container">
   <div id="topNavContainer"></div>
 
+  <!-- 市場分頁切換列（與 strategy.html 一致：預設台股、點了切換、再點收合） -->
   <div class="control-box" style="justify-content:space-between;">
+    <nav class="mkt-nav-tabs">
+      <button class="mkt-nav-btn active" id="boMkt_TW" onclick="toggleBoMarket('TW')">🇹🇼 台股飆股</button>
+      <button class="mkt-nav-btn" id="boMkt_US" onclick="toggleBoMarket('US')">🇺🇸 美股飆股</button>
+    </nav>
     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-      <strong style="color:#fb7185;">🚀 飆股動能分析（可以進場優先置頂）</strong>
       <span id="boUpdatedHint" class="sync-meta"></span>
+      <button id="boRefreshBtn" class="btn btn-rose" onclick="loadBreakoutData(true)">⚡ 更新飆股掃描 (0點數)</button>
     </div>
-    <button id="boRefreshBtn" class="btn btn-rose" onclick="loadBreakoutData(true)">⚡ 更新飆股掃描 (0點數)</button>
   </div>
 
   <div id="boFilterBar" class="filter-bar"></div>
@@ -45,33 +69,42 @@
 </div>
 
 <script>
-const BO_CACHE_KEY = "breakout_analysis_cache_v1";
+const BO_CACHE_KEY_PREFIX = "breakout_analysis_cache_v2_";
 
-const BO_POOL = [
-  { symbol: "2330.TW", name: "台積電", market: "TW", cat: "半導體" },
-  { symbol: "2454.TW", name: "聯發科", market: "TW", cat: "IC設計" },
-  { symbol: "2317.TW", name: "鴻海", market: "TW", cat: "AI伺服器" },
-  { symbol: "2382.TW", name: "廣達", market: "TW", cat: "AI伺服器" },
-  { symbol: "3231.TW", name: "緯創", market: "TW", cat: "AI伺服器" },
-  { symbol: "6669.TW", name: "緯穎", market: "TW", cat: "雲端伺服器" },
-  { symbol: "3017.TW", name: "奇鋐", market: "TW", cat: "液冷散熱" },
-  { symbol: "3037.TW", name: "欣興", market: "TW", cat: "ABF載板" },
-  { symbol: "2383.TW", name: "台光電", market: "TW", cat: "高階CCL" },
-  { symbol: "2345.TW", name: "智邦", market: "TW", cat: "AI網通" },
-  { symbol: "2313.TW", name: "華通", market: "TW", cat: "PCB衛星" },
-  { symbol: "6282.TW", name: "康舒", market: "TW", cat: "電源管理" },
-  { symbol: "2049.TW", name: "上銀", market: "TW", cat: "機器人" },
-  { symbol: "2359.TW", name: "所羅門", market: "TW", cat: "機器人AI" },
-  { symbol: "1519.TW", name: "華城", market: "TW", cat: "重電" },
-  { symbol: "3363.TWO", name: "上詮", market: "TW", cat: "矽光子CPO" },
-  { symbol: "3163.TWO", name: "波若威", market: "TW", cat: "矽光子CPO" },
-  { symbol: "3491.TWO", name: "昇達科", market: "TW", cat: "低軌衛星" },
-  { symbol: "NVDA", name: "輝達 NVIDIA", market: "US", cat: "AI晶片" },
-  { symbol: "AVGO", name: "博通 Broadcom", market: "US", cat: "ASIC網通" },
-  { symbol: "AMD",  name: "超微 AMD", market: "US", cat: "CPU/GPU" },
-  { symbol: "PLTR", name: "帕蘭泰爾 Palantir", market: "US", cat: "AI軟體" },
-  { symbol: "TSLA", name: "特斯拉 Tesla", market: "US", cat: "電動車/AI" }
-];
+const BO_POOLS = {
+  TW: [
+    { symbol: "2330.TW", name: "台積電", market: "TW", cat: "半導體" },
+    { symbol: "2454.TW", name: "聯發科", market: "TW", cat: "IC設計" },
+    { symbol: "2317.TW", name: "鴻海", market: "TW", cat: "AI伺服器" },
+    { symbol: "2382.TW", name: "廣達", market: "TW", cat: "AI伺服器" },
+    { symbol: "3231.TW", name: "緯創", market: "TW", cat: "AI伺服器" },
+    { symbol: "6669.TW", name: "緯穎", market: "TW", cat: "雲端伺服器" },
+    { symbol: "3017.TW", name: "奇鋐", market: "TW", cat: "液冷散熱" },
+    { symbol: "3037.TW", name: "欣興", market: "TW", cat: "ABF載板" },
+    { symbol: "2383.TW", name: "台光電", market: "TW", cat: "高階CCL" },
+    { symbol: "2345.TW", name: "智邦", market: "TW", cat: "AI網通" },
+    { symbol: "2313.TW", name: "華通", market: "TW", cat: "PCB衛星" },
+    { symbol: "6282.TW", name: "康舒", market: "TW", cat: "電源管理" },
+    { symbol: "2049.TW", name: "上銀", market: "TW", cat: "機器人" },
+    { symbol: "2359.TW", name: "所羅門", market: "TW", cat: "機器人AI" },
+    { symbol: "1519.TW", name: "華城", market: "TW", cat: "重電" },
+    { symbol: "3363.TWO", name: "上詮", market: "TW", cat: "矽光子CPO" },
+    { symbol: "3163.TWO", name: "波若威", market: "TW", cat: "矽光子CPO" },
+    { symbol: "3491.TWO", name: "昇達科", market: "TW", cat: "低軌衛星" }
+  ],
+  US: [
+    { symbol: "NVDA", name: "輝達 NVIDIA", market: "US", cat: "AI晶片" },
+    { symbol: "AVGO", name: "博通 Broadcom", market: "US", cat: "ASIC網通" },
+    { symbol: "AMD",  name: "超微 AMD", market: "US", cat: "CPU/GPU" },
+    { symbol: "TSM",  name: "台積電 ADR", market: "US", cat: "晶圓代工" },
+    { symbol: "MU",   name: "美光 Micron", market: "US", cat: "記憶體" },
+    { symbol: "PLTR", name: "帕蘭泰爾 Palantir", market: "US", cat: "AI軟體" },
+    { symbol: "TSLA", name: "特斯拉 Tesla", market: "US", cat: "電動車/AI" },
+    { symbol: "MSFT", name: "微軟 Microsoft", market: "US", cat: "雲端/AI" },
+    { symbol: "META", name: "Meta 臉書", market: "US", cat: "社群/AI" },
+    { symbol: "AMZN", name: "亞馬遜 Amazon", market: "US", cat: "電商/AWS" }
+  ]
+};
 
 // 依進出提示狀態嚴格排序：「可以進場」放最上層
 const STATUS_GROUPS = [
@@ -81,7 +114,8 @@ const STATUS_GROUPS = [
   { key: "STOP",  label: "🚨 警戒 / 停損",           desc: "跌破月線／防守線轉弱，嚴控下檔風險",       cls: "group-stop",  sigCls: "sig-stop" }
 ];
 
-let boState = { items: [], updatedAt: "" };
+let boStore = { TW: null, US: null };
+let activeMarket = "TW"; // 預設顯示台股
 let activeGroupFilter = "ALL";
 let isBoLoading = false;
 
@@ -93,6 +127,28 @@ function withTimeout(promise, ms = 8000) {
     promise.catch(() => null),
     new Promise(resolve => setTimeout(() => resolve(null), ms))
   ]);
+}
+
+function updateMarketTabsUI() {
+  ["TW", "US"].forEach(k => {
+    const el = document.getElementById(`boMkt_${k}`);
+    if (el) el.className = "mkt-nav-btn" + (activeMarket === k ? " active" : "");
+  });
+  const btn = document.getElementById("boRefreshBtn");
+  if (btn && !isBoLoading) btn.disabled = !activeMarket;
+}
+
+function toggleBoMarket(mkt) {
+  if (isBoLoading) return;
+  if (activeMarket === mkt) {
+    activeMarket = null;
+  } else {
+    activeMarket = mkt;
+    activeGroupFilter = "ALL";
+  }
+  updateMarketTabsUI();
+  if (activeMarket) loadBreakoutData(false);
+  else renderBreakoutView();
 }
 
 function setGroupFilter(key) {
@@ -153,15 +209,15 @@ function evaluateBreakout(spec, s) {
   };
 }
 
-function saveBoCache() {
-  try { localStorage.setItem(BO_CACHE_KEY, JSON.stringify(boState)); } catch (e) {}
+function saveBoCache(mkt, data) {
+  try { localStorage.setItem(BO_CACHE_KEY_PREFIX + mkt, JSON.stringify(data)); } catch (e) {}
 }
 
-function loadBoCache() {
+function loadBoCache(mkt) {
   try {
-    const d = JSON.parse(localStorage.getItem(BO_CACHE_KEY) || "null");
+    const d = JSON.parse(localStorage.getItem(BO_CACHE_KEY_PREFIX + mkt) || "null");
     if (d && Array.isArray(d.items) && d.items.length > 0) {
-      boState = d;
+      boStore[mkt] = d;
       return true;
     }
   } catch (e) {}
@@ -169,8 +225,10 @@ function loadBoCache() {
 }
 
 async function loadBreakoutData(force = false) {
-  if (isBoLoading) return;
-  if (!force && (boState.items.length > 0 || loadBoCache())) {
+  if (isBoLoading || !activeMarket) return;
+  const mkt = activeMarket;
+
+  if (!force && (boStore[mkt] || loadBoCache(mkt))) {
     renderBreakoutView();
     return;
   }
@@ -179,16 +237,19 @@ async function loadBreakoutData(force = false) {
   const btn = document.getElementById("boRefreshBtn");
   btn.disabled = true;
   btn.innerText = "⏳ 掃描中...";
+  document.getElementById("boFilterBar").innerHTML = "";
+  document.getElementById("boGroupsArea").innerHTML = `<div class="card">⏳ 正在掃描${mkt === "TW" ? "台股" : "美股"}飆股動能標的...</div>`;
 
+  const pool = BO_POOLS[mkt];
   const results = [];
   let done = 0;
-  for (let i = 0; i < BO_POOL.length; i += 4) {
-    const batch = BO_POOL.slice(i, i + 4);
+  for (let i = 0; i < pool.length; i += 4) {
+    const batch = pool.slice(i, i + 4);
     const res = await Promise.all(
       batch.map(spec =>
         withTimeout(fetchStockHistoryAndQuote(spec.symbol), 8000).then(s => {
           done++;
-          btn.innerText = `⏳ 掃描 ${done}/${BO_POOL.length}`;
+          btn.innerText = `⏳ 掃描 ${done}/${pool.length}`;
           return s ? evaluateBreakout(spec, s) : null;
         })
       )
@@ -196,12 +257,12 @@ async function loadBreakoutData(force = false) {
     res.forEach(x => { if (x) results.push(x); });
   }
 
-  boState.items = results;
-  boState.updatedAt = new Date().toLocaleString("zh-TW", { hour12: false });
-  saveBoCache();
+  const finalData = { items: results, updatedAt: new Date().toLocaleString("zh-TW", { hour12: false }) };
+  boStore[mkt] = finalData;
+  if (results.length > 0) saveBoCache(mkt, finalData);
 
   isBoLoading = false;
-  btn.disabled = false;
+  btn.disabled = !activeMarket;
   btn.innerText = "⚡ 更新飆股掃描 (0點數)";
   renderBreakoutView();
 }
@@ -211,23 +272,31 @@ function renderBreakoutView() {
   const filterBar = document.getElementById("boFilterBar");
   const area = document.getElementById("boGroupsArea");
 
-  if (hintEl) hintEl.innerText = boState.updatedAt ? `快取：${boState.updatedAt}（F5不重抓）` : "";
-
-  if (!boState.items.length) {
+  if (!activeMarket) {
+    if (hintEl) hintEl.innerText = "";
     filterBar.innerHTML = "";
-    area.innerHTML = `<div class="card">${isBoLoading ? "⏳ 正在掃描台美股動能標的..." : "⚠️ 尚未取得資料，請點擊右上角「⚡ 更新飆股掃描」。"}</div>`;
+    area.innerHTML = `<div class="mode-placeholder">👆 點選上方「🇹🇼 台股飆股」或「🇺🇸 美股飆股」，即可展開依進出提示狀態分類的清單</div>`;
+    return;
+  }
+
+  const data = boStore[activeMarket];
+  if (hintEl) hintEl.innerText = data?.updatedAt ? `快取：${data.updatedAt}（F5不重抓）` : "";
+
+  if (!data || !data.items.length) {
+    filterBar.innerHTML = "";
+    area.innerHTML = `<div class="card">${isBoLoading ? "⏳ 正在掃描中..." : "⚠️ 尚未取得資料，請點擊右上角「⚡ 更新飆股掃描」。"}</div>`;
     return;
   }
 
   const buckets = STATUS_GROUPS.map(g => ({
     ...g,
-    items: boState.items
+    items: data.items
       .filter(it => it.statusKey === g.key)
       .sort((a, b) => b.pct - a.pct)
   }));
 
   filterBar.innerHTML = [
-    `<button class="filter-btn ${activeGroupFilter === "ALL" ? "active" : ""}" onclick="setGroupFilter('ALL')">全部 (${boState.items.length})</button>`,
+    `<button class="filter-btn ${activeGroupFilter === "ALL" ? "active" : ""}" onclick="setGroupFilter('ALL')">全部 (${data.items.length})</button>`,
     ...buckets.map(b =>
       `<button class="filter-btn ${activeGroupFilter === b.key ? "active" : ""}" onclick="setGroupFilter('${b.key}')">${b.label.split("（")[0]} (${b.items.length})</button>`
     )
@@ -306,6 +375,7 @@ function renderBreakoutView() {
 }
 
 renderTopNav("BREAKOUT");
+updateMarketTabsUI();
 loadBreakoutData(false);
 </script>
 </body>
