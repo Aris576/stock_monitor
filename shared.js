@@ -95,11 +95,11 @@ function renderTopNav(activeKey) {
   const navItems = [
     { key: "QUOTE",     href: "index.html",     label: "📊 即時行情",     cls: "active-emerald" },
     { key: "PORTFOLIO", href: "portfolio.html", label: "💼 持倉狀態",     cls: "active-cyan" },
-    { key: "CRYPTO",    href: "crypto.html",    label: "🪙 加密貨幣",     cls: "active-amber" },
     { key: "SINGLE",    href: "single.html",    label: "🔍 個股診斷",     cls: "active-purple" },
     { key: "BREAKOUT",  href: "breakout.html",  label: "🚀 飆股分析",     cls: "active-rose" },
     { key: "STRATEGY",  href: "strategy.html",  label: "🇹🇼🇺🇸 策略分析", cls: "active" },
-    { key: "GURU",      href: "guru.html",      label: "🏆 名人持倉",     cls: "active-gold" }
+    { key: "GURU",      href: "guru.html",      label: "🏆 名人持倉",     cls: "active-gold" },
+    { key: "CRYPTO",    href: "crypto.html",    label: "🪙 加密貨幣",     cls: "active-amber" }
   ];
   const linksHtml = navItems.map(it =>
     `<a href="${it.href}" class="nav-link ${activeKey === it.key ? it.cls : ""}">${it.label}</a>`
