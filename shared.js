@@ -115,6 +115,69 @@ function renderTopNav(activeKey) {
   }
 }
 
+/* ================= 🔎 智慧搜尋代號庫（供持倉狀態與個股診斷共用） ================= */
+const BUILTIN_SEARCH_DIR = [
+  { code: "2330", symbol: "2330.TW", name: "台積電", market: "TW" },
+  { code: "2454", symbol: "2454.TW", name: "聯發科", market: "TW" },
+  { code: "2317", symbol: "2317.TW", name: "鴻海", market: "TW" },
+  { code: "2308", symbol: "2308.TW", name: "台達電", market: "TW" },
+  { code: "2382", symbol: "2382.TW", name: "廣達", market: "TW" },
+  { code: "3037", symbol: "3037.TW", name: "欣興", market: "TW" },
+  { code: "6282", symbol: "6282.TW", name: "康舒", market: "TW" },
+  { code: "2881", symbol: "2881.TW", name: "富邦金", market: "TW" },
+  { code: "2882", symbol: "2882.TW", name: "國泰金", market: "TW" },
+  { code: "2891", symbol: "2891.TW", name: "中信金", market: "TW" },
+  { code: "2885", symbol: "2885.TW", name: "元大金", market: "TW" },
+  { code: "2845", symbol: "2845.TW", name: "遠東銀", market: "TW" },
+  { code: "0050", symbol: "0050.TW", name: "元大台灣50", market: "TW" },
+  { code: "0056", symbol: "0056.TW", name: "元大高股息", market: "TW" },
+  { code: "00878", symbol: "00878.TW", name: "國泰永續高股息", market: "TW" },
+  { code: "00919", symbol: "00919.TW", name: "群益台灣精選高息", market: "TW" },
+  { code: "IEF",  symbol: "IEF",  name: "美國7-10年公債 ETF", market: "US" },
+  { code: "UUP",  symbol: "UUP",  name: "美元指數 ETF", market: "US" },
+  { code: "VIXY", symbol: "VIXY", name: "短期VIX期貨 ETF", market: "US" },
+  { code: "GLD",  symbol: "GLD",  name: "SPDR黃金 ETF", market: "US" },
+  { code: "NVDA", symbol: "NVDA", name: "輝達 NVIDIA", market: "US" },
+  { code: "AAPL", symbol: "AAPL", name: "蘋果 Apple", market: "US" },
+  { code: "MSFT", symbol: "MSFT", name: "微軟 Microsoft", market: "US" },
+  { code: "SPY",  symbol: "SPY",  name: "標普500 ETF", market: "US" },
+  { code: "QQQ",  symbol: "QQQ",  name: "納斯達克100 ETF", market: "US" }
+];
+
+const SMART_DIR_CACHE_KEY = "smart_search_dir_v1";
+
+async function getSmartSearchDirectory() {
+  try {
+    const cached = JSON.parse(localStorage.getItem(SMART_DIR_CACHE_KEY) || "null");
+    if (Array.isArray(cached) && cached.length >= 200) return cached;
+  } catch (e) {}
+
+  const map = new Map();
+  BUILTIN_SEARCH_DIR.forEach(x => map.set(x.symbol, x));
+
+  try {
+    const resp = await fetch("https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo");
+    if (resp.ok) {
+      const rows = (await resp.json())?.data || [];
+      rows.forEach(r => {
+        if (/^\d{4,6}[A-Z]?$/.test(r.stock_id) && r.stock_name) {
+          const suffix = r.type === "tpex" ? ".TWO" : ".TW";
+          const sym = `${r.stock_id}${suffix}`;
+          if (!map.has(sym)) {
+            map.set(sym, { code: r.stock_id, symbol: sym, name: r.stock_name.trim(), market: "TW" });
+          }
+        }
+      });
+    }
+  } catch (e) {}
+
+  const list = Array.from(map.values());
+  if (list.length >= 200) {
+    try { localStorage.setItem(SMART_DIR_CACHE_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  return list;
+}
+
 /* ================= ⭐ 我的最愛跨頁共用讀寫 ================= */
 const DEFAULT_FAVORITES = [
   { symbol: "6282.TW", name: "康舒" },
@@ -257,4 +320,20 @@ async function fetchTwPeRatio(bareCode) {
     const last = rows[rows.length - 1];
     return Number(last.PER) > 0 ? { per: Math.round(Number(last.PER) * 100) / 100, pbr: Number(last.PBR) || null, dy: Number(last.dividend_yield) ?? null } : null;
   } catch (e) { return null; }
+}
+
+async function fetchTwAnnualDividend(bareCode) {
+  try {
+    const startDt = new Date(Date.now() - 400 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+    const resp = await fetch(`https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockDividend&data_id=${encodeURIComponent(bareCode)}&start_date=${startDt}`);
+    if (!resp.ok) return 0;
+    const rows = (await resp.json())?.data || [];
+    if (!rows.length) return 0;
+    let sum = 0;
+    rows.forEach(r => {
+      const cash = Number(r.CashEarningsDistribution || 0) + Number(r.CashStatutorySurplus || 0);
+      if (cash > 0) sum += cash;
+    });
+    return Math.round(sum * 100) / 100;
+  } catch (e) { return 0; }
 }
