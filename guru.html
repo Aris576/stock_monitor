@@ -1,4 +1,15 @@
-<!-- ================= 🌐 國際指標總經燈號與多週期推演（按 F5 不重抓） ================= -->
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>名人持倉｜台美股策略控制台</title>
+<script src="shared.js"></script>
+</head>
+<body>
+<div class="container">
+  <div id="topNavContainer"></div>
+  <!-- ================= 🌐 國際指標總經燈號與多週期推演（按 F5 不重抓） ================= -->
 <style>
   .macro-panel {
     background: linear-gradient(135deg, #132238 0%, #1e293b 100%);
@@ -291,3 +302,24 @@ function renderMacroPanel() {
 
 loadMacroIndicators(false);
 </script>
+  <div id="guruArea"></div>
+</div>
+<script>
+const GURUS = [
+  { name: "八大官股行庫（台股國家隊護盤）", level: "78% 股票 / 22% 現金", picks: "2330 台積電、0050、00919、兆豐金", note: "外資大賣超時逆勢低接護盤，大盤反彈時逢高調節。" },
+  { name: "台股投信年底作帳主力", level: "88% 股票 / 12% 現金", picks: "3037 欣興、2308 台達電、2891 中信金、2885 元大金", note: "鎖定 AI 上游載板與高殖利率金控進行作帳。" },
+  { name: "全球央行購金聯盟 (WGC)", level: "82% 配置 / 連25月增持", picks: "實體黃金儲備、GLD 黃金 ETF", note: "趁金價回檔持續吸納，為黃金提供長線底部支撐。" },
+  { name: "華倫·巴菲特 (波克夏)", level: "46% 股票 / 54% 現金", picks: "AAPL 蘋果、AXP 美國運通、OXY 西方石油", note: "維持高現金防禦水位，完全呼應第三水庫預備金紀律。" }
+];
+
+document.getElementById("guruArea").innerHTML = GURUS.map(g => `
+  <div class="card">
+    <h2>🏆 ${g.name}</h2>
+    <div><strong>配置水位：</strong><span class="gold-text">${g.level}</span> ｜ <strong>核心重倉：</strong>${g.picks}</div>
+    <div style="margin-top:8px; color:#cbd5e1; font-size:0.88rem;">💡 ${g.note}</div>
+  </div>
+`).join("");
+renderTopNav("GURU");
+</script>
+</body>
+</html>
