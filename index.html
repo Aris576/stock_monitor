@@ -3,987 +3,313 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>即時行情與策略控制台</title>
+<title>即時行情｜台美股策略控制台</title>
 <script src="shared.js"></script>
 <style>
-  .qt-summary-banner { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border: 1px solid rgba(16, 185, 129, 0.45); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
-  .qt-summary-banner.leader-banner { border-color: rgba(245, 158, 11, 0.55); background: linear-gradient(135deg, #271f10 0%, #0f172a 100%); }
-  .qt-rank-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin-top: 10px; }
-  .qt-rank-card { background: #0f172a; border: 1px solid #334155; border-radius: 9px; padding: 9px 11px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
-  .qt-rank-card:hover { border-color: #10b981; }
-  .qt-rank-top { display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 0.88rem; }
-  .qt-movers-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
-  .qt-sector-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-  .qt-pill { background: #1e293b; color: #94a3b8; border: 1px solid #334155; padding: 6px 11px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
-  .qt-pill.active { background: #059669; color: #ffffff; border-color: #10b981; }
-
-  /* 市場與龍頭股分頁切換列（點了顯示、再點一次收合） */
-  .mkt-nav-tabs {
-    display: flex; gap: 6px; background: #1e293b; padding: 5px;
-    border-radius: 10px; border: 1px solid #334155; flex-wrap: wrap;
-    flex: 1; min-width: 260px;
-  }
-  .mkt-nav-btn {
-    background: transparent; color: #94a3b8; border: none; padding: 8px 14px;
-    border-radius: 7px; font-size: 0.88rem; font-weight: bold; cursor: pointer;
-    transition: 0.2s; white-space: nowrap; flex: 1 1 auto; text-align: center;
-  }
-  .mkt-nav-btn:hover { color: #f8fafc; background: rgba(255,255,255,0.06); }
-  .mkt-nav-btn.active { background: #059669; color: #ffffff; }
-  .mkt-nav-btn.active-leader { background: #d97706; color: #ffffff; }
-  .sync-meta { font-size: 0.78rem; color: #94a3b8; }
-  .mode-placeholder {
-    background: #1e293b; border: 1px dashed #475569; border-radius: 10px;
-    padding: 18px 14px; color: #94a3b8; font-size: 0.88rem; text-align: center;
-    margin-bottom: 14px;
-  }
-
-  /* 🏆 個股診斷綜合評分 Top 20 專屬樣式（預設收合、點了才展開） */
-  .diag-top20-card { background: linear-gradient(135deg, #132238 0%, #1e293b 100%); border: 1px solid rgba(56, 189, 248, 0.55); border-radius: 12px; padding: 14px; margin-bottom: 16px; }
-  .top20-toggle-bar {
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    cursor: pointer; user-select: none; padding: 2px 0;
-  }
-  .top20-toggle-bar:hover .top20-title { color: #7dd3fc; }
-  .top20-title { font-size: 1.02rem; font-weight: 800; color: #38bdf8; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-  .top20-state-pill {
-    font-size: 0.78rem; color: #e0f2fe; font-weight: 700; white-space: nowrap;
-    background: rgba(2, 132, 199, 0.25); border: 1px solid rgba(56, 189, 248, 0.5);
-    padding: 4px 10px; border-radius: 999px;
-  }
-  .top20-body { margin-top: 10px; padding-top: 10px; border-top: 1px solid #334155; overflow-x: auto; }
-  .diag-top20-card table th, .diag-top20-card table td { white-space: normal; padding: 9px 6px; font-size: 0.85rem; }
-  .score-badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-weight: 800; font-size: 0.82rem; }
-  .sc-high { background: rgba(74, 222, 128, 0.18); color: #4ade80; border: 1px solid #4ade80; }
-  .sc-mid  { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid #38bdf8; }
-  .sc-low  { background: rgba(251, 191, 36, 0.18); color: #fbbf24; border: 1px solid #fbbf24; }
-  .mini-bar { width: 100%; height: 6px; background: #334155; border-radius: 999px; overflow: hidden; margin-top: 4px; }
-  .mini-fill { height: 100%; border-radius: 999px; }
-
-  @media (max-width: 960px) {
-    .qt-movers-grid { grid-template-columns: 1fr; }
-    .qt-rank-grid { grid-template-columns: 1fr 1fr; }
-
-    .diag-top20-card table,
-    .diag-top20-card thead,
-    .diag-top20-card tbody,
-    .diag-top20-card th,
-    .diag-top20-card td,
-    .diag-top20-card tr { display: block; width: 100%; }
-
-    .diag-top20-card thead { display: none; }
-
-    .diag-top20-card tbody tr {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 7px;
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 11px;
-      margin-bottom: 10px;
-    }
-
-    .diag-top20-card tbody td:nth-child(1),
-    .diag-top20-card tbody td:nth-child(2) {
-      border-bottom: 1px solid #1e293b;
-      padding: 0 0 8px 0;
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 5px;
-    }
-    .diag-top20-card tbody td:nth-child(2) { justify-content: flex-end; text-align: right; }
-
-    .diag-top20-card tbody td:nth-child(3),
-    .diag-top20-card tbody td:nth-child(4),
-    .diag-top20-card tbody td:nth-child(5),
-    .diag-top20-card tbody td:nth-child(6),
-    .diag-top20-card tbody td:nth-child(7) {
-      background: #162032;
-      border: 1px solid #1e293b;
-      border-radius: 7px;
-      padding: 6px 9px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .diag-top20-card tbody td:nth-child(3)::before { content: "現價 (漲跌)"; color: #94a3b8; font-size: 0.72rem; }
-    .diag-top20-card tbody td:nth-child(4)::before { content: "箱體位階 (60日 / 120日)"; color: #94a3b8; font-size: 0.72rem; }
-    .diag-top20-card tbody td:nth-child(5)::before { content: "本益比 (P/E) 估值"; color: #94a3b8; font-size: 0.72rem; }
-    .diag-top20-card tbody td:nth-child(6)::before { content: "🟢 建議低吸買區"; color: #94a3b8; font-size: 0.72rem; }
-    .diag-top20-card tbody td:nth-child(7)::before { content: "操作訊號"; color: #94a3b8; font-size: 0.72rem; }
-
-    .diag-top20-card tbody td:nth-child(8) {
-      grid-column: 1 / -1;
-      display: flex;
-      gap: 8px;
-      padding: 4px 0 0 0;
-      border: none;
-    }
-    .diag-top20-card tbody td:nth-child(8) button,
-    .diag-top20-card tbody td:nth-child(8) a {
-      flex: 1;
-      text-align: center;
-      padding: 8px;
-    }
-  }
+  .idx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .idx-box { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 12px 14px; }
+  .idx-name { font-size: 0.8rem; color: #94a3b8; }
+  .idx-val { font-size: 1.25rem; font-weight: 800; color: #f8fafc; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .idx-chg { font-size: 0.82rem; font-weight: 700; margin-top: 2px; }
+  .crypto-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .crypto-mini-card { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 11px 12px; cursor: pointer; }
+  .crypto-mini-card.selected { border-color: #fbbf24; }
+  .crypto-chart-wrap { width: 100%; height: 190px; background: #0f172a; border: 1px solid #263349; border-radius: 10px; padding: 8px; }
+  canvas#qCryptoCanvas { width: 100%; height: 100%; display: block; }
 </style>
 </head>
 <body>
 <div class="container">
   <div id="topNavContainer"></div>
 
-  <!-- 選項切換（預設台股市場；龍頭股已併入此處；再點一次可收合）＋ 手動刷新 -->
+  <!-- 即時行情市場切換列：台股 / 美股 / Crypto（放最後面） -->
   <div class="control-box" style="justify-content:space-between;">
-    <nav class="mkt-nav-tabs" id="mktNavTabs">
-      <button class="mkt-nav-btn active" id="mktBtn_TW" onclick="toggleMarket('TW')">🇹🇼 台股市場</button>
-      <button class="mkt-nav-btn" id="mktBtn_US" onclick="toggleMarket('US')">🇺🇸 美股市場</button>
-      <button class="mkt-nav-btn" id="mktBtn_LEADER" onclick="toggleMarket('LEADER')">👑 龍頭股</button>
-    </nav>
+    <div class="market-tabs" id="quoteMarketTabs">
+      <button class="nav-link active-emerald" id="qTabTW" onclick="switchQuoteMarket('TW')">🇹🇼 台股</button>
+      <button class="nav-link" id="qTabUS" onclick="switchQuoteMarket('US')">🇺🇸 美股</button>
+      <button class="nav-link" id="qTabCRYPTO" onclick="switchQuoteMarket('CRYPTO')">🪙 Crypto</button>
+    </div>
     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-      <span id="updatedMeta" class="sync-meta"></span>
-      <button id="refreshBtn" class="btn btn-green" onclick="refreshCurrentMarket()">⚡ 刷新即時行情 (0點數)</button>
+      <span id="quoteUpdatedHint" style="font-size:0.78rem; color:#94a3b8;"></span>
+      <button id="quoteRefreshBtn" class="btn btn-green" onclick="refreshCurrentQuoteTab(true)">⚡ 更新行情</button>
     </div>
   </div>
 
-  <!-- 台股類股篩選列（僅台股模式顯示） -->
-  <div id="twControlsWrap">
-    <div class="control-box">
-      <select id="sectorSelect" onchange="onSelectSector()" style="flex:1; min-width:240px;">
-        <option value="ALL">🌐 全部上市類股總覽（全市場強弱排行 ＋ 領漲／領跌榜 ＋ 診斷評分 Top 20）</option>
-      </select>
-    </div>
-    <div class="qt-sector-pills" id="sectorPills"></div>
-  </div>
-
-  <!-- 1. 即時行情總覽（台股 / 美股 / 龍頭股） -->
-  <div id="quoteOverviewArea"></div>
-
-  <!-- 2. 個股診斷綜合評分排行 Top 20（預設收合、點了才展開） -->
-  <div id="diagTop20Area"></div>
-
-  <!-- 3. 類股細項列表 -->
-  <div id="sectorDetailArea"></div>
-</div>
-
-<script>
-const TW_CACHE_KEY = "qt_tw_cache_v2";
-const US_CACHE_KEY = "qt_us_cache_v2";
-const LEADER_CACHE_KEY = "qt_leader_cache_v1";
-
-const FALLBACK_SECTORS = {
-  CORE: { label: "🇹🇼 大盤與核心權值", items: [
-    { symbol: "^TWII", name: "台灣加權指數", industry: "大盤指標", isIdx: true },
-    { symbol: "2330.TW", name: "台積電", industry: "半導體" }, { symbol: "2317.TW", name: "鴻海", industry: "AI伺服器" },
-    { symbol: "2454.TW", name: "聯發科", industry: "IC設計" }, { symbol: "2308.TW", name: "台達電", industry: "電源散熱" },
-    { symbol: "2382.TW", name: "廣達", industry: "AI伺服器" }, { symbol: "3037.TW", name: "欣興", industry: "ABF載板" },
-    { symbol: "6282.TW", name: "康舒", industry: "電源管理" }
-  ]},
-  FIN: { label: "🏦 金融金控與高股息 ETF", items: [
-    { symbol: "2881.TW", name: "富邦金", industry: "金控" }, { symbol: "2882.TW", name: "國泰金", industry: "金控" },
-    { symbol: "2891.TW", name: "中信金", industry: "金控" }, { symbol: "2885.TW", name: "元大金", industry: "金控" },
-    { symbol: "2883.TW", name: "凱基金", industry: "金控" }, { symbol: "2845.TW", name: "遠東銀", industry: "銀行" },
-    { symbol: "0050.TW", name: "元大台灣50", industry: "市值ETF" }, { symbol: "00919.TW", name: "群益台灣精選高息", industry: "高息ETF" }
-  ]}
-};
-
-const DIAG_EVAL_POOL = [
-  { symbol: "2330.TW", name: "台積電", industry: "半導體" }, { symbol: "2454.TW", name: "聯發科", industry: "IC設計" },
-  { symbol: "2317.TW", name: "鴻海", industry: "AI伺服器" }, { symbol: "2308.TW", name: "台達電", industry: "電源散熱" },
-  { symbol: "2382.TW", name: "廣達", industry: "AI伺服器" }, { symbol: "3037.TW", name: "欣興", industry: "ABF載板" },
-  { symbol: "6282.TW", name: "康舒", industry: "電源管理" }, { symbol: "2313.TW", name: "華通", industry: "PCB衛星" },
-  { symbol: "3017.TW", name: "奇鋐", industry: "液冷散熱" }, { symbol: "2049.TW", name: "上銀", industry: "機器人" },
-  { symbol: "2303.TW", name: "聯電", industry: "晶圓代工" }, { symbol: "3711.TW", name: "日月光投控", industry: "封測" },
-  { symbol: "3231.TW", name: "緯創", industry: "AI伺服器" }, { symbol: "6669.TW", name: "緯穎", industry: "雲端伺服器" },
-  { symbol: "2345.TW", name: "智邦", industry: "AI網通" }, { symbol: "2383.TW", name: "台光電", industry: "高階CCL" },
-  { symbol: "2881.TW", name: "富邦金", industry: "金控" }, { symbol: "2882.TW", name: "國泰金", industry: "金控" },
-  { symbol: "2891.TW", name: "中信金", industry: "金控" }, { symbol: "2885.TW", name: "元大金", industry: "金控" },
-  { symbol: "2883.TW", name: "凱基金", industry: "金控" }, { symbol: "2845.TW", name: "遠東銀", industry: "銀行" },
-  { symbol: "2886.TW", name: "兆豐金", industry: "公股金控" }, { symbol: "2412.TW", name: "中華電", industry: "電信" },
-  { symbol: "2603.TW", name: "長榮", industry: "貨櫃航運" }, { symbol: "1519.TW", name: "華城", industry: "重電" },
-  { symbol: "0050.TW", name: "元大台灣50", industry: "市值ETF" }, { symbol: "00919.TW", name: "群益台灣精選高息", industry: "高息ETF" },
-  { symbol: "00878.TW", name: "國泰永續高股息", industry: "高息ETF" }, { symbol: "0056.TW", name: "元大高股息", industry: "高息ETF" }
-];
-
-const US_SECTORS = [
-  { key: "US_IDX", label: "🇺🇸 美股主要指數", items: [
-    { symbol: "^GSPC", name: "S&P 500 指數", industry: "大盤指數", isIdx: true },
-    { symbol: "^NDX",  name: "那斯達克 100", industry: "科技指數", isIdx: true }
-  ]},
-  { key: "US_AI", label: "🤖 AI / 半導體核心", items: [
-    { symbol: "NVDA", name: "輝達 NVIDIA", industry: "GPU/AI" },
-    { symbol: "AVGO", name: "博通 Broadcom", industry: "ASIC/網通" },
-    { symbol: "AMD",  name: "超微 AMD", industry: "CPU/GPU" },
-    { symbol: "TSM",  name: "台積電 ADR", industry: "晶圓代工" },
-    { symbol: "MU",   name: "美光 Micron", industry: "記憶體" }
-  ]},
-  { key: "US_TECH", label: "💻 科技巨頭 / 平台", items: [
-    { symbol: "AAPL",  name: "蘋果 Apple", industry: "消費電子" },
-    { symbol: "MSFT",  name: "微軟 Microsoft", industry: "雲端/AI" },
-    { symbol: "GOOGL", name: "谷歌 Alphabet", industry: "搜尋/雲端" },
-    { symbol: "AMZN",  name: "亞馬遜 Amazon", industry: "電商/AWS" },
-    { symbol: "META",  name: "Meta 臉書", industry: "社群廣告" },
-    { symbol: "TSLA",  name: "特斯拉 Tesla", industry: "電動車/AI" }
-  ]},
-  { key: "US_ETF", label: "🌐 美股大盤 / 產業 ETF", items: [
-    { symbol: "SPY",  name: "標普500 ETF", industry: "大盤ETF" },
-    { symbol: "QQQ",  name: "納斯達克100 ETF", industry: "科技ETF" },
-    { symbol: "SOXX", name: "費城半導體 ETF", industry: "半導體ETF" }
-  ]}
-];
-
-const LEADER_GROUPS = [
-  { key: "TW_SEMI", label: "👑 台股半導體 / AI 龍頭", market: "TW", items: [
-    { symbol: "2330.TW", name: "台積電", industry: "晶圓代工龍頭" },
-    { symbol: "2454.TW", name: "聯發科", industry: "IC設計龍頭" },
-    { symbol: "2317.TW", name: "鴻海", industry: "電子代工/AI伺服器" },
-    { symbol: "2308.TW", name: "台達電", industry: "電源管理龍頭" },
-    { symbol: "2382.TW", name: "廣達", industry: "AI伺服器龍頭" },
-    { symbol: "3711.TW", name: "日月光投控", industry: "封測龍頭" }
-  ]},
-  { key: "TW_FIN_DEF", label: "🏦 台股金融 / 傳產 / 電信龍頭", market: "TW", items: [
-    { symbol: "2881.TW", name: "富邦金", industry: "民營金控龍頭" },
-    { symbol: "2882.TW", name: "國泰金", industry: "壽險金控龍頭" },
-    { symbol: "2891.TW", name: "中信金", industry: "消金銀行龍頭" },
-    { symbol: "2885.TW", name: "元大金", industry: "證券金控龍頭" },
-    { symbol: "2412.TW", name: "中華電", industry: "電信防禦龍頭" },
-    { symbol: "2603.TW", name: "長榮", industry: "貨櫃航運龍頭" }
-  ]},
-  { key: "US_LEADERS", label: "🇺🇸 美股 AI / 科技巨頭龍頭", market: "US", items: [
-    { symbol: "NVDA",  name: "輝達 NVIDIA", industry: "AI晶片龍頭" },
-    { symbol: "AAPL",  name: "蘋果 Apple", industry: "消費電子龍頭" },
-    { symbol: "MSFT",  name: "微軟 Microsoft", industry: "雲端軟體龍頭" },
-    { symbol: "GOOGL", name: "谷歌 Alphabet", industry: "搜尋廣告龍頭" },
-    { symbol: "AMZN",  name: "亞馬遜 Amazon", industry: "電商雲端龍頭" },
-    { symbol: "META",  name: "Meta 臉書", industry: "社群平台龍頭" },
-    { symbol: "AVGO",  name: "博通 Broadcom", industry: "網通ASIC龍頭" },
-    { symbol: "TSLA",  name: "特斯拉 Tesla", industry: "電動車龍頭" }
-  ]}
-];
-
-let currentMarket = "TW";   // 預設顯示台股市場
-let currentSector = "ALL";
-let isTop20Open = false;    // 預設收合：點了才展開
-let isLoading = false;
-
-let allTwseStocks = [];
-let sectorGroupMap = {};
-let batchQuotes = {};
-let seriesCache = {};
-let top20DiagList = [];
-let updatedTimeStr = "";
-
-let usQuotesMap = {};
-let usUpdatedTimeStr = "";
-
-let leaderQuotesMap = {};
-let leaderUpdatedTimeStr = "";
-
-function updateMarketTabsUI() {
-  const twEl = document.getElementById("mktBtn_TW");
-  const usEl = document.getElementById("mktBtn_US");
-  const ldEl = document.getElementById("mktBtn_LEADER");
-  if (twEl) twEl.className = "mkt-nav-btn" + (currentMarket === "TW" ? " active" : "");
-  if (usEl) usEl.className = "mkt-nav-btn" + (currentMarket === "US" ? " active" : "");
-  if (ldEl) ldEl.className = "mkt-nav-btn" + (currentMarket === "LEADER" ? " active-leader" : "");
-
-  const twCtrl = document.getElementById("twControlsWrap");
-  if (twCtrl) twCtrl.style.display = currentMarket === "TW" ? "block" : "none";
-  const btn = document.getElementById("refreshBtn");
-  if (btn && !isLoading) btn.disabled = !currentMarket;
-  const meta = document.getElementById("updatedMeta");
-  if (meta) {
-    if (currentMarket === "TW" && updatedTimeStr) meta.innerText = `快取：${updatedTimeStr}（F5不重抓）`;
-    else if (currentMarket === "US" && usUpdatedTimeStr) meta.innerText = `快取：${usUpdatedTimeStr}（F5不重抓）`;
-    else if (currentMarket === "LEADER" && leaderUpdatedTimeStr) meta.innerText = `快取：${leaderUpdatedTimeStr}（F5不重抓）`;
-    else meta.innerText = "";
-  }
-}
-
-function toggleMarket(mkt) {
-  if (isLoading) return;
-  if (currentMarket === mkt) {
-    currentMarket = null;
-  } else {
-    currentMarket = mkt;
-    if (mkt === "TW") currentSector = "ALL";
-  }
-  updateMarketTabsUI();
-  if (currentMarket === "TW") initAllQuoteData(false);
-  else if (currentMarket === "US") initUsQuoteData(false);
-  else if (currentMarket === "LEADER") initLeaderData(false);
-  else renderAllSections();
-}
-
-function refreshCurrentMarket() {
-  if (isLoading || !currentMarket) return;
-  if (currentMarket === "TW") initAllQuoteData(true);
-  else if (currentMarket === "US") initUsQuoteData(true);
-  else if (currentMarket === "LEADER") initLeaderData(true);
-}
-
-function toggleTop20() {
-  isTop20Open = !isTop20Open;
-  renderDiagTop20Table();
-}
-
-function selectSector(key) {
-  currentSector = key;
-  const sel = document.getElementById("sectorSelect");
-  if (sel) sel.value = key;
-  renderAllSections();
-}
-
-function onSelectSector() {
-  currentSector = document.getElementById("sectorSelect").value;
-  renderAllSections();
-}
-
-/* 與 single.html 完全相同的「個股診斷綜合評分」計算函式 */
-function calcSingleDiagScoreAndMetrics(item, s, peRaw) {
-  const curr = s.curr;
-  const getBox = (days) => {
-    const subH = [...s.highs.slice(-days)].sort((a, b) => b - a);
-    const subL = [...s.lows.slice(-days)].sort((a, b) => a - b);
-    const trim = days === 60 ? 2 : 3;
-    const bHigh = subH[Math.min(trim, subH.length - 1)] || curr * 1.08;
-    const bLow  = subL[Math.min(trim, subL.length - 1)] || curr * 0.92;
-    const bMid  = (bHigh + bLow) / 2;
-    const posPct = bHigh > bLow ? Math.round(((curr - bLow) / (bHigh - bLow)) * 1000) / 10 : 50;
-    return {
-      bLow: Math.round(bLow * 10) / 10,
-      bHigh: Math.round(bHigh * 10) / 10,
-      buy1: Math.round(bLow * 1.02 * 100) / 100,
-      buy2: Math.round(bLow * 1.008 * 100) / 100,
-      sellMid: Math.round(bMid * 100) / 100,
-      stop: Math.round(bLow * 0.95 * 100) / 100,
-      posPct
-    };
-  };
-
-  const b60 = getBox(60);
-  const b120 = getBox(Math.min(120, s.closes.length));
-  const bare = item.symbol.replace(/\.TWO?$/, "");
-  const isEtf = bare.startsWith("00");
-
-  let buyPeL = 11, buyPeH = 14, sellPeL = 18, sellPeH = 22;
-  if (["2330", "2454", "3037", "3661", "3017", "2383", "2049"].includes(bare)) {
-    buyPeL = 15; buyPeH = 18; sellPeL = 26; sellPeH = 32;
-  } else if (["2881", "2882", "2883", "2885", "2886", "2891", "2845", "2412", "1216"].includes(bare)) {
-    buyPeL = 10; buyPeH = 12; sellPeL = 15; sellPeH = 18;
-  }
-
-  let curPe = null;
-  let peStatusText = "ETF 成分股";
-  if (!isEtf) {
-    curPe = peRaw?.per || Math.round((buyPeL + (b120.posPct / 100) * (sellPeH - buyPeL)) * 10) / 10;
-    if (curPe <= buyPeH) peStatusText = `${curPe}倍 (🟢低估便宜)`;
-    else if (curPe >= sellPeL) peStatusText = `${curPe}倍 (🔴高估警戒)`;
-    else peStatusText = `${curPe}倍 (🟡合理區間)`;
-  }
-
-  let score = 50 + (b60.posPct <= 25 ? 22 : (b60.posPct >= 75 ? -18 : 5)) + (b120.posPct <= 35 ? 12 : 0);
-  if (!isEtf && curPe) {
-    if (curPe <= buyPeH) score += 15;
-    else if (curPe >= sellPeL) score -= 14;
-  } else if (isEtf) {
-    score += 8;
-  }
-  score = Math.max(15, Math.min(95, Math.round(score)));
-
-  let actionTag = "⏳ 箱體中段等待拉回";
-  if (curr <= b60.stop) actionTag = "🚨 破底停損警戒";
-  else if (curr <= b60.buy1) actionTag = "🟢 箱底低吸買區";
-  else if (curr >= b60.sellMid) actionTag = "🟠 中軸以上高拋帶";
-
-  return {
-    symbol: item.symbol,
-    name: item.name,
-    industry: item.industry || "上市",
-    curr,
-    diff: s.diff,
-    pct: s.pct,
-    b60,
-    b120,
-    peStatusText,
-    buyZone: `${b60.buy2} ~ ${b60.buy1}`,
-    sellMid: b60.sellMid,
-    actionTag,
-    score
-  };
-}
-
-function saveTwCache() {
-  try {
-    localStorage.setItem(TW_CACHE_KEY, JSON.stringify({
-      allTwseStocks, sectorGroupMap, batchQuotes, top20DiagList, updatedTimeStr
-    }));
-  } catch (e) {}
-}
-
-function loadTwCache() {
-  try {
-    const d = JSON.parse(localStorage.getItem(TW_CACHE_KEY) || "null");
-    if (d && d.batchQuotes && Object.keys(d.batchQuotes).length > 0) {
-      allTwseStocks = d.allTwseStocks || [];
-      sectorGroupMap = d.sectorGroupMap || {};
-      batchQuotes = d.batchQuotes || {};
-      top20DiagList = d.top20DiagList || [];
-      updatedTimeStr = d.updatedTimeStr || "";
-      return true;
-    }
-  } catch (e) {}
-  return false;
-}
-
-async function initAllQuoteData(force = false) {
-  if (!force) {
-    if (Object.keys(batchQuotes).length > 0 || loadTwCache()) {
-      updateMarketTabsUI();
-      renderAllSections();
-      return;
-    }
-  }
-
-  isLoading = true;
-  const btn = document.getElementById("refreshBtn");
-  if (btn) { btn.disabled = true; btn.innerText = "⏳ 同步即時行情與評分中..."; }
-
-  document.getElementById("quoteOverviewArea").innerHTML = `<div class="card">⏳ 正在載入台灣證交所全上市即時行情與「個股診斷綜合評分 Top 20」...</div>`;
-
-  try {
-    const infoResp = await fetch("https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo");
-    if (infoResp.ok) {
-      const rows = (await infoResp.json())?.data || [];
-      const seen = new Set();
-      allTwseStocks = [];
-      sectorGroupMap = {};
-      rows.forEach(r => {
-        if (r.type === "twse" && /^\d{4}[A-Z]?$/.test(r.stock_id) && !seen.has(r.stock_id)) {
-          seen.add(r.stock_id);
-          const ind = (r.industry_category || "其他上市").trim();
-          const obj = { code: r.stock_id, symbol: `${r.stock_id}.TW`, name: r.stock_name.trim(), industry: ind, cSym: `TWS:${r.stock_id}:STOCK` };
-          allTwseStocks.push(obj);
-          (sectorGroupMap[ind] = sectorGroupMap[ind] || []).push(obj);
-        }
-      });
-
-      if (allTwseStocks.length >= 800) {
-        const allSyms = ["TWS:TSE01:INDEX", ...allTwseStocks.map(x => x.cSym)];
-        for (let i = 0; i < allSyms.length; i += 80) {
-          const chunk = allSyms.slice(i, i + 80);
-          const qResp = await fetch(`https://ws.api.cnyes.com/ws/api/v1/quote/quotes/${chunk.map(encodeURIComponent).join(",")}`, { cache: "no-store" }).catch(() => null);
-          if (qResp && qResp.ok) {
-            const qArr = (await qResp.json())?.data || [];
-            qArr.forEach(q => {
-              if (q["0"] && Number(q["6"]) > 0) {
-                batchQuotes[q["0"]] = {
-                  price: Math.round(Number(q["6"]) * 100) / 100,
-                  diff: Math.round(Number(q["11"] || 0) * 100) / 100,
-                  pct: Math.round(Number(q["56"] || 0) * 100) / 100,
-                  vol: Number(q["800001"] || 0)
-                };
-              }
-            });
-          }
-        }
-      }
-    }
-  } catch (e) {}
-
-  buildMenus();
-
-  const candidateMap = new Map();
-  DIAG_EVAL_POOL.forEach(it => candidateMap.set(it.symbol, it));
-  allTwseStocks
-    .filter(st => batchQuotes[st.cSym] && batchQuotes[st.cSym].vol >= 1500 && Math.abs(batchQuotes[st.cSym].pct) >= 1.5)
-    .sort((a, b) => batchQuotes[b.cSym].vol - batchQuotes[a.cSym].vol)
-    .slice(0, 15)
-    .forEach(st => { if (!candidateMap.has(st.symbol)) candidateMap.set(st.symbol, st); });
-
-  const evalList = Array.from(candidateMap.values());
-  const scoredItems = [];
-
-  for (let i = 0; i < evalList.length; i += 8) {
-    const batch = evalList.slice(i, i + 8);
-    const resArr = await Promise.all(batch.map(async (it) => {
-      const s = (!force && seriesCache[it.symbol]) ? seriesCache[it.symbol] : await fetchStockHistoryAndQuote(it.symbol);
-      if (!s || !s.highs || s.highs.length < 20) return null;
-      seriesCache[it.symbol] = s;
-      const bare = it.symbol.replace(/\.TWO?$/, "");
-      const peRaw = bare.startsWith("00") ? null : await fetchTwPeRatio(bare);
-      return calcSingleDiagScoreAndMetrics(it, s, peRaw);
-    }));
-    resArr.forEach(r => { if (r) scoredItems.push(r); });
-  }
-
-  scoredItems.sort((a, b) => b.score - a.score || a.b60.posPct - b.b60.posPct);
-  top20DiagList = scoredItems.slice(0, 20);
-  updatedTimeStr = new Date().toLocaleString("zh-TW", { hour12: false });
-  saveTwCache();
-
-  isLoading = false;
-  if (btn) { btn.disabled = false; btn.innerText = "⚡ 刷新即時行情 (0點數)"; }
-  updateMarketTabsUI();
-  renderAllSections();
-}
-
-function saveUsCache() {
-  try { localStorage.setItem(US_CACHE_KEY, JSON.stringify({ usQuotesMap, usUpdatedTimeStr })); } catch (e) {}
-}
-
-function loadUsCache() {
-  try {
-    const d = JSON.parse(localStorage.getItem(US_CACHE_KEY) || "null");
-    if (d && d.usQuotesMap && Object.keys(d.usQuotesMap).length > 0) {
-      usQuotesMap = d.usQuotesMap;
-      usUpdatedTimeStr = d.usUpdatedTimeStr || "";
-      return true;
-    }
-  } catch (e) {}
-  return false;
-}
-
-async function initUsQuoteData(force = false) {
-  if (!force) {
-    if (Object.keys(usQuotesMap).length > 0 || loadUsCache()) {
-      updateMarketTabsUI();
-      renderAllSections();
-      return;
-    }
-  }
-
-  isLoading = true;
-  const btn = document.getElementById("refreshBtn");
-  if (btn) { btn.disabled = true; btn.innerText = "⏳ 同步美股行情中..."; }
-  document.getElementById("quoteOverviewArea").innerHTML = `<div class="card">⏳ 正在同步美股主要指數與大分類即時行情...</div>`;
-  document.getElementById("diagTop20Area").innerHTML = "";
-  document.getElementById("sectorDetailArea").innerHTML = "";
-
-  const allUsItems = US_SECTORS.flatMap(g => g.items);
-  for (let i = 0; i < allUsItems.length; i += 4) {
-    const batch = allUsItems.slice(i, i + 4);
-    await Promise.all(batch.map(async (it) => {
-      const s = await fetchStockHistoryAndQuote(it.symbol);
-      if (s) usQuotesMap[it.symbol] = { curr: s.curr, diff: s.diff, pct: s.pct };
-    }));
-  }
-
-  usUpdatedTimeStr = new Date().toLocaleString("zh-TW", { hour12: false });
-  saveUsCache();
-
-  isLoading = false;
-  if (btn) { btn.disabled = false; btn.innerText = "⚡ 刷新即時行情 (0點數)"; }
-  updateMarketTabsUI();
-  renderAllSections();
-}
-
-function saveLeaderCache() {
-  try { localStorage.setItem(LEADER_CACHE_KEY, JSON.stringify({ leaderQuotesMap, leaderUpdatedTimeStr })); } catch (e) {}
-}
-
-function loadLeaderCache() {
-  try {
-    const d = JSON.parse(localStorage.getItem(LEADER_CACHE_KEY) || "null");
-    if (d && d.leaderQuotesMap && Object.keys(d.leaderQuotesMap).length > 0) {
-      leaderQuotesMap = d.leaderQuotesMap;
-      leaderUpdatedTimeStr = d.leaderUpdatedTimeStr || "";
-      return true;
-    }
-  } catch (e) {}
-  return false;
-}
-
-async function initLeaderData(force = false) {
-  if (!force) {
-    if (Object.keys(leaderQuotesMap).length > 0 || loadLeaderCache()) {
-      updateMarketTabsUI();
-      renderAllSections();
-      return;
-    }
-  }
-
-  isLoading = true;
-  const btn = document.getElementById("refreshBtn");
-  if (btn) { btn.disabled = true; btn.innerText = "⏳ 同步龍頭股中..."; }
-  document.getElementById("quoteOverviewArea").innerHTML = `<div class="card">⏳ 正在同步台美股各產業龍頭即時報價...</div>`;
-  document.getElementById("diagTop20Area").innerHTML = "";
-  document.getElementById("sectorDetailArea").innerHTML = "";
-
-  const allItems = LEADER_GROUPS.flatMap(g => g.items);
-  for (let i = 0; i < allItems.length; i += 4) {
-    const batch = allItems.slice(i, i + 4);
-    await Promise.all(batch.map(async (it) => {
-      const s = await fetchStockHistoryAndQuote(it.symbol);
-      if (s) leaderQuotesMap[it.symbol] = { curr: s.curr, diff: s.diff, pct: s.pct };
-    }));
-  }
-
-  leaderUpdatedTimeStr = new Date().toLocaleString("zh-TW", { hour12: false });
-  saveLeaderCache();
-
-  isLoading = false;
-  if (btn) { btn.disabled = false; btn.innerText = "⚡ 刷新即時行情 (0點數)"; }
-  updateMarketTabsUI();
-  renderAllSections();
-}
-
-function buildMenus() {
-  const sel = document.getElementById("sectorSelect");
-  const pills = document.getElementById("sectorPills");
-  const industries = Object.keys(sectorGroupMap).sort((a, b) => sectorGroupMap[b].length - sectorGroupMap[a].length);
-
-  if (industries.length > 0) {
-    sel.innerHTML = `<option value="ALL">🌐 全部上市類股總覽（共 ${allTwseStocks.length} 家公司）</option>` +
-      industries.map(ind => `<option value="DYN:${ind}">🏢 ${ind}（${sectorGroupMap[ind].length} 家）</option>`).join("");
-    pills.innerHTML = `<button class="qt-pill ${currentSector === 'ALL' ? 'active' : ''}" onclick="selectSector('ALL')">🌐 全部上市 (${allTwseStocks.length}家)</button>` +
-      industries.slice(0, 12).map(ind => `<button class="qt-pill ${currentSector === 'DYN:' + ind ? 'active' : ''}" onclick="selectSector('DYN:${ind.replace(/'/g, "")}')">${ind}</button>`).join("");
-  } else {
-    sel.innerHTML = `<option value="ALL">🌐 精選上市類股總覽</option>` +
-      Object.keys(FALLBACK_SECTORS).map(k => `<option value="${k}">${FALLBACK_SECTORS[k].label}</option>`).join("");
-    pills.innerHTML = `<button class="qt-pill ${currentSector === 'ALL' ? 'active' : ''}" onclick="selectSector('ALL')">🌐 全部精選類股</button>` +
-      Object.keys(FALLBACK_SECTORS).map(k => `<button class="qt-pill ${currentSector === k ? 'active' : ''}" onclick="selectSector('${k}')">${FALLBACK_SECTORS[k].label}</button>`).join("");
-  }
-  if (Array.from(sel.options).some(o => o.value === currentSector)) sel.value = currentSector;
-}
-
-function renderAllSections() {
-  if (!currentMarket) {
-    document.getElementById("quoteOverviewArea").innerHTML = `<div class="mode-placeholder">👆 點選上方「🇹🇼 台股市場」、「🇺🇸 美股市場」或「👑 龍頭股」即可展開內容</div>`;
-    document.getElementById("diagTop20Area").innerHTML = "";
-    document.getElementById("sectorDetailArea").innerHTML = "";
-    return;
-  }
-
-  if (currentMarket === "US") {
-    renderUsMarketView();
-    return;
-  }
-
-  if (currentMarket === "LEADER") {
-    renderLeaderView();
-    return;
-  }
-
-  buildMenus();
-  renderQuoteOverview();
-  renderDiagTop20Table();
-  renderSectorDetail();
-}
-
-function renderUsMarketView() {
-  const ovEl = document.getElementById("quoteOverviewArea");
-  const topEl = document.getElementById("diagTop20Area");
-  const detEl = document.getElementById("sectorDetailArea");
-  topEl.innerHTML = "";
-
-  const idxItems = US_SECTORS[0].items;
-  ovEl.innerHTML = `
-    <div class="qt-summary-banner">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-        <strong style="color:#f8fafc;">🇺🇸 美股市場即時行情總覽</strong>
-        <span style="font-size:0.78rem; color:#34d399;">更新時間：${usUpdatedTimeStr || "尚未更新"}</span>
-      </div>
-      <div class="qt-rank-grid">
-        ${idxItems.map(it => {
-          const q = usQuotesMap[it.symbol];
-          const chgCls = q ? (q.pct >= 0 ? "green-text" : "red-text") : "";
-          const sgn = q && q.pct > 0 ? "+" : "";
-          return `<div class="qt-rank-card">
-            <div class="qt-rank-top"><span>${it.name}</span><span class="${chgCls}">${q ? sgn + q.pct + "%" : "-"}</span></div>
-            <div style="font-size:1.05rem; font-weight:800;" class="${chgCls}">${q ? q.curr.toLocaleString() : "-"}</div>
-          </div>`;
-        }).join("")}
-      </div>
-    </div>
-  `;
-
-  detEl.innerHTML = US_SECTORS.slice(1).map(sec => `
+  <!-- 台股 / 美股即時行情區 -->
+  <div id="quoteStockArea">
+    <div class="idx-grid" id="indexGrid"></div>
     <div class="card">
-      <h2>${sec.label}</h2>
-      <table>
-        <thead><tr><th>代號 / 股名</th><th>產業</th><th>現價</th><th>漲跌</th><th>操作</th></tr></thead>
-        <tbody>
-          ${sec.items.map(it => {
-            const q = usQuotesMap[it.symbol];
-            const chgCls = q ? (q.pct >= 0 ? "green-text" : "red-text") : "";
-            const sgn = q && q.diff > 0 ? "+" : "";
-            const fav = isFavoriteStock(it.symbol);
-            return `<tr>
-              <td><strong>${it.symbol}</strong> ${it.name}</td>
-              <td><span class="badge">${it.industry}</span></td>
-              <td class="${chgCls}"><strong>${q ? "$" + q.curr : "-"}</strong></td>
-              <td class="${chgCls}">${q ? sgn + q.diff + " (" + sgn + q.pct + "%)" : "-"}</td>
-              <td>
-                <button class="btn-fav-star ${fav ? 'is-fav' : ''}" onclick="toggleFavoriteStock('${it.symbol}','${it.name.replace(/'/g, "")}');renderAllSections();">${fav ? "★ 最愛" : "☆ 最愛"}</button>
-                <a class="btn-jump" href="single.html?s=${encodeURIComponent(it.symbol)}&n=${encodeURIComponent(it.name)}">🔍 診斷</a>
-              </td>
-            </tr>`;
-          }).join("")}
-        </tbody>
-      </table>
-    </div>
-  `).join("");
-}
-
-function renderLeaderView() {
-  const ovEl = document.getElementById("quoteOverviewArea");
-  const topEl = document.getElementById("diagTop20Area");
-  const detEl = document.getElementById("sectorDetailArea");
-  topEl.innerHTML = "";
-
-  ovEl.innerHTML = `
-    <div class="qt-summary-banner leader-banner">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-        <strong style="color:#fbbf24;">👑 台美股各產業龍頭即時總覽</strong>
-        <span style="font-size:0.78rem; color:#fcd34d;">更新時間：${leaderUpdatedTimeStr || "尚未更新"}</span>
-      </div>
-      <div style="font-size:0.84rem; color:#e2e8f0; margin-top:4px;">
-        彙整台股半導體、AI伺服器、金融金控、電信航運與美股科技巨頭龍頭股，方便快速比對盤面風向。
-      </div>
-    </div>
-  `;
-
-  detEl.innerHTML = LEADER_GROUPS.map(grp => {
-    const isUS = grp.market === "US";
-    const pfx = isUS ? "$" : "";
-    return `
-      <div class="card">
-        <h2>${grp.label}（共 ${grp.items.length} 檔）</h2>
-        <table>
-          <thead><tr><th>代號 / 股名</th><th>龍頭定位</th><th class="num-col">現價</th><th class="num-col">今日漲跌</th><th>操作</th></tr></thead>
-          <tbody>
-            ${grp.items.map(it => {
-              const q = leaderQuotesMap[it.symbol];
-              const chgCls = q ? (q.pct >= 0 ? (isUS ? "green-text" : "red-text") : (isUS ? "red-text" : "green-text")) : "";
-              const sgn = q && q.diff > 0 ? "+" : "";
-              const fav = isFavoriteStock(it.symbol);
-              return `<tr>
-                <td>
-                  <div class="cell-main">${it.name}</div>
-                  <div class="cell-sub">${it.symbol}</div>
-                </td>
-                <td><span class="m-lbl">龍頭定位</span><span class="badge">${it.industry}</span></td>
-                <td class="num-col ${chgCls}"><span class="m-lbl">現價</span><strong>${q ? pfx + q.curr : "-"}</strong></td>
-                <td class="num-col ${chgCls}"><span class="m-lbl">今日漲跌</span>${q ? sgn + q.diff + " (" + sgn + q.pct + "%)" : "-"}</td>
-                <td>
-                  <button class="btn-fav-star ${fav ? 'is-fav' : ''}" onclick="toggleFavoriteStock('${it.symbol}','${it.name.replace(/'/g, "")}');renderAllSections();">${fav ? "★ 最愛" : "☆ 最愛"}</button>
-                  <a class="btn-jump" href="single.html?s=${encodeURIComponent(it.symbol)}&n=${encodeURIComponent(it.name)}">🔍 診斷</a>
-                </td>
-              </tr>`;
-            }).join("")}
-          </tbody>
-        </table>
-      </div>
-    `;
-  }).join("");
-}
-
-/* 1. 台股即時行情總覽（產業強弱＋領漲／領跌榜） */
-function renderQuoteOverview() {
-  const ovEl = document.getElementById("quoteOverviewArea");
-  if (currentSector !== "ALL" || Object.keys(batchQuotes).length < 100) {
-    ovEl.innerHTML = "";
-    return;
-  }
-
-  let upCnt = 0, dnCnt = 0, flatCnt = 0;
-  const allLive = [];
-  const secRanks = [];
-
-  Object.keys(sectorGroupMap).forEach(ind => {
-    const live = [];
-    sectorGroupMap[ind].forEach(st => {
-      const q = batchQuotes[st.cSym];
-      if (q && q.price > 0) {
-        const rec = { ...st, ...q };
-        live.push(rec);
-        allLive.push(rec);
-        if (q.pct > 0) upCnt++; else if (q.pct < 0) dnCnt++; else flatCnt++;
-      }
-    });
-    if (live.length > 0) {
-      const avgPct = Math.round((live.reduce((a, b) => a + b.pct, 0) / live.length) * 100) / 100;
-      const sorted = [...live].sort((a, b) => b.pct - a.pct);
-      secRanks.push({ key: `DYN:${ind}`, industry: ind, count: live.length, avgPct, leader: sorted[0] });
-    }
-  });
-  secRanks.sort((a, b) => b.avgPct - a.avgPct);
-
-  const idxQ = batchQuotes["TWS:TSE01:INDEX"];
-  const idxHtml = idxQ ? `加權指數：<strong>${idxQ.price}</strong>（<span class="${idxQ.pct >= 0 ? 'red-text' : 'green-text'}">${idxQ.pct >= 0 ? '+' : ''}${idxQ.pct}%</span>）｜ ` : "";
-
-  const rankCards = secRanks.slice(0, 12).map((s, i) => `
-    <div class="qt-rank-card" onclick="selectSector('${s.key.replace(/'/g, "")}')">
-      <div class="qt-rank-top"><span>#${i + 1} ${s.industry} (${s.count})</span><span class="${s.avgPct >= 0 ? 'red-text' : 'green-text'}">${s.avgPct > 0 ? '+' : ''}${s.avgPct}%</span></div>
-      <div style="font-size:0.75rem; color:#94a3b8;">領漲：${s.leader ? s.leader.name + " (" + s.leader.pct + "%)" : "-"}</div>
-    </div>
-  `).join("");
-
-  const buildMoverCard = (title, list) => `
-    <div class="card" style="margin-bottom:0;">
-      <h2>${title}</h2>
-      <table>
-        <thead><tr><th>代號 / 股名</th><th>現價</th><th>漲跌%</th><th>操作</th></tr></thead>
-        <tbody>
-          ${list.map(r => {
-            const fav = isFavoriteStock(r.symbol);
-            return `<tr>
-              <td><strong>${r.symbol}</strong> ${r.name} <span class="badge">${r.industry}</span></td>
-              <td class="${r.pct >= 0 ? 'red-text' : 'green-text'}"><strong>${r.price}</strong></td>
-              <td class="${r.pct >= 0 ? 'red-text' : 'green-text'}">${r.pct > 0 ? '+' : ''}${r.pct}%</td>
-              <td>
-                <button class="btn-fav-star ${fav ? 'is-fav' : ''}" onclick="toggleFavoriteStock('${r.symbol}','${r.name.replace(/'/g, "")}');renderAllSections();">${fav ? "★" : "☆"}</button>
-                <a class="btn-jump" href="single.html?s=${encodeURIComponent(r.symbol)}&n=${encodeURIComponent(r.name)}">🔍 診斷</a>
-              </td>
-            </tr>`;
-          }).join("")}
-        </tbody>
-      </table>
-    </div>
-  `;
-
-  ovEl.innerHTML = `
-    <div class="qt-summary-banner">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-        <strong style="color:#f8fafc;">🌐 台灣證交所全上市即時行情總覽（同步 ${allLive.length} 家）</strong>
-        <span style="font-size:0.78rem; color:#34d399;">更新時間：${updatedTimeStr}</span>
-      </div>
-      <div style="font-size:0.84rem; color:#cbd5e1; margin-top:5px;">
-        ${idxHtml}全市場家數：<span class="red-text">上漲 ${upCnt} 家</span> ／ <span class="green-text">下跌 ${dnCnt} 家</span> ／ 平盤 ${flatCnt} 家
-      </div>
-      <div class="qt-rank-grid">${rankCards}</div>
-    </div>
-    <div class="qt-movers-grid">
-      ${buildMoverCard("🔥 今日全上市強勢領漲 Top 10", [...allLive].sort((a, b) => b.pct - a.pct).slice(0, 10))}
-      ${buildMoverCard("❄️ 今日全上市弱勢領跌 Top 10", [...allLive].sort((a, b) => a.pct - b.pct).slice(0, 10))}
-    </div>
-  `;
-}
-
-/* 2. 個股診斷綜合評分排行 Top 20（預設收合、點了才展開） */
-function renderDiagTop20Table() {
-  const area = document.getElementById("diagTop20Area");
-  if (!top20DiagList.length) {
-    area.innerHTML = "";
-    return;
-  }
-
-  const bodyHtml = isTop20Open ? `
-    <div class="top20-body">
+      <h2 id="stockTableTitle">📊 重點標的即時報價</h2>
       <table>
         <thead>
           <tr>
-            <th>排名 / 診斷評分</th>
-            <th>代號 / 股名 / 產業</th>
-            <th>現價 (今日漲跌)</th>
-            <th>箱體位階 (60日 / 120日)</th>
-            <th>本益比 (P/E) 估值</th>
-            <th>🟢 建議低吸買區</th>
-            <th>操作訊號</th>
+            <th>標的</th>
+            <th class="num-col">現價</th>
+            <th class="num-col">漲跌 / 幅度</th>
             <th>操作</th>
           </tr>
         </thead>
-        <tbody>
-          ${top20DiagList.map((r, idx) => {
-            const rank = idx + 1;
-            const medal = rank === 1 ? "🥇 #1" : (rank === 2 ? "🥈 #2" : (rank === 3 ? "🥉 #3" : `#${rank}`));
-            const scCls = r.score >= 75 ? "sc-high" : (r.score >= 60 ? "sc-mid" : "sc-low");
-            const chgCls = r.pct > 0 ? "red-text" : (r.pct < 0 ? "green-text" : "");
-            const sgn = r.pct > 0 ? "+" : "";
-            const barColor = r.b60.posPct <= 25 ? "#4ade80" : (r.b60.posPct >= 75 ? "#f87171" : "#38bdf8");
-            const fav = isFavoriteStock(r.symbol);
-
-            return `
-              <tr>
-                <td><strong>${medal}</strong> <span class="score-badge ${scCls}">${r.score} 分</span></td>
-                <td><strong>${r.symbol}</strong> ${r.name} <span class="badge">${r.industry}</span></td>
-                <td class="${chgCls}"><strong>${r.curr}</strong> (${sgn}${r.pct}%)</td>
-                <td>
-                  <div>60日：<strong>${r.b60.posPct}%</strong> ｜ 120日：${r.b120.posPct}%</div>
-                  <div class="mini-bar"><div class="mini-fill" style="width:${Math.max(0, Math.min(100, r.b60.posPct))}%; background:${barColor};"></div></div>
-                </td>
-                <td>${r.peStatusText}</td>
-                <td class="green-text">${r.buyZone}</td>
-                <td><span class="badge">${r.actionTag}</span></td>
-                <td>
-                  <button class="btn-fav-star ${fav ? 'is-fav' : ''}" onclick="toggleFavoriteStock('${r.symbol}','${r.name.replace(/'/g, "")}');renderAllSections();">${fav ? "★ 最愛" : "☆ 最愛"}</button>
-                  <a class="btn-jump" href="single.html?s=${encodeURIComponent(r.symbol)}&n=${encodeURIComponent(r.name)}">🔍 診斷報告</a>
-                </td>
-              </tr>
-            `;
-          }).join("")}
-        </tbody>
+        <tbody id="stockQuoteBody"></tbody>
       </table>
     </div>
-  ` : "";
+  </div>
 
-  area.innerHTML = `
-    <div class="diag-top20-card">
-      <div class="top20-toggle-bar" onclick="toggleTop20()">
-        <span class="top20-title">
-          <span>🏆 個股診斷綜合評分排行 Top 20（依 60/120日箱體水位 ＋ 本益比估值評分篩選）</span>
-          <span class="badge" style="background:#0284c7;">評分標準與「🔍 個股診斷」同步</span>
-        </span>
-        <span class="top20-state-pill">${isTop20Open ? "收合 ▲" : "點開顯示 ▼"}</span>
+  <!-- Crypto 快覽區（點擊最後一顆 Crypto 才顯示） -->
+  <div id="quoteCryptoPanel" class="card" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+      <div>
+        <strong style="color:#fbbf24; font-size:1.04rem;">🪙 加密貨幣即時快覽（BTC / ETH / SOL）</strong>
+        <span id="qCryptoHint" style="font-size:0.78rem; color:#94a3b8; margin-left:8px;"></span>
       </div>
-      ${bodyHtml}
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="qCryptoRefreshBtn" class="btn btn-amber" style="padding:6px 12px; font-size:0.82rem;" onclick="refreshQuoteCrypto(true)">⚡ 更新幣價</button>
+        <a class="btn-jump" href="crypto.html" style="padding:7px 12px;">開啟完整專區 ↗</a>
+      </div>
     </div>
-  `;
+    <div class="crypto-card-grid" id="qCryptoCards"></div>
+    <div class="crypto-chart-wrap"><canvas id="qCryptoCanvas"></canvas></div>
+  </div>
+</div>
+
+<script>
+const QUOTE_CACHE_KEY = "index_stock_quote_cache_v1";
+const Q_CRYPTO_CACHE_KEY = "crypto_hub_cache_v1";
+
+const STOCK_POOLS = {
+  TW: {
+    indices: [
+      { symbol: "^TWII", name: "加權指數" }
+    ],
+    items: [
+      { symbol: "2330.TW", name: "台積電" },
+      { symbol: "2454.TW", name: "聯發科" },
+      { symbol: "2317.TW", name: "鴻海" },
+      { symbol: "0050.TW", name: "元大台灣50" },
+      { symbol: "00919.TW", name: "群益台灣精選高息" }
+    ]
+  },
+  US: {
+    indices: [
+      { symbol: "^GSPC", name: "S&P 500" },
+      { symbol: "^NDX",  name: "Nasdaq 100" }
+    ],
+    items: [
+      { symbol: "NVDA", name: "輝達 NVIDIA" },
+      { symbol: "AAPL", name: "蘋果 Apple" },
+      { symbol: "MSFT", name: "微軟 Microsoft" },
+      { symbol: "SPY",  name: "標普500 ETF" },
+      { symbol: "QQQ",  name: "納斯達克100 ETF" }
+    ]
+  }
+};
+
+const Q_CRYPTO_COINS = [
+  { key: "BTC", pair: "BTCUSDT", name: "比特幣" },
+  { key: "ETH", pair: "ETHUSDT", name: "以太坊" },
+  { key: "SOL", pair: "SOLUSDT", name: "索拉納" }
+];
+
+let activeQuoteMarket = "TW";
+let stockCache = { TW: null, US: null };
+let qSelectedCoin = "BTC";
+let qCryptoState = { coins: {}, updatedAt: "" };
+let isQuoteBusy = false;
+
+function loadStockCache() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(QUOTE_CACHE_KEY) || "null");
+    if (raw && typeof raw === "object") stockCache = { TW: raw.TW || null, US: raw.US || null };
+  } catch (e) {}
 }
 
-/* 3. 渲染個別類股明細 */
-function renderSectorDetail() {
-  const detEl = document.getElementById("sectorDetailArea");
-  if (currentSector === "ALL" && Object.keys(batchQuotes).length >= 100) {
-    detEl.innerHTML = "";
+function saveStockCache() {
+  try { localStorage.setItem(QUOTE_CACHE_KEY, JSON.stringify(stockCache)); } catch (e) {}
+}
+
+function loadQCryptoCache() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(Q_CRYPTO_CACHE_KEY) || "null");
+    if (raw && raw.coins) qCryptoState = raw;
+  } catch (e) {}
+}
+
+function switchQuoteMarket(mkt) {
+  activeQuoteMarket = mkt;
+  document.getElementById("qTabTW").className     = "nav-link" + (mkt === "TW" ? " active-emerald" : "");
+  document.getElementById("qTabUS").className     = "nav-link" + (mkt === "US" ? " active" : "");
+  document.getElementById("qTabCRYPTO").className = "nav-link" + (mkt === "CRYPTO" ? " active-amber" : "");
+
+  const stockArea  = document.getElementById("quoteStockArea");
+  const cryptoArea = document.getElementById("quoteCryptoPanel");
+
+  if (mkt === "CRYPTO") {
+    stockArea.style.display = "none";
+    cryptoArea.style.display = "block";
+    loadQCryptoCache();
+    renderQCrypto();
+    document.getElementById("quoteUpdatedHint").innerText =
+      qCryptoState.updatedAt ? `Crypto 快取：${qCryptoState.updatedAt}` : "Crypto 尚未更新";
+  } else {
+    cryptoArea.style.display = "none";
+    stockArea.style.display = "block";
+    renderStockQuotes(mkt);
+  }
+}
+
+async function refreshStockMarket(mkt, force = false) {
+  if (isQuoteBusy) return;
+  if (!force && stockCache[mkt]) {
+    renderStockQuotes(mkt);
     return;
   }
+  isQuoteBusy = true;
+  const btn = document.getElementById("quoteRefreshBtn");
+  btn.disabled = true; btn.innerText = "⏳ 更新中...";
 
-  if (currentSector.startsWith("DYN:")) {
-    const indName = currentSector.replace(/^DYN:/, "");
-    const list = (sectorGroupMap[indName] || []).map(st => ({ ...st, ...(batchQuotes[st.cSym] || { price: 0, diff: 0, pct: 0 }) })).filter(x => x.price > 0).sort((a, b) => b.pct - a.pct);
-    detEl.innerHTML = `
-      <div class="card">
-        <h2>🏢 上市【${indName}】全部個股即時行情（共 ${list.length} 家）</h2>
-        <table>
-          <thead><tr><th>代號 / 股名</th><th>最新現價</th><th>今日漲跌</th><th>操作</th></tr></thead>
-          <tbody>
-            ${list.map(r => {
-              const fav = isFavoriteStock(r.symbol);
-              return `<tr>
-                <td><strong>${r.symbol}</strong> ${r.name}</td>
-                <td class="${r.pct >= 0 ? 'red-text' : 'green-text'}"><strong>${r.price}</strong></td>
-                <td class="${r.pct >= 0 ? 'red-text' : 'green-text'}">${r.diff > 0 ? '+' : ''}${r.diff} (${r.pct}%)</td>
-                <td>
-                  <button class="btn-fav-star ${fav ? 'is-fav' : ''}" onclick="toggleFavoriteStock('${r.symbol}','${r.name.replace(/'/g, "")}');renderAllSections();">${fav ? "★ 最愛" : "☆ 最愛"}</button>
-                  <a class="btn-jump" href="single.html?s=${encodeURIComponent(r.symbol)}&n=${encodeURIComponent(r.name)}">🔍 診斷</a>
-                </td>
-              </tr>`;
-            }).join("")}
-          </tbody>
-        </table>
+  const pool = STOCK_POOLS[mkt];
+  const idxQuotes = [];
+  for (const ix of pool.indices) {
+    const s = await fetchStockHistoryAndQuote(ix.symbol);
+    if (s) idxQuotes.push({ ...ix, curr: s.curr, diff: s.diff, pct: s.pct });
+  }
+  const rows = [];
+  for (const it of pool.items) {
+    const s = await fetchStockHistoryAndQuote(it.symbol);
+    if (s) rows.push({ ...it, curr: s.curr, diff: s.diff, pct: s.pct });
+  }
+
+  stockCache[mkt] = { indices: idxQuotes, rows, updatedAt: new Date().toLocaleString("zh-TW", { hour12: false }) };
+  saveStockCache();
+
+  isQuoteBusy = false;
+  btn.disabled = false; btn.innerText = "⚡ 更新行情";
+  renderStockQuotes(mkt);
+}
+
+function renderStockQuotes(mkt) {
+  const data = stockCache[mkt];
+  const isUS = mkt === "US";
+  const pfx = isUS ? "$" : "";
+  document.getElementById("stockTableTitle").innerText = isUS ? "🇺🇸 美股重點標的即時報價" : "🇹🇼 台股重點標的即時報價";
+  document.getElementById("quoteUpdatedHint").innerText = data?.updatedAt ? `快取：${data.updatedAt}（F5不重抓）` : "尚未更新，請點「⚡ 更新行情」";
+
+  const idxList = data?.indices || [];
+  document.getElementById("indexGrid").innerHTML = idxList.length
+    ? idxList.map(ix => {
+        const cls = ix.pct >= 0 ? (isUS ? "green-text" : "red-text") : (isUS ? "red-text" : "green-text");
+        const sgn = ix.pct > 0 ? "+" : "";
+        return `<div class="idx-box"><div class="idx-name">${ix.name}</div><div class="idx-val">${pfx}${ix.curr}</div><div class="idx-chg ${cls}">${sgn}${ix.diff} (${sgn}${ix.pct}%)</div></div>`;
+      }).join("")
+    : `<div class="idx-box"><div class="idx-name">指數快取</div><div class="idx-val">-</div><div class="idx-chg">尚未更新</div></div>`;
+
+  const rows = data?.rows || [];
+  document.getElementById("stockQuoteBody").innerHTML = rows.length
+    ? rows.map(r => {
+        const cls = r.pct >= 0 ? (isUS ? "green-text" : "red-text") : (isUS ? "red-text" : "green-text");
+        const sgn = r.pct > 0 ? "+" : "";
+        return `
+          <tr>
+            <td><div class="cell-main">${r.name}</div><div class="cell-sub">${r.symbol}</div></td>
+            <td class="num-col"><strong>${pfx}${r.curr}</strong></td>
+            <td class="num-col ${cls}">${sgn}${r.diff} (${sgn}${r.pct}%)</td>
+            <td><a class="btn-jump" href="single.html?s=${encodeURIComponent(r.symbol)}&n=${encodeURIComponent(r.name)}">🔍 診斷</a></td>
+          </tr>
+        `;
+      }).join("")
+    : `<tr><td colspan="4" style="text-align:center; color:#94a3b8; padding:16px;">尚未取得行情，請點擊右上角「⚡ 更新行情」。</td></tr>`;
+}
+
+async function refreshQuoteCrypto(force = false) {
+  if (!force) { loadQCryptoCache(); renderQCrypto(); return; }
+  const btn = document.getElementById("qCryptoRefreshBtn");
+  btn.disabled = true; btn.innerText = "⏳ 更新中...";
+
+  let ok = 0;
+  await Promise.all(Q_CRYPTO_COINS.map(async c => {
+    try {
+      const [tRes, kRes] = await Promise.all([
+        fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${c.pair}`, { cache: "no-store" }),
+        fetch(`https://api.binance.com/api/v3/klines?symbol=${c.pair}&interval=1d&limit=90`, { cache: "no-store" })
+      ]);
+      if (!tRes.ok || !kRes.ok) return;
+      const t = await tRes.json();
+      const k = await kRes.json();
+      qCryptoState.coins[c.key] = {
+        price: Number(t.lastPrice),
+        pct24h: Math.round(Number(t.priceChangePercent) * 100) / 100,
+        closes: k.map(r => Number(r[4])).filter(v => v > 0)
+      };
+      ok++;
+    } catch (e) {}
+  }));
+
+  if (ok > 0) {
+    qCryptoState.updatedAt = new Date().toLocaleString("zh-TW", { hour12: false });
+    try { localStorage.setItem(Q_CRYPTO_CACHE_KEY, JSON.stringify(qCryptoState)); } catch (e) {}
+  }
+
+  btn.disabled = false; btn.innerText = "⚡ 更新幣價";
+  renderQCrypto();
+  document.getElementById("quoteUpdatedHint").innerText =
+    qCryptoState.updatedAt ? `Crypto 快取：${qCryptoState.updatedAt}` : "Crypto 尚未更新";
+}
+
+function renderQCrypto() {
+  const hint = document.getElementById("qCryptoHint");
+  if (hint) hint.innerText = qCryptoState.updatedAt ? `快取：${qCryptoState.updatedAt}（F5不重抓）` : "尚未更新，請點「⚡ 更新幣價」";
+
+  document.getElementById("qCryptoCards").innerHTML = Q_CRYPTO_COINS.map(c => {
+    const d = qCryptoState.coins[c.key];
+    const cls = d ? (d.pct24h >= 0 ? "green-text" : "red-text") : "";
+    const sgn = d && d.pct24h > 0 ? "+" : "";
+    return `
+      <div class="crypto-mini-card ${qSelectedCoin === c.key ? "selected" : ""}" onclick="qSelectedCoin='${c.key}';renderQCrypto();">
+        <div style="font-size:0.78rem; color:#94a3b8; font-weight:700;">${c.key} · ${c.name}</div>
+        <div style="font-size:1.25rem; font-weight:800; color:#f8fafc; margin:3px 0;">${d ? "$" + d.price.toLocaleString("en-US", { maximumFractionDigits: 2 }) : "-"}</div>
+        <div class="${cls}" style="font-size:0.8rem; font-weight:700;">${d ? sgn + d.pct24h + "% (24H)" : "尚未更新"}</div>
       </div>
     `;
+  }).join("");
+
+  const canvas = document.getElementById("qCryptoCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = Math.max(260, rect.width * dpr);
+  canvas.height = Math.max(140, rect.height * dpr);
+  ctx.scale(dpr, dpr);
+  const W = rect.width, H = rect.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const closes = qCryptoState.coins[qSelectedCoin]?.closes || [];
+  if (!closes.length) {
+    ctx.fillStyle = "#94a3b8"; ctx.font = "13px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("點擊「⚡ 更新幣價」後顯示 90 日走勢", W / 2, H / 2);
     return;
   }
 
-  const keys = currentSector === "ALL" ? Object.keys(FALLBACK_SECTORS) : [currentSector];
-  detEl.innerHTML = keys.map(k => {
-    const sec = FALLBACK_SECTORS[k];
-    if (!sec) return "";
-    return `<div class="card"><h2>${sec.label}</h2><table><tbody>${sec.items.map(it => {
-      const s = seriesCache[it.symbol];
-      const fav = isFavoriteStock(it.symbol);
-      return `<tr><td><strong>${it.symbol}</strong> ${it.name}</td><td>${s ? s.curr : "-"}</td><td>${s ? s.pct + "%" : "-"}</td><td>${it.isIdx ? "" : `<button class="btn-fav-star ${fav ? 'is-fav' : ''}" onclick="toggleFavoriteStock('${it.symbol}','${it.name}');renderAllSections();">${fav ? "★ 最愛" : "☆ 最愛"}</button> <a class="btn-jump" href="single.html?s=${encodeURIComponent(it.symbol)}&n=${encodeURIComponent(it.name)}">🔍 診斷</a>`}</td></tr>`;
-    }).join("")}</tbody></table></div>`;
-  }).join("");
+  const padL = 56, padR = 12, padT = 12, padB = 18;
+  let minV = Math.min(...closes), maxV = Math.max(...closes);
+  if (minV === maxV) { minV *= 0.95; maxV *= 1.05; }
+  const xOf = i => padL + (i / Math.max(1, closes.length - 1)) * (W - padL - padR);
+  const yOf = v => padT + (1 - (v - minV) / (maxV - minV)) * (H - padT - padB);
+
+  ctx.beginPath();
+  closes.forEach((v, i) => { const x = xOf(i), y = yOf(v); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+  ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2.2; ctx.stroke();
 }
 
+function refreshCurrentQuoteTab(force = true) {
+  if (activeQuoteMarket === "CRYPTO") refreshQuoteCrypto(force);
+  else refreshStockMarket(activeQuoteMarket, force);
+}
+
+window.addEventListener("resize", () => { if (activeQuoteMarket === "CRYPTO") renderQCrypto(); });
 renderTopNav("QUOTE");
-updateMarketTabsUI();
-initAllQuoteData(false);
+loadStockCache();
+loadQCryptoCache();
+renderStockQuotes("TW");
 </script>
 </body>
 </html>
