@@ -99,7 +99,7 @@ function renderTopNav(activeKey) {
     { key: "BREAKOUT",  href: "breakout.html",  label: "🚀 飆股分析",     cls: "active-rose" },
     { key: "STRATEGY",  href: "strategy.html",  label: "🇹🇼🇺🇸 策略分析", cls: "active" },
     { key: "GURU",      href: "guru.html",      label: "🏆 名人持倉",     cls: "active-gold" },
-    { key: "CRYPTO",    href: "crypto.html",    label: "🪙 加密貨幣",     cls: "active-amber" }
+    { key: "CRYPTO",    href: "crypto.html",    label: "🪙 Crypto",      cls: "active-amber" }
   ];
   const linksHtml = navItems.map(it =>
     `<a href="${it.href}" class="nav-link ${activeKey === it.key ? it.cls : ""}">${it.label}</a>`
