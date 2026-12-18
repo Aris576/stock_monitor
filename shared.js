@@ -21,11 +21,12 @@
     .nav-link.active-purple { background: #7c3aed; color: #ffffff; }
     .nav-link.active-rose { background: #e11d48; color: #ffffff; }
     .nav-link.active-gold { background: #eab308; color: #0f172a; }
+    .nav-link.active-cyan { background: #0891b2; color: #ffffff; }
 
     /* 控制列與按鈕 */
     .control-box { background: #1e293b; padding: 12px 14px; border-radius: 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; border: 1px solid #334155; }
-    select, input[type="text"], input[type="number"], .btn { padding: 9px 13px; font-size: 0.9rem; border-radius: 8px; border: 1px solid #475569; }
-    select, input[type="text"], input[type="number"] { background: #0f172a; color: #f8fafc; }
+    select, input[type="text"], input[type="number"], input[type="date"], .btn { padding: 9px 13px; font-size: 0.9rem; border-radius: 8px; border: 1px solid #475569; }
+    select, input[type="text"], input[type="number"], input[type="date"] { background: #0f172a; color: #f8fafc; }
     .btn { font-weight: bold; cursor: pointer; border: none; color: #fff; background: #0284c7; white-space: nowrap; }
     .btn-green { background: #16a34a; }
     .btn-amber { background: #d97706; }
@@ -92,11 +93,12 @@
 /* ================= 共用導覽列渲染 ================= */
 function renderTopNav(activeKey) {
   const navItems = [
-    { key: "QUOTE",    href: "index.html",    label: "📊 即時行情",   cls: "active-emerald" },
-    { key: "SINGLE",   href: "single.html",   label: "🔍 個股診斷",   cls: "active-purple" },
-    { key: "BREAKOUT", href: "breakout.html", label: "🚀 飆股分析",   cls: "active-rose" },
-    { key: "STRATEGY", href: "strategy.html", label: "🇹🇼🇺🇸 策略分析", cls: "active" },
-    { key: "GURU",     href: "guru.html",     label: "🏆 名人持倉",   cls: "active-gold" }
+    { key: "QUOTE",     href: "index.html",     label: "📊 即時行情",   cls: "active-emerald" },
+    { key: "PORTFOLIO", href: "portfolio.html", label: "💼 持倉狀態",   cls: "active-cyan" },
+    { key: "SINGLE",    href: "single.html",    label: "🔍 個股診斷",   cls: "active-purple" },
+    { key: "BREAKOUT",  href: "breakout.html",  label: "🚀 飆股分析",   cls: "active-rose" },
+    { key: "STRATEGY",  href: "strategy.html",  label: "🇹🇼🇺🇸 策略分析", cls: "active" },
+    { key: "GURU",      href: "guru.html",      label: "🏆 名人持倉",   cls: "active-gold" }
   ];
   const linksHtml = navItems.map(it =>
     `<a href="${it.href}" class="nav-link ${activeKey === it.key ? it.cls : ""}">${it.label}</a>`
