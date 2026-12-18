@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>持倉狀態與資產水位｜台美股策略控制台</title>
+<script src="shared.js"></script>
+<style>
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .kpi-box {
+    background: linear-gradient(135deg, #132238 0%, #0f172a 100%);
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .kpi-box.total { border-color: rgba(56, 189, 248, 0.6); }
+  .kpi-label { font-size: 0.78rem; color: #94a3b8; margin-bottom: 4px; }
+  .kpi-val { font-size: 1.26rem; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 0.76rem; color: #cbd5e1; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  .chart-card {
+    background: linear-gradient(135deg, #132238 0%, #1e293b 100%);
+    border: 1px solid rgba(56, 189, 248, 0.5);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .chart-head {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
+  }
+  .chart-canvas-wrap {
+    width: 100%; height: 210px; position: relative;
+    background: #0f172a; border: 1px solid #263349; border-radius: 10px; padding: 8px;
+  }
+  canvas#assetCurveCanvas { width: 100%; height: 100%; display: block; }
+
+  .add-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+  .add-form-grid input, .add-form-grid select { width: 100%; }
+
+  .bucket-card { border-radius: 12px; padding: 14px; margin-bottom: 14px; border: 1px solid #334155; background: #1e293b; overflow-x: auto; }
+  .bucket-50 { border-top: 4px solid #38bdf8; }
+  .bucket-30 { border-top: 4px solid #fbbf24; }
+  .bucket-20 { border-top: 4px solid #4ade80; }
+  .bucket-head {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid #334155;
+  }
+  .bucket-title { font-size: 1.04rem; font-weight: 800; color: #f8fafc; }
+  .bucket-stats { font-size: 0.82rem; color: #cbd5e1; display: flex; flex-wrap: wrap; gap: 10px; }
+
+  .clickable-stock {
+    cursor: pointer; color: #7dd3fc; font-weight: 700; text-decoration: none;
+    border-bottom: 1px dashed rgba(125, 211, 252, 0.5);
+  }
+  .clickable-stock:hover { color: #38bdf8; }
+
+  .inline-diag-row td {
+    background: #0b1220 !important;
+    border: 1px solid rgba(124, 58, 237, 0.5) !important;
+    padding: 12px !important;
+    grid-column: 1 / -1;
+  }
+  .tf-mini-tabs {
+    display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0;
+    background: #1e293b; padding: 4px; border-radius: 8px; border: 1px solid #334155;
+  }
+  .tf-mini-btn {
+    background: transparent; color: #94a3b8; border: none; padding: 5px 11px;
+    border-radius: 6px; font-size: 0.8rem; font-weight: bold; cursor: pointer; flex: 1 1 auto;
+  }
+  .tf-mini-btn.active { background: #7c3aed; color: #fff; }
+  .diag-box-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-top: 8px;
+  }
+  .diag-mini-cell {
+    background: #162032; border: 1px solid #28374d; border-radius: 8px; padding: 8px 10px; font-size: 0.84rem;
+  }
+  .sell-modal-bg {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+    display: none; align-items: center; justify-content: center; z-index: 9999; padding: 16px;
+  }
+  .sell-modal {
+    background: #1e293b; border: 1px solid #475569; border-radius: 12px;
+    padding: 18px; width: 100%; max-width: 380px;
+  }
+  .sell-modal h3 { margin: 0 0 10px 0; color: #fbbf24; font-size: 1.05rem; }
+  .sell-modal label { display: block; font-size: 0.82rem; color: #cbd5e1; margin: 8px 0 4px 0; }
+  .sell-modal input { width: 100%; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div id="topNavContainer"></div>
+
+  <!-- 1. 最上方：財產總和與資產水位走勢曲線圖 -->
+  <div class="chart-card">
+    <div class="chart-head">
+      <div>
+        <strong style="font-size:1.08rem; color:#38bdf8;">📈 財產總和與水位走勢曲線</strong>
+        <span id="pfUpdatedHint" style="font-size:0.78rem; color:#94a3b8; margin-left:8px;"></span>
+      </div>
+      <button id="refreshPfBtn" class="btn btn-green" style="padding:6px 12px; font-size:0.82rem;" onclick="refreshPortfolioQuotes(true)">⚡ 更新現價與預估股利</button>
+    </div>
+
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <div class="chart-canvas-wrap">
+      <canvas id="assetCurveCanvas"></canvas>
+    </div>
+    <div style="font-size:0.75rem; color:#94a3b8; margin-top:6px;">
+      ※ 每次新增買入、賣出或點擊「更新現價」時自動記錄一筆資產水位快照；曲線僅供追蹤個人總市值變化。
+    </div>
+  </div>
+
+  <!-- 2. 新增買入紀錄表單 -->
+  <div class="card">
+    <h2>➕ 新增買入持股（自動歸入三水庫）</h2>
+    <div class="add-form-grid">
+      <select id="inBucket">
+        <option value="50">🏛️ 50% 長期定投</option>
+        <option value="30">🌊 30% 波段操作</option>
+        <option value="20">🛡️ 20% 急跌買入</option>
+      </select>
+      <input type="text" id="inSymbol" placeholder="代號 (如 2330 / 00919 / NVDA)">
+      <input type="text" id="inName" placeholder="名稱 (選填，如 台積電)">
+      <input type="number" id="inShares" placeholder="股數 (如 1000)" min="0.0001" step="any">
+      <input type="number" id="inPrice" placeholder="買入單價" min="0.0001" step="any">
+      <input type="date" id="inDate">
+      <input type="number" id="inDiv" placeholder="每股年股利 (選填)" min="0" step="any">
+      <button class="btn btn-purple" onclick="addHolding()">新增買入</button>
+    </div>
+  </div>
+
+  <!-- 3. 三個水庫持倉區域（點擊個股名稱直接展開診斷） -->
+  <div id="bucketsContainer"></div>
+</div>
+
+<!-- 賣出操作彈窗 -->
+<div class="sell-modal-bg" id="sellModalBg">
+  <div class="sell-modal">
+    <h3 id="sellModalTitle">賣出持股</h3>
+    <div id="sellModalInfo" style="font-size:0.82rem; color:#94a3b8; margin-bottom:8px;"></div>
+    <label>賣出股數</label>
+    <input type="number" id="sellSharesInput" min="0.0001" step="any">
+    <label>賣出單價</label>
+    <input type="number" id="sellPriceInput" min="0.0001" step="any">
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button class="btn" style="flex:1; background:#475569;" onclick="closeSellModal()">取消</button>
+      <button class="btn btn-rose" style="flex:1;" onclick="confirmSell()">確認賣出</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PF_KEY = "user_portfolio_state_v1";
+const BUCKETS = [
+  { key: "50", targetPct: 50, title: "🏛️ 50% 長期定投區", desc: "核心市值型 ETF 與長抱績優股", cls: "bucket-50" },
+  { key: "30", targetPct: 30, title: "🌊 30% 波段操作區", desc: "60/120 日箱體低吸高拋", cls: "bucket-30" },
+  { key: "20", targetPct: 20, title: "🛡️ 20% 急跌買入區", desc: "大盤回檔急跌分批承接", cls: "bucket-20" }
+];
+
+let pfState = {
+  holdings: [],       // { id, bucket, symbol, name, shares, buyPrice, buyDate, manualDiv }
+  realizedPnl: 0,     // 累計已實現損益
+  snapshots: [],      // { date, totalValue, totalCost }
+  quotes: {},         // symbol -> { curr, diff, pct, highs, lows, closes }
+  divPerShare: {},    // symbol -> number
+  updatedAt: ""
+};
+
+let expandedHoldingId = null;
+let expandedTfKey = "1w";
+let sellingHoldingId = null;
+let isRefreshing = false;
+
+function fmtMoney(n) {
+  return Math.round(n).toLocaleString("zh-TW");
+}
+
+function loadState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PF_KEY) || "null");
+    if (raw && Array.isArray(raw.holdings)) {
+      pfState = {
+        holdings: raw.holdings || [],
+        realizedPnl: Number(raw.realizedPnl) || 0,
+        snapshots: Array.isArray(raw.snapshots) ? raw.snapshots : [],
+        quotes: raw.quotes || {},
+        divPerShare: raw.divPerShare || {},
+        updatedAt: raw.updatedAt || ""
+      };
+    }
+  } catch (e) {}
+  document.getElementById("inDate").value = new Date().toISOString().slice(0, 10);
+}
+
+function saveState() {
+  try { localStorage.setItem(PF_KEY, JSON.stringify(pfState)); } catch (e) {}
+}
+
+function normalizeSymbol(raw) {
+  const s = (raw || "").trim().toUpperCase();
+  if (/^\d{4,6}[A-Z]?$/.test(s)) return `${s}.TW`;
+  return s;
+}
+
+function calcTotals() {
+  let totalCost = 0, totalMarketVal = 0, totalAnnualDiv = 0;
+  const bucketMap = { "50": { cost: 0, val: 0, div: 0 }, "30": { cost: 0, val: 0, div: 0 }, "20": { cost: 0, val: 0, div: 0 } };
+
+  pfState.holdings.forEach(h => {
+    const cost = h.shares * h.buyPrice;
+    const q = pfState.quotes[h.symbol];
+    const currPrice = q ? q.curr : h.buyPrice;
+    const val = h.shares * currPrice;
+    const dps = (h.manualDiv !== null && h.manualDiv !== undefined && h.manualDiv !== "" && Number(h.manualDiv) > 0)
+      ? Number(h.manualDiv)
+      : (Number(pfState.divPerShare[h.symbol]) || 0);
+    const annDiv = h.shares * dps;
+
+    totalCost += cost;
+    totalMarketVal += val;
+    totalAnnualDiv += annDiv;
+
+    if (bucketMap[h.bucket]) {
+      bucketMap[h.bucket].cost += cost;
+      bucketMap[h.bucket].val += val;
+      bucketMap[h.bucket].div += annDiv;
+    }
+  });
+
+  const unrealizedPnl = totalMarketVal - totalCost;
+  const unrealizedPct = totalCost > 0 ? Math.round((unrealizedPnl / totalCost) * 1000) / 10 : 0;
+  return { totalCost, totalMarketVal, unrealizedPnl, unrealizedPct, totalAnnualDiv, bucketMap };
+}
+
+function recordSnapshot() {
+  const t = calcTotals();
+  const label = new Date().toLocaleDateString("zh-TW", { month: "2-digit", day: "2-digit" }) + " " +
+                new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false });
+  if (pfState.snapshots.length > 0 && pfState.snapshots[pfState.snapshots.length - 1].date === label) {
+    pfState.snapshots[pfState.snapshots.length - 1] = { date: label, totalValue: Math.round(t.totalMarketVal), totalCost: Math.round(t.totalCost) };
+  } else {
+    pfState.snapshots.push({ date: label, totalValue: Math.round(t.totalMarketVal), totalCost: Math.round(t.totalCost) });
+  }
+  if (pfState.snapshots.length > 60) pfState.snapshots = pfState.snapshots.slice(-60);
+}
+
+async function fetchTwAnnualDividend(bareCode) {
+  try {
+    const startDt = new Date(Date.now() - 400 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+    const resp = await fetch(`https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockDividend&data_id=${encodeURIComponent(bareCode)}&start_date=${startDt}`);
+    if (!resp.ok) return 0;
+    const rows = (await resp.json())?.data || [];
+    if (!rows.length) return 0;
+    let sum = 0;
+    rows.forEach(r => {
+      const cash = Number(r.CashEarningsDistribution || 0) + Number(r.CashStatutorySurplus || 0);
+      if (cash > 0) sum += cash;
+    });
+    return Math.round(sum * 100) / 100;
+  } catch (e) { return 0; }
+}
+
+async function refreshPortfolioQuotes(recordSnap = true) {
+  if (isRefreshing) return;
+  const syms = [...new Set(pfState.holdings.map(h => h.symbol))];
+  if (!syms.length) {
+    renderAll();
+    return;
+  }
+
+  isRefreshing = true;
+  const btn = document.getElementById("refreshPfBtn");
+  btn.disabled = true;
+  btn.innerText = "⏳ 更新中...";
+
+  for (let i = 0; i < syms.length; i += 4) {
+    const batch = syms.slice(i, i + 4);
+    await Promise.all(batch.map(async (sym) => {
+      const s = await fetchStockHistoryAndQuote(sym);
+      if (s) pfState.quotes[sym] = s;
+      const isTw = sym.endsWith(".TW") || sym.endsWith(".TWO");
+      if (isTw) {
+        const bare = sym.replace(/\.TWO?$/, "");
+        const dps = await fetchTwAnnualDividend(bare);
+        if (dps > 0) pfState.divPerShare[sym] = dps;
+      }
+    }));
+  }
+
+  pfState.updatedAt = new Date().toLocaleString("zh-TW", { hour12: false });
+  if (recordSnap) recordSnapshot();
+  saveState();
+
+  isRefreshing = false;
+  btn.disabled = false;
+  btn.innerText = "⚡ 更新現價與預估股利";
+  renderAll();
+}
+
+function addHolding() {
+  const bucket = document.getElementById("inBucket").value;
+  const rawSym = document.getElementById("inSymbol").value;
+  const symbol = normalizeSymbol(rawSym);
+  const name = document.getElementById("inName").value.trim() || symbol.replace(/\.TWO?$/, "");
+  const shares = parseFloat(document.getElementById("inShares").value);
+  const buyPrice = parseFloat(document.getElementById("inPrice").value);
+  const buyDate = document.getElementById("inDate").value || new Date().toISOString().slice(0, 10);
+  const divRaw = document.getElementById("inDiv").value.trim();
+  const manualDiv = divRaw !== "" ? parseFloat(divRaw) : null;
+
+  if (!symbol || isNaN(shares) || shares <= 0 || isNaN(buyPrice) || buyPrice <= 0) {
+    alert("請填寫正確的股票代號、股數與買入單價。");
+    return;
+  }
+
+  pfState.holdings.push({
+    id: "h_" + Date.now() + "_" + Math.floor(Math.random() * 999),
+    bucket, symbol, name, shares, buyPrice, buyDate, manualDiv
+  });
+
+  document.getElementById("inSymbol").value = "";
+  document.getElementById("inName").value = "";
+  document.getElementById("inShares").value = "";
+  document.getElementById("inPrice").value = "";
+  document.getElementById("inDiv").value = "";
+
+  recordSnapshot();
+  saveState();
+  renderAll();
+  refreshPortfolioQuotes(false);
+}
+
+function openSellModal(id) {
+  const h = pfState.holdings.find(x => x.id === id);
+  if (!h) return;
+  sellingHoldingId = id;
+  const q = pfState.quotes[h.symbol];
+  document.getElementById("sellModalTitle").innerText = `賣出：${h.name} (${h.symbol})`;
+  document.getElementById("sellModalInfo").innerText = `目前持有：${h.shares} 股 ｜ 買入均價：${h.buyPrice}`;
+  document.getElementById("sellSharesInput").value = h.shares;
+  document.getElementById("sellPriceInput").value = q ? q.curr : h.buyPrice;
+  document.getElementById("sellModalBg").style.display = "flex";
+}
+
+function closeSellModal() {
+  sellingHoldingId = null;
+  document.getElementById("sellModalBg").style.display = "none";
+}
+
+function confirmSell() {
+  const h = pfState.holdings.find(x => x.id === sellingHoldingId);
+  if (!h) return;
+  const sellShares = parseFloat(document.getElementById("sellSharesInput").value);
+  const sellPrice = parseFloat(document.getElementById("sellPriceInput").value);
+  if (isNaN(sellShares) || sellShares <= 0 || sellShares > h.shares || isNaN(sellPrice) || sellPrice <= 0) {
+    alert("請輸入有效的賣出股數（不可超過持有股數）與價格。");
+    return;
+  }
+
+  const pnl = (sellPrice - h.buyPrice) * sellShares;
+  pfState.realizedPnl += pnl;
+
+  if (Math.abs(sellShares - h.shares) < 1e-6) {
+    pfState.holdings = pfState.holdings.filter(x => x.id !== h.id);
+    if (expandedHoldingId === h.id) expandedHoldingId = null;
+  } else {
+    h.shares = Math.round((h.shares - sellShares) * 10000) / 10000;
+  }
+
+  recordSnapshot();
+  saveState();
+  closeSellModal();
+  renderAll();
+}
+
+function deleteHolding(id) {
+  if (!confirm("確定刪除此筆買入紀錄？（不計入已實現損益）")) return;
+  pfState.holdings = pfState.holdings.filter(x => x.id !== id);
+  if (expandedHoldingId === id) expandedHoldingId = null;
+  recordSnapshot();
+  saveState();
+  renderAll();
+}
+
+function toggleInlineDiag(id) {
+  expandedHoldingId = (expandedHoldingId === id) ? null : id;
+  renderBuckets();
+}
+
+function setExpandedTf(key) {
+  expandedTfKey = key;
+  renderBuckets();
+}
+
+function buildInlineDiagHtml(h) {
+  const q = pfState.quotes[h.symbol];
+  if (!q || !q.highs || q.highs.length < 20) {
+    return `<div style="color:#94a3b8; font-size:0.86rem;">尚未取得 <strong>${h.symbol}</strong> 的歷史 K 線資料，請點擊上方「⚡ 更新現價與預估股利」。</div>`;
+  }
+
+  const curr = q.curr;
+  const getBox = (days) => {
+    const n = Math.max(5, Math.min(days, q.highs.length));
+    const subH = [...q.highs.slice(-n)].sort((a, b) => b - a);
+    const subL = [...q.lows.slice(-n)].sort((a, b) => a - b);
+    const trim = n <= 25 ? 1 : (n <= 70 ? 2 : 3);
+    const bHigh = subH[Math.min(trim, subH.length - 1)] || curr * 1.08;
+    const bLow = subL[Math.min(trim, subL.length - 1)] || curr * 0.92;
+    const bMid = (bHigh + bLow) / 2;
+    const posPct = bHigh > bLow ? Math.round(((curr - bLow) / (bHigh - bLow)) * 1000) / 10 : 50;
+    return {
+      bLow: Math.round(bLow * 10) / 10, bHigh: Math.round(bHigh * 10) / 10,
+      buy1: Math.round(bLow * 1.02 * 100) / 100, sellMid: Math.round(bMid * 100) / 100,
+      sellTop: Math.round(bHigh * 0.985 * 100) / 100, stop: Math.round(bLow * 0.95 * 100) / 100, posPct
+    };
+  };
+
+  const b20 = getBox(20), b60 = getBox(60), b120 = getBox(120);
+  const pnlPct = ((curr - h.buyPrice) / h.buyPrice) * 100;
+  const ma5 = Math.round((q.closes.slice(-5).reduce((a, b) => a + b, 0) / 5) * 100) / 100;
+
+  const adviceMap = {
+    "1w": {
+      label: "1週",
+      text: curr >= ma5
+        ? `短線守穩 5MA（${ma5}），持有者續抱觀察 20 日壓力 ${b20.bHigh}，勿追高。`
+        : `短線跌破 5MA（${ma5}），留意回測 20 日支撐 ${b20.bLow}；未止跌前先暫緩加碼。`
+    },
+    "1m": {
+      label: "1個月",
+      text: curr <= b60.buy1
+        ? `進入 60 日箱底低吸區（${b60.buy1} 以下），若屬定投或急跌區可分批承接。`
+        : (curr >= b60.sellMid
+          ? `已站上 60 日中軸（${b60.sellMid}），波段單可先分批鎖利，長期定投可續抱領息。`
+          : `位於 60 日箱體中段（水位 ${b60.posPct}%），建議等待拉回至 ${b60.buy1} 附近再評估。`)
+    },
+    "3m": {
+      label: "3個月",
+      text: `季箱體區間 ${b60.bLow} ~ ${b60.bHigh}。若有效跌破硬停損 ${b60.stop}（且非市值 ETF），波段部位應執行減碼防守；突破 ${b60.bHigh} 則上看 120 日高點 ${b120.bHigh}。`
+    },
+    "6m": {
+      label: "半年",
+      text: `半年水位 ${b120.posPct}%（區間 ${b120.bLow} ~ ${b120.bHigh}）。目前帳面 ${pnlPct >= 0 ? "獲利 +" : "虧損 "}${pnlPct.toFixed(1)}%，中長線建議搭配財報與股利政策決定是否再平衡。`
+    }
+  };
+
+  const tabsHtml = Object.keys(adviceMap).map(k =>
+    `<button class="tf-mini-btn ${expandedTfKey === k ? "active" : ""}" onclick="setExpandedTf('${k}')">${adviceMap[k].label}建議</button>`
+  ).join("");
+
+  return `
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <strong style="color:#c4b5fd;">🔍 ${h.name}（${h.symbol}）即時個股診斷與操作建議</strong>
+      <a class="btn-jump" href="single.html?s=${encodeURIComponent(h.symbol)}&n=${encodeURIComponent(h.name)}">開啟完整新聞與診斷頁 ↗</a>
+    </div>
+    <div class="diag-box-grid">
+      <div class="diag-mini-cell">60日水位：<strong>${b60.posPct}%</strong><br><span class="cell-sub">${b60.bLow} ~ ${b60.bHigh}</span></div>
+      <div class="diag-mini-cell">120日水位：<strong>${b120.posPct}%</strong><br><span class="cell-sub">${b120.bLow} ~ ${b120.bHigh}</span></div>
+      <div class="diag-mini-cell">🟢 低吸買區：<span class="green-text">${b60.buy1} 以下</span><br><span class="cell-sub">硬停損 ${b60.stop}</span></div>
+      <div class="diag-mini-cell">🟡 高拋賣區：<span class="gold-text">${b60.sellMid} ~ ${b60.sellTop}</span><br><span class="cell-sub">5MA ${ma5}</span></div>
+    </div>
+    <div class="tf-mini-tabs">${tabsHtml}</div>
+    <div style="background:#1e293b; border-left:4px solid #7c3aed; padding:9px 12px; border-radius:6px; font-size:0.86rem; color:#f1f5f9;">
+      <strong>【${adviceMap[expandedTfKey].label}操作建議】</strong>${adviceMap[expandedTfKey].text}
+    </div>
+  `;
+}
+
+function drawAssetCurve() {
+  const canvas = document.getElementById("assetCurveCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = Math.max(300, rect.width * dpr);
+  canvas.height = Math.max(160, rect.height * dpr);
+  ctx.scale(dpr, dpr);
+
+  const W = rect.width, H = rect.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const snaps = pfState.snapshots;
+  if (!snaps.length) {
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "13px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("新增持股並更新現價後，這裡會自動繪製財產水位走勢曲線", W / 2, H / 2);
+    return;
+  }
+
+  const padL = 56, padR = 16, padT = 16, padB = 26;
+  const vals = snaps.map(s => s.totalValue);
+  let minV = Math.min(...vals), maxV = Math.max(...vals);
+  if (minV === maxV) { minV *= 0.95; maxV *= 1.05; }
+  const range = Math.max(1, maxV - minV);
+
+  const xOf = (i) => snaps.length === 1 ? (padL + (W - padL - padR) / 2) : padL + (i / (snaps.length - 1)) * (W - padL - padR);
+  const yOf = (v) => padT + (1 - (v - minV) / range) * (H - padT - padB);
+
+  // 水平參考線
+  ctx.strokeStyle = "#1e293b";
+  ctx.lineWidth = 1;
+  ctx.fillStyle = "#64748b";
+  ctx.font = "11px sans-serif";
+  ctx.textAlign = "right";
+  for (let i = 0; i <= 3; i++) {
+    const gv = minV + (range * i) / 3;
+    const gy = yOf(gv);
+    ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke();
+    ctx.fillText(Math.round(gv).toLocaleString(), padL - 6, gy + 4);
+  }
+
+  // 曲線填充
+  const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
+  grad.addColorStop(0, "rgba(56, 189, 248, 0.35)");
+  grad.addColorStop(1, "rgba(56, 189, 248, 0.0)");
+  ctx.beginPath();
+  snaps.forEach((s, i) => {
+    const x = xOf(i), y = yOf(s.totalValue);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  if (snaps.length > 1) {
+    ctx.lineTo(xOf(snaps.length - 1), H - padB);
+    ctx.lineTo(xOf(0), H - padB);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+  }
+
+  // 資料點與日期
+  ctx.fillStyle = "#38bdf8";
+  ctx.textAlign = "center";
+  snaps.forEach((s, i) => {
+    const x = xOf(i), y = yOf(s.totalValue);
+    ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill();
+    if (i === 0 || i === snaps.length - 1 || (snaps.length <= 6)) {
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillText(s.date.split(" ")[0], x, H - 8);
+      ctx.fillStyle = "#38bdf8";
+    }
+  });
+}
+
+function renderKpis() {
+  const t = calcTotals();
+  const totalPnl = t.unrealizedPnl + pfState.realizedPnl;
+  const yieldPct = t.totalMarketVal > 0 ? ((t.totalAnnualDiv / t.totalMarketVal) * 100).toFixed(2) : "0.00";
+  const uCls = t.unrealizedPnl >= 0 ? "red-text" : "green-text";
+  const rCls = pfState.realizedPnl >= 0 ? "red-text" : "green-text";
+  const allCls = totalPnl >= 0 ? "red-text" : "green-text";
+
+  document.getElementById("pfUpdatedHint").innerText = pfState.updatedAt ? `上次更新：${pfState.updatedAt}（F5不重抓）` : "尚未更新現價";
+  document.getElementById("kpiGrid").innerHTML = `
+    <div class="kpi-box total">
+      <div class="kpi-label">目前總市值（財產總和）</div>
+      <div class="kpi-val">${fmtMoney(t.totalMarketVal)}</div>
+      <div class="kpi-sub">總投入成本：${fmtMoney(t.totalCost)}</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-label">未實現損益（帳面）</div>
+      <div class="kpi-val ${uCls}">${t.unrealizedPnl >= 0 ? "+" : ""}${fmtMoney(t.unrealizedPnl)}</div>
+      <div class="kpi-sub ${uCls}">${t.unrealizedPct >= 0 ? "+" : ""}${t.unrealizedPct}%</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-label">總和損益（含已實現）</div>
+      <div class="kpi-val ${allCls}">${totalPnl >= 0 ? "+" : ""}${fmtMoney(totalPnl)}</div>
+      <div class="kpi-sub ${rCls}">已實現：${pfState.realizedPnl >= 0 ? "+" : ""}${fmtMoney(pfState.realizedPnl)}</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-label">一年預估股利（參考過去）</div>
+      <div class="kpi-val gold-text">${fmtMoney(t.totalAnnualDiv)}</div>
+      <div class="kpi-sub">預估殖利率：約 ${yieldPct}%</div>
+    </div>
+  `;
+}
+
+function renderBuckets() {
+  const t = calcTotals();
+  const container = document.getElementById("bucketsContainer");
+
+  container.innerHTML = BUCKETS.map(b => {
+    const items = pfState.holdings.filter(h => h.bucket === b.key);
+    const stat = t.bucketMap[b.key];
+    const actualPct = t.totalMarketVal > 0 ? ((stat.val / t.totalMarketVal) * 100).toFixed(1) : "0.0";
+    const pnl = stat.val - stat.cost;
+    const pnlCls = pnl >= 0 ? "red-text" : "green-text";
+
+    const rowsHtml = items.length ? items.map(h => {
+      const q = pfState.quotes[h.symbol];
+      const curr = q ? q.curr : h.buyPrice;
+      const cost = h.shares * h.buyPrice;
+      const val = h.shares * curr;
+      const uPnl = val - cost;
+      const uPct = cost > 0 ? ((uPnl / cost) * 100).toFixed(1) : "0.0";
+      const dps = (h.manualDiv !== null && h.manualDiv !== undefined && h.manualDiv !== "" && Number(h.manualDiv) > 0)
+        ? Number(h.manualDiv)
+        : (Number(pfState.divPerShare[h.symbol]) || 0);
+      const annDiv = h.shares * dps;
+      const uCls = uPnl >= 0 ? "red-text" : "green-text";
+
+      const detailRow = expandedHoldingId === h.id
+        ? `<tr class="inline-diag-row"><td colspan="7">${buildInlineDiagHtml(h)}</td></tr>`
+        : "";
+
+      return `
+        <tr>
+          <td>
+            <span class="clickable-stock" onclick="toggleInlineDiag('${h.id}')">${h.name} (${h.symbol.replace(/\.TWO?$/, "")}) ${expandedHoldingId === h.id ? "▲" : "▼"}</span>
+            <div class="cell-sub">買入日：${h.buyDate}</div>
+          </td>
+          <td class="num-col">
+            <span class="m-lbl">股數 / 買入均價</span>
+            <div>${h.shares.toLocaleString()} 股</div>
+            <div class="cell-sub">@ ${h.buyPrice}</div>
+          </td>
+          <td class="num-col">
+            <span class="m-lbl">目前市價 / 市值</span>
+            <div><strong>${curr}</strong></div>
+            <div class="cell-sub">市值 ${fmtMoney(val)}</div>
+          </td>
+          <td class="num-col ${uCls}">
+            <span class="m-lbl">帳面損益</span>
+            <div>${uPnl >= 0 ? "+" : ""}${fmtMoney(uPnl)}</div>
+            <div class="cell-sub">${uPnl >= 0 ? "+" : ""}${uPct}%</div>
+          </td>
+          <td class="num-col">
+            <span class="m-lbl">預估年股利</span>
+            <div class="gold-text">${fmtMoney(annDiv)}</div>
+            <div class="cell-sub">${dps > 0 ? `每股 ${dps}` : "未取得"}</div>
+          </td>
+          <td>
+            <button class="btn btn-amber" style="padding:5px 10px; font-size:0.78rem;" onclick="openSellModal('${h.id}')">賣出</button>
+            <button class="btn" style="padding:5px 9px; font-size:0.78rem; background:#475569;" onclick="deleteHolding('${h.id}')">刪</button>
+          </td>
+        </tr>
+        ${detailRow}
+      `;
+    }).join("") : `<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:16px;">此區域尚無持股，請由上方表單新增買入紀錄。</td></tr>`;
+
+    return `
+      <div class="bucket-card ${b.cls}">
+        <div class="bucket-head">
+          <div>
+            <span class="bucket-title">${b.title}</span>
+            <span style="font-size:0.8rem; color:#94a3b8; margin-left:6px;">${b.desc}</span>
+          </div>
+          <div class="bucket-stats">
+            <span>目標 <strong>${b.targetPct}%</strong> ／ 實際 <strong>${actualPct}%</strong></span>
+            <span>市值 <strong>${fmtMoney(stat.val)}</strong></span>
+            <span class="${pnlCls}">損益 ${pnl >= 0 ? "+" : ""}${fmtMoney(pnl)}</span>
+            <span class="gold-text">年股利 ${fmtMoney(stat.div)}</span>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>個股（點擊展開診斷）</th>
+              <th class="num-col">股數 / 均價</th>
+              <th class="num-col">現價 / 市值</th>
+              <th class="num-col">帳面損益</th>
+              <th class="num-col">預估年股利</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderAll() {
+  renderKpis();
+  drawAssetCurve();
+  renderBuckets();
+}
+
+window.addEventListener("resize", drawAssetCurve);
+renderTopNav("PORTFOLIO");
+loadState();
+renderAll();
+</script>
+</body>
+</html>
