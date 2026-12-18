@@ -11,27 +11,21 @@
   .idx-name { font-size: 0.8rem; color: #94a3b8; }
   .idx-val { font-size: 1.25rem; font-weight: 800; color: #f8fafc; margin-top: 2px; font-variant-numeric: tabular-nums; }
   .idx-chg { font-size: 0.82rem; font-weight: 700; margin-top: 2px; }
-  .crypto-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 12px; }
-  .crypto-mini-card { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 11px 12px; cursor: pointer; }
-  .crypto-mini-card.selected { border-color: #fbbf24; }
-  .crypto-chart-wrap { width: 100%; height: 190px; background: #0f172a; border: 1px solid #263349; border-radius: 10px; padding: 8px; }
-  canvas#qCryptoCanvas { width: 100%; height: 100%; display: block; }
 </style>
 </head>
 <body>
 <div class="container">
   <div id="topNavContainer"></div>
 
-  <!-- 即時行情市場切換列：台股 / 美股 / Crypto（放最後面） -->
+  <!-- 即時行情市場切換列：台股 / 美股 -->
   <div class="control-box" style="justify-content:space-between;">
     <div class="market-tabs" id="quoteMarketTabs">
       <button class="nav-link active-emerald" id="qTabTW" onclick="switchQuoteMarket('TW')">🇹🇼 台股</button>
       <button class="nav-link" id="qTabUS" onclick="switchQuoteMarket('US')">🇺🇸 美股</button>
-      <button class="nav-link" id="qTabCRYPTO" onclick="switchQuoteMarket('CRYPTO')">🪙 Crypto</button>
     </div>
     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
       <span id="quoteUpdatedHint" style="font-size:0.78rem; color:#94a3b8;"></span>
-      <button id="quoteRefreshBtn" class="btn btn-green" onclick="refreshCurrentQuoteTab(true)">⚡ 更新行情</button>
+      <button id="quoteRefreshBtn" class="btn btn-green" onclick="refreshStockMarket(activeQuoteMarket, true)">⚡ 更新行情</button>
     </div>
   </div>
 
@@ -53,27 +47,10 @@
       </table>
     </div>
   </div>
-
-  <!-- Crypto 快覽區（點擊最後一顆 Crypto 才顯示） -->
-  <div id="quoteCryptoPanel" class="card" style="display:none;">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-      <div>
-        <strong style="color:#fbbf24; font-size:1.04rem;">🪙 加密貨幣即時快覽（BTC / ETH / SOL）</strong>
-        <span id="qCryptoHint" style="font-size:0.78rem; color:#94a3b8; margin-left:8px;"></span>
-      </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button id="qCryptoRefreshBtn" class="btn btn-amber" style="padding:6px 12px; font-size:0.82rem;" onclick="refreshQuoteCrypto(true)">⚡ 更新幣價</button>
-        <a class="btn-jump" href="crypto.html" style="padding:7px 12px;">開啟完整專區 ↗</a>
-      </div>
-    </div>
-    <div class="crypto-card-grid" id="qCryptoCards"></div>
-    <div class="crypto-chart-wrap"><canvas id="qCryptoCanvas"></canvas></div>
-  </div>
 </div>
 
 <script>
 const QUOTE_CACHE_KEY = "index_stock_quote_cache_v1";
-const Q_CRYPTO_CACHE_KEY = "crypto_hub_cache_v1";
 
 const STOCK_POOLS = {
   TW: {
@@ -103,16 +80,8 @@ const STOCK_POOLS = {
   }
 };
 
-const Q_CRYPTO_COINS = [
-  { key: "BTC", pair: "BTCUSDT", name: "比特幣" },
-  { key: "ETH", pair: "ETHUSDT", name: "以太坊" },
-  { key: "SOL", pair: "SOLUSDT", name: "索拉納" }
-];
-
 let activeQuoteMarket = "TW";
 let stockCache = { TW: null, US: null };
-let qSelectedCoin = "BTC";
-let qCryptoState = { coins: {}, updatedAt: "" };
 let isQuoteBusy = false;
 
 function loadStockCache() {
@@ -126,34 +95,11 @@ function saveStockCache() {
   try { localStorage.setItem(QUOTE_CACHE_KEY, JSON.stringify(stockCache)); } catch (e) {}
 }
 
-function loadQCryptoCache() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(Q_CRYPTO_CACHE_KEY) || "null");
-    if (raw && raw.coins) qCryptoState = raw;
-  } catch (e) {}
-}
-
 function switchQuoteMarket(mkt) {
   activeQuoteMarket = mkt;
-  document.getElementById("qTabTW").className     = "nav-link" + (mkt === "TW" ? " active-emerald" : "");
-  document.getElementById("qTabUS").className     = "nav-link" + (mkt === "US" ? " active" : "");
-  document.getElementById("qTabCRYPTO").className = "nav-link" + (mkt === "CRYPTO" ? " active-amber" : "");
-
-  const stockArea  = document.getElementById("quoteStockArea");
-  const cryptoArea = document.getElementById("quoteCryptoPanel");
-
-  if (mkt === "CRYPTO") {
-    stockArea.style.display = "none";
-    cryptoArea.style.display = "block";
-    loadQCryptoCache();
-    renderQCrypto();
-    document.getElementById("quoteUpdatedHint").innerText =
-      qCryptoState.updatedAt ? `Crypto 快取：${qCryptoState.updatedAt}` : "Crypto 尚未更新";
-  } else {
-    cryptoArea.style.display = "none";
-    stockArea.style.display = "block";
-    renderStockQuotes(mkt);
-  }
+  document.getElementById("qTabTW").className = "nav-link" + (mkt === "TW" ? " active-emerald" : "");
+  document.getElementById("qTabUS").className = "nav-link" + (mkt === "US" ? " active" : "");
+  renderStockQuotes(mkt);
 }
 
 async function refreshStockMarket(mkt, force = false) {
@@ -219,96 +165,8 @@ function renderStockQuotes(mkt) {
     : `<tr><td colspan="4" style="text-align:center; color:#94a3b8; padding:16px;">尚未取得行情，請點擊右上角「⚡ 更新行情」。</td></tr>`;
 }
 
-async function refreshQuoteCrypto(force = false) {
-  if (!force) { loadQCryptoCache(); renderQCrypto(); return; }
-  const btn = document.getElementById("qCryptoRefreshBtn");
-  btn.disabled = true; btn.innerText = "⏳ 更新中...";
-
-  let ok = 0;
-  await Promise.all(Q_CRYPTO_COINS.map(async c => {
-    try {
-      const [tRes, kRes] = await Promise.all([
-        fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${c.pair}`, { cache: "no-store" }),
-        fetch(`https://api.binance.com/api/v3/klines?symbol=${c.pair}&interval=1d&limit=90`, { cache: "no-store" })
-      ]);
-      if (!tRes.ok || !kRes.ok) return;
-      const t = await tRes.json();
-      const k = await kRes.json();
-      qCryptoState.coins[c.key] = {
-        price: Number(t.lastPrice),
-        pct24h: Math.round(Number(t.priceChangePercent) * 100) / 100,
-        closes: k.map(r => Number(r[4])).filter(v => v > 0)
-      };
-      ok++;
-    } catch (e) {}
-  }));
-
-  if (ok > 0) {
-    qCryptoState.updatedAt = new Date().toLocaleString("zh-TW", { hour12: false });
-    try { localStorage.setItem(Q_CRYPTO_CACHE_KEY, JSON.stringify(qCryptoState)); } catch (e) {}
-  }
-
-  btn.disabled = false; btn.innerText = "⚡ 更新幣價";
-  renderQCrypto();
-  document.getElementById("quoteUpdatedHint").innerText =
-    qCryptoState.updatedAt ? `Crypto 快取：${qCryptoState.updatedAt}` : "Crypto 尚未更新";
-}
-
-function renderQCrypto() {
-  const hint = document.getElementById("qCryptoHint");
-  if (hint) hint.innerText = qCryptoState.updatedAt ? `快取：${qCryptoState.updatedAt}（F5不重抓）` : "尚未更新，請點「⚡ 更新幣價」";
-
-  document.getElementById("qCryptoCards").innerHTML = Q_CRYPTO_COINS.map(c => {
-    const d = qCryptoState.coins[c.key];
-    const cls = d ? (d.pct24h >= 0 ? "green-text" : "red-text") : "";
-    const sgn = d && d.pct24h > 0 ? "+" : "";
-    return `
-      <div class="crypto-mini-card ${qSelectedCoin === c.key ? "selected" : ""}" onclick="qSelectedCoin='${c.key}';renderQCrypto();">
-        <div style="font-size:0.78rem; color:#94a3b8; font-weight:700;">${c.key} · ${c.name}</div>
-        <div style="font-size:1.25rem; font-weight:800; color:#f8fafc; margin:3px 0;">${d ? "$" + d.price.toLocaleString("en-US", { maximumFractionDigits: 2 }) : "-"}</div>
-        <div class="${cls}" style="font-size:0.8rem; font-weight:700;">${d ? sgn + d.pct24h + "% (24H)" : "尚未更新"}</div>
-      </div>
-    `;
-  }).join("");
-
-  const canvas = document.getElementById("qCryptoCanvas");
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-  const dpr = window.devicePixelRatio || 1;
-  const rect = canvas.getBoundingClientRect();
-  canvas.width = Math.max(260, rect.width * dpr);
-  canvas.height = Math.max(140, rect.height * dpr);
-  ctx.scale(dpr, dpr);
-  const W = rect.width, H = rect.height;
-  ctx.clearRect(0, 0, W, H);
-
-  const closes = qCryptoState.coins[qSelectedCoin]?.closes || [];
-  if (!closes.length) {
-    ctx.fillStyle = "#94a3b8"; ctx.font = "13px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("點擊「⚡ 更新幣價」後顯示 90 日走勢", W / 2, H / 2);
-    return;
-  }
-
-  const padL = 56, padR = 12, padT = 12, padB = 18;
-  let minV = Math.min(...closes), maxV = Math.max(...closes);
-  if (minV === maxV) { minV *= 0.95; maxV *= 1.05; }
-  const xOf = i => padL + (i / Math.max(1, closes.length - 1)) * (W - padL - padR);
-  const yOf = v => padT + (1 - (v - minV) / (maxV - minV)) * (H - padT - padB);
-
-  ctx.beginPath();
-  closes.forEach((v, i) => { const x = xOf(i), y = yOf(v); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
-  ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2.2; ctx.stroke();
-}
-
-function refreshCurrentQuoteTab(force = true) {
-  if (activeQuoteMarket === "CRYPTO") refreshQuoteCrypto(force);
-  else refreshStockMarket(activeQuoteMarket, force);
-}
-
-window.addEventListener("resize", () => { if (activeQuoteMarket === "CRYPTO") renderQCrypto(); });
 renderTopNav("QUOTE");
 loadStockCache();
-loadQCryptoCache();
 renderStockQuotes("TW");
 </script>
 </body>
