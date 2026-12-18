@@ -5,11 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>名人持倉｜台美股策略控制台</title>
 <script src="shared.js"></script>
-</head>
-<body>
-<div class="container">
-  <div id="topNavContainer"></div>
- <!-- ================= 🌐 國際指標總經燈號 ＋ 歷史週期事件提示（按 F5 不重抓） ================= -->
 <style>
   .macro-panel {
     background: linear-gradient(135deg, #132238 0%, #1e293b 100%);
@@ -100,24 +95,33 @@
   .outlook-box.base { border-left: 4px solid #fbbf24; }
   .outlook-box.bear { border-left: 4px solid #4ade80; }
 </style>
+</head>
+<body>
+<div class="container">
+  <div id="topNavContainer"></div>
 
-<div class="macro-panel" id="macroPanel">
-  <div class="macro-head">
-    <div>
-      <strong style="font-size:1.05rem; color:#38bdf8;">🌐 國際總經指標 × 倉位油門／煞車判讀</strong>
-      <span id="macroUpdatedHint" style="font-size:0.76rem; color:#94a3b8; margin-left:8px;"></span>
+  <!-- 🌐 國際總經指標 × 倉位油門／煞車判讀（純快取，手動點按鈕才更新） -->
+  <div class="macro-panel" id="macroPanel">
+    <div class="macro-head">
+      <div>
+        <strong style="font-size:1.05rem; color:#38bdf8;">🌐 國際總經指標 × 倉位油門／煞車判讀</strong>
+        <span id="macroUpdatedHint" style="font-size:0.76rem; color:#94a3b8; margin-left:8px;"></span>
+      </div>
+      <button id="macroRefreshBtn" class="btn btn-green" style="padding:5px 12px; font-size:0.8rem;" onclick="loadMacroIndicators(true)">⚡ 更新國際指標</button>
     </div>
-    <button id="macroRefreshBtn" class="btn btn-green" style="padding:5px 12px; font-size:0.8rem;" onclick="loadMacroIndicators(true)">⚡ 更新國際指標</button>
+
+    <div id="macroCardsGrid" class="macro-grid"></div>
+    <div id="macroSignalBanner"></div>
+
+    <!-- 📅 歷史週期與季節性事件提示 -->
+    <div class="cycle-box" id="cycleEventBox"></div>
+
+    <div class="macro-tf-tabs" id="macroTfTabs"></div>
+    <div id="macroOutlookArea"></div>
   </div>
 
-  <div id="macroCardsGrid" class="macro-grid"></div>
-  <div id="macroSignalBanner"></div>
-
-  <!-- 📅 歷史週期與季節性事件提示 -->
-  <div class="cycle-box" id="cycleEventBox"></div>
-
-  <div class="macro-tf-tabs" id="macroTfTabs"></div>
-  <div id="macroOutlookArea"></div>
+  <!-- 🏆 名人持倉清單（靜態整理，零 API 消耗） -->
+  <div id="guruArea"></div>
 </div>
 
 <script>
@@ -136,6 +140,13 @@ const MACRO_TIMEFRAMES = [
   { key: "1y", label: "1年" },
   { key: "3y", label: "3年" },
   { key: "5y", label: "5年" }
+];
+
+const GURUS = [
+  { name: "八大官股行庫（台股國家隊護盤）", level: "78% 股票 / 22% 現金", picks: "2330 台積電、0050、00919、兆豐金", note: "外資大賣超時逆勢低接護盤，大盤反彈時逢高調節。" },
+  { name: "台股投信年底作帳主力", level: "88% 股票 / 12% 現金", picks: "3037 欣興、2308 台達電、2891 中信金、2885 元大金", note: "鎖定 AI 上游載板與高殖利率金控進行作帳。" },
+  { name: "全球央行購金聯盟 (WGC)", level: "82% 配置 / 連25月增持", picks: "實體黃金儲備、GLD 黃金 ETF", note: "趁金價回檔持續吸納，為黃金提供長線底部支撐。" },
+  { name: "華倫·巴菲特 (波克夏)", level: "46% 股票 / 54% 現金", picks: "AAPL 蘋果、AXP 美國運通、OXY 西方石油", note: "維持高現金防禦水位，完全呼應第三水庫預備金紀律。" }
 ];
 
 let macroState = { data: {}, updatedAt: "" };
@@ -193,7 +204,10 @@ function loadMacroCache() {
 
 async function loadMacroIndicators(force = false) {
   if (isMacroLoading) return;
-  if (!force && (Object.keys(macroState.data).length > 0 || loadMacroCache())) {
+
+  // 只讀快取、絕不自動發送請求；有按「⚡ 更新國際指標」才抓資料
+  if (!force) {
+    loadMacroCache();
     renderMacroPanel();
     return;
   }
@@ -222,14 +236,12 @@ async function loadMacroIndicators(force = false) {
   renderMacroPanel();
 }
 
-/* 📅 歷史週期與季節性事件提示（依當下年月動態高亮） */
 function renderCycleEvents() {
   const now = new Date();
   const y = now.getFullYear();
-  const m = now.getMonth() + 1; // 1~12
-  const isMidtermYear = (y % 4 === 2);      // 如 2022, 2026
-  const isPostMidtermYear = (y % 4 === 3);  // 如 2023, 2027
-  const isElectionYear = (y % 4 === 0);     // 如 2024, 2028
+  const m = now.getMonth() + 1;
+  const isMidtermYear = (y % 4 === 2);
+  const isPostMidtermYear = (y % 4 === 3);
 
   const events = [
     {
@@ -238,7 +250,7 @@ function renderCycleEvents() {
       bias: "tag-vol",
       biasText: isMidtermYear ? "⚠️ 期中選舉年" : (isPostMidtermYear ? "📈 選後隔年" : "週期參考"),
       isNow: (isMidtermYear && m >= 5) || (isPostMidtermYear && m <= 4),
-      desc: "歷史統計上，期中選舉「前」通常因政策不確定性而波動較大、較易修正；而選「後」不確定性消除，美股在歷史上反而是相對較常出現修復反彈的區間（並非一定下跌，但仍需搭配利率與獲利環境）。"
+      desc: "歷史統計上，期中選舉「前」通常因政策不確定性而波動較大、較易修正；選「後」不確定性消除，美股在歷史上反而是相對較常出現修復反彈的區間（仍需搭配利率與獲利環境）。"
     },
     {
       title: "🎄 年底作帳與聖誕行情（11～12 月）",
@@ -381,10 +393,9 @@ function setMacroTf(key) {
 
 function renderMacroPanel() {
   const hint = document.getElementById("macroUpdatedHint");
-  if (hint) hint.innerText = macroState.updatedAt ? `快取：${macroState.updatedAt}（F5不重抓）` : "尚未更新，請點右側更新";
+  if (hint) hint.innerText = macroState.updatedAt ? `快取：${macroState.updatedAt}（不自動重抓）` : "尚未更新，請點右側更新";
 
-  const cardsEl = document.getElementById("macroCardsGrid");
-  cardsEl.innerHTML = MACRO_SPECS.map(sp => {
+  document.getElementById("macroCardsGrid").innerHTML = MACRO_SPECS.map(sp => {
     const q = macroState.data[sp.key];
     const chgCls = q ? (q.pct >= 0 ? "red-text" : "green-text") : "";
     const sgn = q && q.diff > 0 ? "+" : "";
@@ -392,7 +403,7 @@ function renderMacroPanel() {
       <div class="macro-card">
         <div class="macro-name">${sp.name}（${sp.desc}）</div>
         <div class="macro-val">${q ? (sp.unit === "$" ? "$" : "") + q.price + (sp.unit === "%" ? "%" : "") : "-"}</div>
-        <div class="macro-chg ${chgCls}">${q ? sgn + q.diff + " (" + sgn + q.pct + "%)" : "暫無資料"}</div>
+        <div class="macro-chg ${chgCls}">${q ? sgn + q.diff + " (" + sgn + q.pct + "%)" : "尚未更新 / 暫無資料"}</div>
         ${q && q.src ? `<div class="macro-src">來源：${q.src}</div>` : ""}
       </div>
     `;
@@ -428,18 +439,6 @@ function renderMacroPanel() {
   `;
 }
 
-loadMacroIndicators(false);
-</script>
-  <div id="guruArea"></div>
-</div>
-<script>
-const GURUS = [
-  { name: "八大官股行庫（台股國家隊護盤）", level: "78% 股票 / 22% 現金", picks: "2330 台積電、0050、00919、兆豐金", note: "外資大賣超時逆勢低接護盤，大盤反彈時逢高調節。" },
-  { name: "台股投信年底作帳主力", level: "88% 股票 / 12% 現金", picks: "3037 欣興、2308 台達電、2891 中信金、2885 元大金", note: "鎖定 AI 上游載板與高殖利率金控進行作帳。" },
-  { name: "全球央行購金聯盟 (WGC)", level: "82% 配置 / 連25月增持", picks: "實體黃金儲備、GLD 黃金 ETF", note: "趁金價回檔持續吸納，為黃金提供長線底部支撐。" },
-  { name: "華倫·巴菲特 (波克夏)", level: "46% 股票 / 54% 現金", picks: "AAPL 蘋果、AXP 美國運通、OXY 西方石油", note: "維持高現金防禦水位，完全呼應第三水庫預備金紀律。" }
-];
-
 document.getElementById("guruArea").innerHTML = GURUS.map(g => `
   <div class="card">
     <h2>🏆 ${g.name}</h2>
@@ -447,7 +446,9 @@ document.getElementById("guruArea").innerHTML = GURUS.map(g => `
     <div style="margin-top:8px; color:#cbd5e1; font-size:0.88rem;">💡 ${g.note}</div>
   </div>
 `).join("");
+
 renderTopNav("GURU");
+loadMacroIndicators(false);
 </script>
 </body>
 </html>
