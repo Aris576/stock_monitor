@@ -9,7 +9,7 @@
 <body>
 <div class="container">
   <div id="topNavContainer"></div>
-  <!-- ================= 🌐 國際指標總經燈號與多週期推演（按 F5 不重抓） ================= -->
+ <!-- ================= 🌐 國際指標總經燈號 ＋ 歷史週期事件提示（按 F5 不重抓） ================= -->
 <style>
   .macro-panel {
     background: linear-gradient(135deg, #132238 0%, #1e293b 100%);
@@ -33,6 +33,7 @@
   .macro-name { font-size: 0.78rem; color: #94a3b8; }
   .macro-val { font-size: 1.25rem; font-weight: 800; color: #f8fafc; margin-top: 2px; font-variant-numeric: tabular-nums; }
   .macro-chg { font-size: 0.8rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .macro-src { font-size: 0.68rem; color: #64748b; margin-top: 2px; }
 
   .signal-banner {
     background: #0f172a; border-radius: 10px; padding: 12px 14px;
@@ -48,6 +49,37 @@
   .sig-gas { background: rgba(74,222,128,0.18); color: #4ade80; border: 1px solid #4ade80; }
   .sig-cruise { background: rgba(251,191,36,0.18); color: #fbbf24; border: 1px solid #fbbf24; }
   .sig-brake { background: rgba(248,113,113,0.18); color: #f87171; border: 1px solid #f87171; }
+
+  /* 📅 歷史週期與季節性事件提示 */
+  .cycle-box {
+    background: #0f172a;
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .cycle-head {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+    margin-bottom: 8px;
+  }
+  .cycle-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px;
+  }
+  .cycle-item {
+    background: #162235; border: 1px solid #28374d; border-radius: 8px; padding: 9px 11px; font-size: 0.82rem;
+  }
+  .cycle-item.active-now {
+    border-color: #fbbf24;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, #162235 100%);
+  }
+  .cycle-tag {
+    display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .tag-now { background: #eab308; color: #0f172a; }
+  .tag-up  { background: rgba(248,113,113,0.18); color: #f87171; border: 1px solid rgba(248,113,113,0.4); }
+  .tag-dn  { background: rgba(74,222,128,0.18); color: #4ade80; border: 1px solid rgba(74,222,128,0.4); }
+  .tag-vol { background: rgba(56,189,248,0.18); color: #38bdf8; border: 1px solid rgba(56,189,248,0.4); }
 
   .macro-tf-tabs {
     display: flex; gap: 6px; background: #0f172a; padding: 5px;
@@ -81,17 +113,20 @@
   <div id="macroCardsGrid" class="macro-grid"></div>
   <div id="macroSignalBanner"></div>
 
+  <!-- 📅 歷史週期與季節性事件提示 -->
+  <div class="cycle-box" id="cycleEventBox"></div>
+
   <div class="macro-tf-tabs" id="macroTfTabs"></div>
   <div id="macroOutlookArea"></div>
 </div>
 
 <script>
-const MACRO_CACHE_KEY = "guru_macro_indicators_v1";
+const MACRO_CACHE_KEY = "guru_macro_indicators_v2";
 const MACRO_SPECS = [
-  { key: "TNX", sym: "USI:TNX:INDEX", alt: "^TNX", name: "美債 10 年期殖利率", unit: "%", desc: "無風險定價之錨" },
-  { key: "DXY", sym: "USI:DXY:INDEX", alt: "DX-Y.NYB", name: "美元指數 (DXY)", unit: "", desc: "全球流動性方向" },
-  { key: "VIX", sym: "USI:VIX:INDEX", alt: "^VIX", name: "恐慌指數 (VIX)", unit: "", desc: "30天波動率定價" },
-  { key: "GOLD", sym: "CME:GC:FUTURE", alt: "GC=F", name: "黃金期貨 (Gold)", unit: "$", desc: "避險與通膨情緒" }
+  { key: "TNX",  cnyesCandidates: ["GLC:US10Y:INDEX", "USI:TNX:INDEX", "WSS:US10YY:INDEX"], yahoo: "^TNX",     name: "美債 10 年期殖利率", unit: "%", desc: "無風險定價之錨" },
+  { key: "DXY",  cnyesCandidates: ["USI:DXY:INDEX", "FOREX:DXY:INDEX", "WSS:DXY:INDEX"],    yahoo: "DX-Y.NYB", name: "美元指數 (DXY)",     unit: "",  desc: "全球流動性方向" },
+  { key: "VIX",  cnyesCandidates: ["USI:VIX:INDEX", "WSS:VIX:INDEX", "CBOE:VIX:INDEX"],     yahoo: "^VIX",     name: "恐慌指數 (VIX)",     unit: "",  desc: "30天波動率定價" },
+  { key: "GOLD", cnyesCandidates: ["CME:GC:FUTURE", "COMEX:GC1:FUTURE", "FOREX:XAUUSD:SPOT"], yahoo: "GC=F",   name: "黃金期貨 (Gold)",    unit: "$", desc: "避險與通膨情緒" }
 ];
 
 const MACRO_TIMEFRAMES = [
@@ -107,7 +142,7 @@ let macroState = { data: {}, updatedAt: "" };
 let activeMacroTf = "1m";
 let isMacroLoading = false;
 
-async function fetchCnyesQuoteOnly(cSym) {
+async function tryFetchCnyes(cSym) {
   try {
     const resp = await fetch(`https://ws.api.cnyes.com/ws/api/v1/quote/quotes/${encodeURIComponent(cSym)}`, { cache: "no-store" });
     if (!resp.ok) return null;
@@ -116,9 +151,33 @@ async function fetchCnyesQuoteOnly(cSym) {
     return {
       price: Math.round(Number(q["6"]) * 100) / 100,
       diff: Math.round(Number(q["11"] || 0) * 100) / 100,
-      pct: Math.round(Number(q["56"] || 0) * 100) / 100
+      pct: Math.round(Number(q["56"] || 0) * 100) / 100,
+      src: "CNYES"
     };
   } catch (e) { return null; }
+}
+
+async function tryFetchYahooViaProxy(ySym) {
+  const target = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ySym)}?interval=1d&range=5d`;
+  const urls = [
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`,
+    `https://corsproxy.io/?${encodeURIComponent(target)}`
+  ];
+  for (const url of urls) {
+    try {
+      const resp = await fetch(url, { cache: "no-store" });
+      if (!resp.ok) continue;
+      const json = await resp.json();
+      const meta = json?.chart?.result?.[0]?.meta;
+      if (!meta || !meta.regularMarketPrice) continue;
+      const curr = Math.round(Number(meta.regularMarketPrice) * 100) / 100;
+      const prev = Number(meta.chartPreviousClose || meta.previousClose || curr);
+      const diff = Math.round((curr - prev) * 100) / 100;
+      const pct  = prev ? Math.round((diff / prev) * 10000) / 100 : 0;
+      return { price: curr, diff, pct, src: "Yahoo" };
+    } catch (e) {}
+  }
+  return null;
 }
 
 function loadMacroCache() {
@@ -144,10 +203,13 @@ async function loadMacroIndicators(force = false) {
   if (btn) { btn.disabled = true; btn.innerText = "⏳ 更新中..."; }
 
   await Promise.all(MACRO_SPECS.map(async (sp) => {
-    let q = await fetchCnyesQuoteOnly(sp.sym);
-    if (!q && sp.alt && typeof fetchStockHistoryAndQuote === "function") {
-      const s = await fetchStockHistoryAndQuote(sp.alt).catch(() => null);
-      if (s) q = { price: s.curr, diff: s.diff, pct: s.pct };
+    let q = null;
+    for (const cSym of sp.cnyesCandidates) {
+      q = await tryFetchCnyes(cSym);
+      if (q) break;
+    }
+    if (!q && sp.yahoo) {
+      q = await tryFetchYahooViaProxy(sp.yahoo);
     }
     if (q) macroState.data[sp.key] = q;
   }));
@@ -160,16 +222,81 @@ async function loadMacroIndicators(force = false) {
   renderMacroPanel();
 }
 
+/* 📅 歷史週期與季節性事件提示（依當下年月動態高亮） */
+function renderCycleEvents() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth() + 1; // 1~12
+  const isMidtermYear = (y % 4 === 2);      // 如 2022, 2026
+  const isPostMidtermYear = (y % 4 === 3);  // 如 2023, 2027
+  const isElectionYear = (y % 4 === 0);     // 如 2024, 2028
+
+  const events = [
+    {
+      title: "🇺🇸 美國期中選舉週期（選前震盪、選後傾向反彈）",
+      window: "期中選舉年 5～10 月 / 選後 11 月～隔年 Q2",
+      bias: "tag-vol",
+      biasText: isMidtermYear ? "⚠️ 期中選舉年" : (isPostMidtermYear ? "📈 選後隔年" : "週期參考"),
+      isNow: (isMidtermYear && m >= 5) || (isPostMidtermYear && m <= 4),
+      desc: "歷史統計上，期中選舉「前」通常因政策不確定性而波動較大、較易修正；而選「後」不確定性消除，美股在歷史上反而是相對較常出現修復反彈的區間（並非一定下跌，但仍需搭配利率與獲利環境）。"
+    },
+    {
+      title: "🎄 年底作帳與聖誕行情（11～12 月）",
+      window: "每年 11 月中 ～ 12 月底",
+      bias: "tag-up",
+      biasText: "歷史偏多機率高",
+      isNow: (m === 11 || m === 12),
+      desc: "機構年底績效作帳與假期消費旺季，歷史平均表現通常較佳，但若遇高估值或殖利率急升，仍可能出現獲利了結賣壓。"
+    },
+    {
+      title: "📉 五月賣股魔咒（Sell in May）與 Q3 震盪",
+      window: "每年 5 月 ～ 9 月",
+      bias: "tag-dn",
+      biasText: "歷史波動偏高",
+      isNow: (m >= 5 && m <= 9),
+      desc: "統計上 5～9 月平均報酬通常較弱於 11～4 月，且 8～9 月常伴隨法說淡季或除權息後的整理，適合保留較多現金彈性。"
+    },
+    {
+      title: "📊 季報財報季與 FOMC 利率會議窗口",
+      window: "每年 1、4、7、10 月中下旬",
+      bias: "tag-vol",
+      biasText: "易跳空變盤",
+      isNow: [1, 4, 7, 10].includes(m),
+      desc: "財報與利率決策公布期，個股容易跳空大漲大跌，建議在窗口前避免過度追高或放大槓桿，等方向確認再動作。"
+    }
+  ];
+
+  const el = document.getElementById("cycleEventBox");
+  if (!el) return;
+  el.innerHTML = `
+    <div class="cycle-head">
+      <strong style="color:#fbbf24;">📅 歷史週期與季節性事件提示（目前：${y} 年 ${m} 月）</strong>
+      <span style="font-size:0.74rem; color:#94a3b8;">※ 歷史統計僅反映機率傾向，非保證漲跌</span>
+    </div>
+    <div class="cycle-grid">
+      ${events.map(ev => `
+        <div class="cycle-item ${ev.isNow ? "active-now" : ""}">
+          <div>
+            ${ev.isNow ? `<span class="cycle-tag tag-now">📌 當前窗口</span>` : ""}
+            <span class="cycle-tag ${ev.bias}">${ev.biasText}</span>
+          </div>
+          <div style="font-weight:700; color:#f8fafc; margin-bottom:2px;">${ev.title}</div>
+          <div style="font-size:0.74rem; color:#94a3b8; margin-bottom:4px;">常見時段：${ev.window}</div>
+          <div style="color:#cbd5e1; line-height:1.45;">${ev.desc}</div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
 function evaluateMacroStance() {
   const tnx = macroState.data.TNX;
   const dxy = macroState.data.DXY;
   const vix = macroState.data.VIX;
   const gold = macroState.data.GOLD;
 
-  // 風險分數：越高越偏防守（煞車），越低越偏順風（油門）
   let riskScore = 0;
   const reasons = [];
-
   if (vix) {
     if (vix.price >= 28) { riskScore += 2; reasons.push(`VIX 偏高（${vix.price}），市場波動放大`); }
     else if (vix.price >= 20) { riskScore += 1; reasons.push(`VIX 位於警戒邊緣（${vix.price}）`); }
@@ -184,9 +311,7 @@ function evaluateMacroStance() {
     if (dxy.price >= 106) { riskScore += 1; reasons.push(`美元偏強（${dxy.price}），留意非美資金外流`); }
     else if (dxy.price <= 101) { riskScore -= 1; reasons.push(`美元偏弱（${dxy.price}），資金環境較寬鬆`); }
   }
-  if (gold && gold.pct >= 1.5) {
-    reasons.push(`黃金單日轉強（+${gold.pct}%），避險情緒升溫`);
-  }
+  if (gold && gold.pct >= 1.5) reasons.push(`黃金單日轉強（+${gold.pct}%），避險情緒升溫`);
 
   if (riskScore >= 3) {
     return {
@@ -268,6 +393,7 @@ function renderMacroPanel() {
         <div class="macro-name">${sp.name}（${sp.desc}）</div>
         <div class="macro-val">${q ? (sp.unit === "$" ? "$" : "") + q.price + (sp.unit === "%" ? "%" : "") : "-"}</div>
         <div class="macro-chg ${chgCls}">${q ? sgn + q.diff + " (" + sgn + q.pct + "%)" : "暫無資料"}</div>
+        ${q && q.src ? `<div class="macro-src">來源：${q.src}</div>` : ""}
       </div>
     `;
   }).join("");
@@ -282,6 +408,8 @@ function renderMacroPanel() {
       <span class="signal-pill-lg ${stance.pillCls}">${stance.label}</span>
     </div>
   `;
+
+  renderCycleEvents();
 
   document.getElementById("macroTfTabs").innerHTML = MACRO_TIMEFRAMES.map(tf =>
     `<button class="macro-tf-btn ${activeMacroTf === tf.key ? "active" : ""}" onclick="setMacroTf('${tf.key}')">${tf.label}</button>`
