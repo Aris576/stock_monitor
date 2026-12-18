@@ -28,20 +28,36 @@
   .ticker-card {
     background: linear-gradient(135deg, #132238 0%, #0f172a 100%);
     border: 1px solid #334155; border-radius: 12px; padding: 13px 14px;
-    cursor: pointer; transition: 0.15s;
   }
-  .ticker-card.selected { border-color: #fbbf24; box-shadow: 0 0 0 1px rgba(251,191,36,0.45); }
+  .ticker-card.btc { border-top: 3px solid #f59e0b; }
+  .ticker-card.eth { border-top: 3px solid #60a5fa; }
+  .ticker-card.sol { border-top: 3px solid #34d399; }
   .ticker-sym { font-size: 0.82rem; color: #94a3b8; font-weight: 700; }
   .ticker-price { font-size: 1.38rem; font-weight: 800; color: #f8fafc; margin: 4px 0; font-variant-numeric: tabular-nums; }
   .ticker-meta { display: flex; justify-content: space-between; font-size: 0.78rem; color: #cbd5e1; }
 
-  .chart-wrap {
-    width: 100%; height: 240px; background: #0f172a;
-    border: 1px solid #263349; border-radius: 10px; padding: 8px;
+  .charts-3col {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px;
   }
-  canvas#cryptoChart { width: 100%; height: 100%; display: block; }
+  .mini-chart-card {
+    background: #0f172a; border: 1px solid #263349; border-radius: 10px; padding: 10px 12px;
+  }
+  .chart-wrap {
+    width: 100%; height: 210px; margin-top: 6px;
+  }
+  .chart-wrap canvas { width: 100%; height: 100%; display: block; }
 
-  .range-bar-wrap { margin-top: 6px; }
+  .bull-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 10px; margin-bottom: 12px;
+  }
+  .bull-box {
+    background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px 12px; font-size: 0.86rem;
+  }
+  .bull-box.btc { border-left: 4px solid #f59e0b; }
+  .bull-box.eth { border-left: 4px solid #60a5fa; }
+  .bull-box.sol { border-left: 4px solid #34d399; }
+
   .range-track {
     position: relative; height: 8px; border-radius: 999px;
     background: linear-gradient(90deg, #16a34a 0%, #eab308 50%, #dc2626 100%);
@@ -73,23 +89,23 @@
     </div>
   </div>
 
-  <!-- 頂部三幣種快選卡片 -->
+  <!-- 頂部同時列出 BTC / ETH / SOL 即時報價 -->
   <div class="ticker-grid" id="tickerGrid"></div>
 
-  <!-- 子分頁內容 -->
+  <!-- 子分頁內容（全部同時列出 BTC / ETH / SOL） -->
   <div id="tabContent"></div>
 </div>
 
 <script>
 const CRYPTO_CACHE_KEY = "crypto_hub_cache_v1";
 const COINS = [
-  { key: "BTC", pair: "BTCUSDT", name: "比特幣 Bitcoin",  volFactor: 1.0,  bullMult: 1.45, bullWindow: "2027 Q3 ～ 2028 Q1（減半後擴張尾聲參考）" },
-  { key: "ETH", pair: "ETHUSDT", name: "以太坊 Ethereum", volFactor: 1.35, bullMult: 1.55, bullWindow: "2027 Q2 ～ Q4（ETF 資金與質押週期參考）" },
-  { key: "SOL", pair: "SOLUSDT", name: "索拉納 Solana",   volFactor: 1.75, bullMult: 1.75, bullWindow: "2027 Q1 ～ Q3（高 Beta 輪動窗口參考）" }
+  { key: "BTC", pair: "BTCUSDT", name: "比特幣 Bitcoin",  color: "#f59e0b", cls: "btc", volFactor: 1.0,  bullMult: 1.45, bullWindow: "2027 Q3 ～ 2028 Q1（減半後擴張尾聲參考）" },
+  { key: "ETH", pair: "ETHUSDT", name: "以太坊 Ethereum", color: "#60a5fa", cls: "eth", volFactor: 1.35, bullMult: 1.55, bullWindow: "2027 Q2 ～ Q4（ETF 資金與質押週期參考）" },
+  { key: "SOL", pair: "SOLUSDT", name: "索拉納 Solana",   color: "#34d399", cls: "sol", volFactor: 1.75, bullMult: 1.75, bullWindow: "2027 Q1 ～ Q3（高 Beta 輪動窗口參考）" }
 ];
 
 const WHALE_POSITIONS = [
-  { holder: "Strategy (原 MicroStrategy)", asset: "BTC", stance: "長期重倉加碼", note: "以公司債／募資持續累積比特幣，屬於極高槓桿信念型持倉。" },
+  { holder: "Strategy (原 MicroStrategy)", asset: "BTC", stance: "長期重倉加碼", note: "以公司債／募資持續累積比特幣，屬於極高信念型持倉。" },
   { holder: "貝萊德 BlackRock (IBIT / ETHA)", asset: "BTC / ETH", stance: "現貨 ETF 機構託管", note: "反映退休金、家族辦公室與合規資金的淨流入／流出節奏。" },
   { holder: "以太坊基金會與大型質押池", asset: "ETH", stance: "鎖倉／生態配置", note: "觀察驗證者排隊與 L2 手續費動能，作為網路價值參考。" },
   { holder: "Solana 生態財庫與創投基金", asset: "SOL", stance: "高波動成長配置", note: "解鎖時程與鏈上 DEX 交易量會放大漲跌幅度，適合設區間紀律。" }
@@ -97,7 +113,6 @@ const WHALE_POSITIONS = [
 
 let cryptoState = { coins: {}, updatedAt: "" };
 let activeTab = "QUOTE";
-let selectedCoin = "BTC";
 let chartDays = 90;
 let isCryptoLoading = false;
 
@@ -184,11 +199,6 @@ function switchTab(tab) {
   renderTabContent();
 }
 
-function selectCoin(key) {
-  selectedCoin = key;
-  renderAll();
-}
-
 function renderTickers() {
   document.getElementById("cryptoUpdatedHint").innerText =
     cryptoState.updatedAt ? `快取：${cryptoState.updatedAt}（F5不重抓）` : "尚未更新，請點右側更新";
@@ -198,43 +208,43 @@ function renderTickers() {
     const chgCls = d ? (d.pct24h >= 0 ? "green-text" : "red-text") : "";
     const sgn = d && d.pct24h > 0 ? "+" : "";
     return `
-      <div class="ticker-card ${selectedCoin === c.key ? "selected" : ""}" onclick="selectCoin('${c.key}')">
+      <div class="ticker-card ${c.cls}">
         <div class="ticker-sym">${c.key} · ${c.name}</div>
         <div class="ticker-price">${d ? fmtUsd(d.price) : "-"}</div>
         <div class="ticker-meta">
           <span class="${chgCls}">${d ? sgn + d.pct24h + "% (24H)" : "尚未更新"}</span>
-          <span>${d ? "H " + fmtUsd(d.high24h) : ""}</span>
+          <span>${d ? "H " + fmtUsd(d.high24h) + " / L " + fmtUsd(d.low24h) : ""}</span>
         </div>
       </div>
     `;
   }).join("");
 }
 
-function drawCryptoChart() {
-  const canvas = document.getElementById("cryptoChart");
+function drawSingleCoinChart(canvasId, coin) {
+  const canvas = document.getElementById(canvasId);
   if (!canvas) return;
-  const d = cryptoState.coins[selectedCoin];
+  const d = cryptoState.coins[coin.key];
   const ctx = canvas.getContext("2d");
   const dpr = window.devicePixelRatio || 1;
   const rect = canvas.getBoundingClientRect();
-  canvas.width = Math.max(280, rect.width * dpr);
-  canvas.height = Math.max(180, rect.height * dpr);
+  canvas.width = Math.max(260, rect.width * dpr);
+  canvas.height = Math.max(160, rect.height * dpr);
   ctx.scale(dpr, dpr);
   const W = rect.width, H = rect.height;
   ctx.clearRect(0, 0, W, H);
 
   if (!d || !d.closes || !d.closes.length) {
-    ctx.fillStyle = "#94a3b8"; ctx.font = "13px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("請點擊上方「⚡ 更新幣價與K線」載入歷史走勢", W / 2, H / 2);
+    ctx.fillStyle = "#94a3b8"; ctx.font = "12px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("點擊上方「⚡ 更新幣價與K線」載入走勢", W / 2, H / 2);
     return;
   }
 
   const closes = d.closes.slice(-chartDays);
-  const times  = d.times.slice(-chartDays);
-  const padL = 64, padR = 14, padT = 14, padB = 26;
+  const times  = d.times ? d.times.slice(-chartDays) : [];
+  const padL = 62, padR = 12, padT = 12, padB = 24;
   let minV = Math.min(...closes), maxV = Math.max(...closes);
   if (minV === maxV) { minV *= 0.95; maxV *= 1.05; }
-  const range = Math.max(1, maxV - minV);
+  const range = Math.max(0.01, maxV - minV);
 
   const xOf = i => padL + (i / Math.max(1, closes.length - 1)) * (W - padL - padR);
   const yOf = v => padT + (1 - (v - minV) / range) * (H - padT - padB);
@@ -248,85 +258,134 @@ function drawCryptoChart() {
 
   ctx.beginPath();
   closes.forEach((v, i) => { const x = xOf(i), y = yOf(v); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
-  ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.strokeStyle = coin.color; ctx.lineWidth = 2.2; ctx.stroke();
 
-  ctx.fillStyle = "#94a3b8"; ctx.textAlign = "center";
-  [0, Math.floor(closes.length / 2), closes.length - 1].forEach(idx => {
-    if (times[idx]) ctx.fillText(times[idx], xOf(idx), H - 7);
-  });
+  if (times.length) {
+    ctx.fillStyle = "#94a3b8"; ctx.textAlign = "center";
+    [0, Math.floor(closes.length / 2), closes.length - 1].forEach(idx => {
+      if (times[idx]) ctx.fillText(times[idx], xOf(idx), H - 6);
+    });
+  }
 }
 
-function buildForecastRows(coin, d) {
-  const p = d.price;
-  const f = coin.volFactor;
-  const horizons = [
-    { label: "1週",   lowM: 1 - 0.06 * f, highM: 1 + 0.07 * f, note: "短線消息與資金費率主導" },
-    { label: "1個月", lowM: 1 - 0.14 * f, highM: 1 + 0.18 * f, note: "留意宏觀數據與 ETF 淨流" },
-    { label: "3個月", lowM: 1 - 0.25 * f, highM: 1 + 0.35 * f, note: "季內震盪洗盤與輪動窗口" },
-    { label: "半年",  lowM: 1 - 0.35 * f, highM: 1 + 0.55 * f, note: "中期趨勢確認與槓桿出清" },
-    { label: "1年",   lowM: 1 - 0.45 * f, highM: 1 + 0.85 * f, note: "週期結構與流動性重定價" },
-    { label: "3年",   lowM: 1 - 0.55 * f, highM: 1 + 1.60 * f, note: "跨週期採用率與稀缺性" }
-  ];
-  return horizons.map(h => `
-    <tr>
-      <td><strong>${h.label}</strong></td>
-      <td class="num-col green-text">${fmtUsd(Math.max(0.01, p * h.lowM))}</td>
-      <td class="num-col red-text">${fmtUsd(p * h.highM)}</td>
-      <td class="cell-sub">${h.note}</td>
-    </tr>
-  `).join("");
+function drawAllCryptoCharts() {
+  COINS.forEach(c => drawSingleCoinChart(`cryptoChart_${c.key}`, c));
 }
 
 function renderTabContent() {
   const area = document.getElementById("tabContent");
-  const coin = COINS.find(c => c.key === selectedCoin) || COINS[0];
-  const d = cryptoState.coins[coin.key];
 
   if (activeTab === "QUOTE") {
     area.innerHTML = `
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-          <strong style="color:#fbbf24;">📈 ${coin.name}（${coin.key}）歷史價格曲線</strong>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <strong style="color:#fbbf24;">📈 BTC / ETH / SOL 歷史價格曲線（同時顯示）</strong>
           <div style="display:flex; gap:6px;">
             ${[30, 90, 180, 365].map(days =>
-              `<button class="btn" style="padding:4px 10px; font-size:0.78rem; background:${chartDays === days ? "#d97706" : "#334155"};" onclick="chartDays=${days};drawCryptoChart();renderTabContent();">${days}天</button>`
+              `<button class="btn" style="padding:4px 10px; font-size:0.78rem; background:${chartDays === days ? "#d97706" : "#334155"};" onclick="chartDays=${days};renderTabContent();">${days}天</button>`
             ).join("")}
           </div>
         </div>
-        <div class="chart-wrap"><canvas id="cryptoChart"></canvas></div>
-        <div class="disclaimer">※ 點擊上方 BTC / ETH / SOL 卡片可切換走勢圖。</div>
+        <div class="charts-3col">
+          ${COINS.map(c => {
+            const d = cryptoState.coins[c.key];
+            return `
+              <div class="mini-chart-card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <strong style="color:${c.color};">${c.key} · ${c.name}</strong>
+                  <span style="font-size:0.82rem; color:#e2e8f0;">${d ? fmtUsd(d.price) : "-"}</span>
+                </div>
+                <div class="chart-wrap"><canvas id="cryptoChart_${c.key}"></canvas></div>
+              </div>
+            `;
+          }).join("")}
+        </div>
       </div>
     `;
-    drawCryptoChart();
+    drawAllCryptoCharts();
     return;
   }
 
   if (activeTab === "FORECAST") {
-    if (!d) {
-      area.innerHTML = `<div class="card">請先點擊右上角「⚡ 更新幣價與K線」取得基準價格。</div>`;
-      return;
-    }
-    const bullPeak = d.price * coin.bullMult;
+    const bullBoxes = COINS.map(c => {
+      const d = cryptoState.coins[c.key];
+      const peak = d ? fmtUsd(d.price * c.bullMult) : "尚未更新";
+      return `
+        <div class="bull-box ${c.cls}">
+          <div style="font-weight:800; color:${c.color}; margin-bottom:4px;">${c.key} · 牛市高點情境參考</div>
+          <div>預估高點：<strong class="gold-text">${peak}</strong></div>
+          <div class="cell-sub" style="margin-top:3px;">時間窗：${c.bullWindow}</div>
+        </div>
+      `;
+    }).join("");
+
+    const horizons = [
+      { label: "1週",   lo: 0.06, hi: 0.07, note: "短線消息與資金費率主導" },
+      { label: "1個月", lo: 0.14, hi: 0.18, note: "留意宏觀數據與 ETF 淨流" },
+      { label: "3個月", lo: 0.25, hi: 0.35, note: "季內震盪洗盤與輪動窗口" },
+      { label: "半年",  lo: 0.35, hi: 0.55, note: "中期趨勢確認與槓桿出清" },
+      { label: "1年",   lo: 0.45, hi: 0.85, note: "週期結構與流動性重定價" },
+      { label: "3年",   lo: 0.55, hi: 1.60, note: "跨週期採用率與稀缺性" }
+    ];
+
+    const rangeText = (coin, h) => {
+      const d = cryptoState.coins[coin.key];
+      if (!d) return `<span style="color:#94a3b8;">-</span>`;
+      const loP = fmtUsd(Math.max(0.01, d.price * (1 - h.lo * coin.volFactor)));
+      const hiP = fmtUsd(d.price * (1 + h.hi * coin.volFactor));
+      return `<span class="green-text">${loP}</span> ～ <span class="red-text">${hiP}</span>`;
+    };
+
     area.innerHTML = `
       <div class="card">
-        <h2>🔮 ${coin.name}（${coin.key}）未來價格區間與牛市高點推演</h2>
-        <div style="background:#0f172a; border-left:4px solid #fbbf24; padding:10px 12px; border-radius:8px; margin-bottom:12px; font-size:0.88rem;">
-          <strong>牛市高點情境參考：</strong>約 <span class="gold-text">${fmtUsd(bullPeak)}</span> ｜ <strong>預估時間窗：</strong>${coin.bullWindow}
-        </div>
+        <h2>🔮 BTC / ETH / SOL 未來價格區間與牛市高點推演（同時並列）</h2>
+        <div class="bull-grid">${bullBoxes}</div>
         <table>
-          <thead><tr><th>週期</th><th class="num-col">保守下緣</th><th class="num-col">樂觀上緣</th><th>情境說明</th></tr></thead>
-          <tbody>${buildForecastRows(coin, d)}</tbody>
+          <thead>
+            <tr>
+              <th>週期</th>
+              <th>BTC 區間（保守～樂觀）</th>
+              <th>ETH 區間（保守～樂觀）</th>
+              <th>SOL 區間（保守～樂觀）</th>
+              <th>關鍵觀察</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${horizons.map(h => `
+              <tr>
+                <td><strong>${h.label}</strong></td>
+                <td class="num-col">${rangeText(COINS[0], h)}</td>
+                <td class="num-col">${rangeText(COINS[1], h)}</td>
+                <td class="num-col">${rangeText(COINS[2], h)}</td>
+                <td class="cell-sub">${h.note}</td>
+              </tr>
+            `).join("")}
+          </tbody>
         </table>
-        <div class="disclaimer">※ 加密貨幣無財報與固定估值錨，以上預測為基於現價與波動係數的機率區間，非投資建議。</div>
+        <div class="disclaimer">※ 以上為基於現價與歷史波動係數推算的機率參考區間，非保證點位，亦不構成投資建議。</div>
       </div>
     `;
     return;
   }
 
   if (activeTab === "WHALES") {
+    const coinFocus = COINS.map(c => {
+      const d = cryptoState.coins[c.key];
+      const msg = c.key === "BTC"
+        ? "機構現貨 ETF 與上市儲備公司為主軸"
+        : (c.key === "ETH" ? "質押鎖倉、ETF 淨流與 L2 生態需求" : "生態財庫、代幣解鎖與鏈上 DEX 熱度");
+      return `
+        <div class="bull-box ${c.cls}">
+          <div style="font-weight:800; color:${c.color};">${c.key} · ${d ? fmtUsd(d.price) : "尚未更新"}</div>
+          <div class="cell-sub" style="margin-top:4px;">${msg}</div>
+        </div>
+      `;
+    }).join("");
+
     area.innerHTML = `
       <div class="card">
-        <h2>🐋 代表性機構與名人倉位觀察</h2>
+        <h2>🐋 代表性機構與名人倉位觀察（含 BTC / ETH / SOL 對照）</h2>
+        <div class="bull-grid">${coinFocus}</div>
         <table>
           <thead><tr><th>機構 / 主體</th><th>焦點幣種</th><th>倉位屬性</th><th>觀察重點</th></tr></thead>
           <tbody>
@@ -346,11 +405,11 @@ function renderTabContent() {
     return;
   }
 
-  // GRID: 高拋低吸
+  // GRID: 高拋低吸（同時列出 BTC / ETH / SOL）
   const rows = COINS.map(c => {
     const cd = cryptoState.coins[c.key];
     if (!cd) {
-      return `<tr><td><strong>${c.key}</strong></td><td colspan="5" style="color:#94a3b8;">尚未更新</td></tr>`;
+      return `<tr><td><strong style="color:${c.color};">${c.key}</strong></td><td colspan="5" style="color:#94a3b8;">尚未更新</td></tr>`;
     }
     const subL = cd.lows.slice(-90);
     const subH = cd.highs.slice(-90);
@@ -368,7 +427,7 @@ function renderTabContent() {
 
     return `
       <tr>
-        <td><strong>${c.key}</strong><div class="cell-sub">現價 ${fmtUsd(cd.price)}</div></td>
+        <td><strong style="color:${c.color};">${c.key}</strong><div class="cell-sub">現價 ${fmtUsd(cd.price)}</div></td>
         <td class="num-col green-text">${fmtUsd(buyZone)}</td>
         <td class="num-col">${fmtUsd(midZone)}</td>
         <td class="num-col red-text">${fmtUsd(sellZone)}</td>
@@ -383,12 +442,12 @@ function renderTabContent() {
 
   area.innerHTML = `
     <div class="card">
-      <h2>⚖️ BTC / ETH / SOL 高拋低吸區間與操作建議</h2>
+      <h2>⚖️ BTC / ETH / SOL 高拋低吸區間與操作建議（同時列出）</h2>
       <table>
         <thead><tr><th>幣種</th><th class="num-col">低吸買區</th><th class="num-col">區間中軸</th><th class="num-col">高拋賣區</th><th>90日區間位置</th><th>操作建議</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
-      <div class="disclaimer">※ 建議搭配合約槓桿限制（低倍或不開槓桿）與分批掛單，避免單邊突破時被軋空或插針掃損。</div>
+      <div class="disclaimer">※ 建議搭配低倍槓桿或現貨分批掛單，避免單邊突破時被軋空或插針掃損。</div>
     </div>
   `;
 }
@@ -398,7 +457,7 @@ function renderAll() {
   renderTabContent();
 }
 
-window.addEventListener("resize", () => { if (activeTab === "QUOTE") drawCryptoChart(); });
+window.addEventListener("resize", () => { if (activeTab === "QUOTE") drawAllCryptoCharts(); });
 renderTopNav("CRYPTO");
 loadCryptoCache();
 renderAll();
