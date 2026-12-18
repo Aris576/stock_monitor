@@ -6,6 +6,37 @@
 <title>持倉狀態與資產水位｜台美股策略控制台</title>
 <script src="shared.js"></script>
 <style>
+  /* 🔔 最上方 30% / 20% 出場提示欄 */
+  .sell-alert-banner {
+    background: linear-gradient(135deg, #2b1a10 0%, #1e293b 100%);
+    border: 1px solid rgba(251, 191, 36, 0.65);
+    border-left: 5px solid #f59e0b;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
+  .sell-alert-banner.has-stop {
+    border-color: rgba(248, 113, 113, 0.75);
+    border-left-color: #ef4444;
+    background: linear-gradient(135deg, #2b1215 0%, #1e293b 100%);
+  }
+  .sell-alert-banner.all-ok {
+    border-color: rgba(74, 222, 128, 0.4);
+    border-left-color: #22c55e;
+    background: linear-gradient(135deg, #0f2419 0%, #1e293b 100%);
+  }
+  .sell-alert-head {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+    margin-bottom: 6px;
+  }
+  .sell-alert-item {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    background: rgba(15, 23, 42, 0.75); border: 1px solid #334155; border-radius: 9px;
+    padding: 9px 12px; margin-top: 8px; font-size: 0.86rem;
+  }
+  .sell-alert-item.is-stop { border-color: rgba(248, 113, 113, 0.6); }
+  .sell-alert-item.is-profit { border-color: rgba(251, 191, 36, 0.55); }
+
   .kpi-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
@@ -109,7 +140,6 @@
     background: #162032; border: 1px solid #28374d; border-radius: 8px; padding: 8px 10px; font-size: 0.84rem;
   }
 
-  /* 彈窗樣式（賣出 / 匯出 / 匯入） */
   .modal-bg {
     position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75);
     display: none; align-items: center; justify-content: center; z-index: 9999; padding: 16px;
@@ -128,7 +158,10 @@
 <div class="container">
   <div id="topNavContainer"></div>
 
-  <!-- 1. 最上方：財產總和與資產水位走勢曲線圖 -->
+  <!-- 0. 🔔 最上方：30% 波段區 / 20% 急跌區 出場賣出提醒欄 -->
+  <div id="sellAlertArea"></div>
+
+  <!-- 1. 財產總和與資產水位走勢曲線圖 -->
   <div class="chart-card">
     <div class="chart-head">
       <div>
@@ -200,7 +233,7 @@
   </div>
 </div>
 
-<!-- 📤 匯出持倉彈窗（支援下載 JSON 檔 ＋ 一鍵複製文字） -->
+<!-- 📤 匯出持倉彈窗 -->
 <div class="modal-bg" id="exportModalBg">
   <div class="modal-box">
     <h3>📤 匯出持倉資料（桌機 → iPhone）</h3>
@@ -216,7 +249,7 @@
   </div>
 </div>
 
-<!-- 📥 匯入持倉彈窗（支援選擇 JSON 檔 ＋ 貼上文字） -->
+<!-- 📥 匯入持倉彈窗 -->
 <div class="modal-bg" id="importModalBg">
   <div class="modal-box">
     <h3 style="color:#fbbf24;">📥 匯入持倉資料（覆蓋目前紀錄）</h3>
@@ -239,15 +272,7 @@ const BUCKETS = [
   { key: "20", targetPct: 20, title: "🛡️ 20% 急跌買入區", desc: "大盤回檔急跌分批承接", cls: "bucket-20" }
 ];
 
-let pfState = {
-  holdings: [],
-  realizedPnl: 0,
-  snapshots: [],
-  quotes: {},
-  divPerShare: {},
-  updatedAt: ""
-};
-
+let pfState = { holdings: [], realizedPnl: 0, snapshots: [], quotes: {}, divPerShare: {}, updatedAt: "" };
 let searchDir = [...BUILTIN_SEARCH_DIR];
 let pickedSymbolFull = "";
 let expandedHoldingId = null;
@@ -265,19 +290,13 @@ const pfSuggestState = {
   name: { items: [], idx: -1, composing: false }
 };
 
-function hidePfSuggests() {
-  symSugEl.style.display = "none";
-  nameSugEl.style.display = "none";
-}
+function hidePfSuggests() { symSugEl.style.display = "none"; nameSugEl.style.display = "none"; }
 
 function bindPfSearchField(kind, inputEl, sugEl) {
   const st = pfSuggestState[kind];
   inputEl.addEventListener("compositionstart", () => { st.composing = true; });
   inputEl.addEventListener("compositionend", () => { st.composing = false; triggerPfSearch(kind); });
-  inputEl.addEventListener("input", () => {
-    if (kind === "code") pickedSymbolFull = "";
-    if (!st.composing) triggerPfSearch(kind);
-  });
+  inputEl.addEventListener("input", () => { if (kind === "code") pickedSymbolFull = ""; if (!st.composing) triggerPfSearch(kind); });
   inputEl.addEventListener("focus", function() { if (this.value.trim()) triggerPfSearch(kind); });
   inputEl.addEventListener("keydown", (e) => {
     if (st.composing) return;
@@ -355,40 +374,134 @@ document.addEventListener("click", (e) => {
   if (formGrid && !formGrid.contains(e.target)) hidePfSuggests();
 });
 
-/* ================= 📤 匯出 / 📥 匯入（相容桌機與 Apple iPhone Safari） ================= */
+/* ================= 🔔 30% / 20% 出場賣出價位提醒計算 ================= */
+function calcBoxForHolding(q, days = 60) {
+  if (!q || !q.highs || q.highs.length < 20) return null;
+  const n = Math.max(5, Math.min(days, q.highs.length));
+  const subH = [...q.highs.slice(-n)].sort((a, b) => b - a);
+  const subL = [...q.lows.slice(-n)].sort((a, b) => a - b);
+  const trim = n <= 25 ? 1 : (n <= 70 ? 2 : 3);
+  const bHigh = subH[Math.min(trim, subH.length - 1)] || q.curr * 1.08;
+  const bLow  = subL[Math.min(trim, subL.length - 1)] || q.curr * 0.92;
+  const bMid  = (bHigh + bLow) / 2;
+  return {
+    bLow: Math.round(bLow * 10) / 10,
+    bHigh: Math.round(bHigh * 10) / 10,
+    sellMid: Math.round(bMid * 100) / 100,
+    sellTop: Math.round(bHigh * 0.985 * 100) / 100,
+    stop: Math.round(bLow * 0.95 * 100) / 100
+  };
+}
+
+function renderSellAlertBanner() {
+  const area = document.getElementById("sellAlertArea");
+  const candidates = pfState.holdings.filter(h => h.bucket === "30" || h.bucket === "20");
+  if (!candidates.length) {
+    area.innerHTML = "";
+    return;
+  }
+
+  const alerts = [];
+  candidates.forEach(h => {
+    const q = pfState.quotes[h.symbol];
+    if (!q || !q.curr) return;
+    const b60 = calcBoxForHolding(q, 60);
+    if (!b60) return;
+    const curr = q.curr;
+    const pnl = (curr - h.buyPrice) * h.shares;
+    const pnlPct = h.buyPrice > 0 ? (((curr - h.buyPrice) / h.buyPrice) * 100).toFixed(1) : "0.0";
+    const bucketLabel = h.bucket === "30" ? "🌊 30%波段" : "🛡️ 20%急跌";
+
+    if (curr >= b60.sellTop) {
+      alerts.push({
+        h, curr, pnl, pnlPct, bucketLabel,
+        type: "profit",
+        tag: "🔴🔴 已達箱頂高拋價",
+        exitPrice: b60.sellTop,
+        reason: `現價已達 60日箱頂壓力區（建議出場價：${b60.sellTop} 以上），可分批全數或大部分獲利了結`
+      });
+    } else if (curr >= b60.sellMid) {
+      alerts.push({
+        h, curr, pnl, pnlPct, bucketLabel,
+        type: "profit",
+        tag: "🟠 已達中軸減碼價",
+        exitPrice: b60.sellMid,
+        reason: `現價已站上 60日中軸（建議出場價：${b60.sellMid}），建議先減碼鎖利 50%`
+      });
+    } else if (curr <= b60.stop) {
+      alerts.push({
+        h, curr, pnl, pnlPct, bucketLabel,
+        type: "stop",
+        tag: "🚨 跌破硬停損線",
+        exitPrice: b60.stop,
+        reason: `現價已跌破防守線（${b60.stop}），波段單留意嚴格風控停損`
+      });
+    }
+  });
+
+  if (!alerts.length) {
+    area.innerHTML = `
+      <div class="sell-alert-banner all-ok">
+        <div class="sell-alert-head">
+          <strong style="color:#4ade80;">✅ 30% 波段 / 20% 急跌區 出場監控正常</strong>
+          <span style="font-size:0.78rem; color:#94a3b8;">共監控 ${candidates.length} 筆倉位</span>
+        </div>
+        <div style="font-size:0.84rem; color:#cbd5e1;">目前沒有觸及「箱體中軸／箱頂賣出價」或「破底停損價」的倉位，續抱觀察即可。</div>
+      </div>
+    `;
+    return;
+  }
+
+  const hasStop = alerts.some(a => a.type === "stop");
+  area.innerHTML = `
+    <div class="sell-alert-banner ${hasStop ? "has-stop" : ""}">
+      <div class="sell-alert-head">
+        <strong style="color:${hasStop ? "#f87171" : "#fbbf24"};">🔔 30% / 20% 倉位出場價位提醒（共 ${alerts.length} 筆已觸及）</strong>
+        <span class="badge">請確認是否執行賣出</span>
+      </div>
+      ${alerts.map(a => {
+        const pnlCls = a.pnl >= 0 ? "red-text" : "green-text";
+        return `
+          <div class="sell-alert-item ${a.type === "stop" ? "is-stop" : "is-profit"}">
+            <div>
+              <span class="badge" style="margin-right:6px;">${a.bucketLabel}</span>
+              <strong>${a.h.name} (${a.h.symbol.replace(/\.TWO?$/, "")})</strong>
+              <span style="margin-left:6px; font-weight:700; color:${a.type === "stop" ? "#f87171" : "#fbbf24"};">${a.tag}</span>
+              <div style="font-size:0.8rem; color:#cbd5e1; margin-top:4px;">
+                現價 <strong>${a.curr}</strong> ｜ 建議出場價：<strong class="gold-text">${a.exitPrice}</strong> ｜ 帳面損益：<span class="${pnlCls}">${a.pnl >= 0 ? "+" : ""}${fmtMoney(a.pnl)} (${a.pnl >= 0 ? "+" : ""}${a.pnlPct}%)</span>
+              </div>
+              <div style="font-size:0.76rem; color:#94a3b8; margin-top:2px;">${a.reason}</div>
+            </div>
+            <button class="btn ${a.type === "stop" ? "btn-rose" : "btn-amber"}" style="padding:6px 12px; font-size:0.8rem;" onclick="openSellModal('${a.h.id}', ${a.exitPrice})">一鍵賣出</button>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
+/* ================= 📤 匯出 / 📥 匯入 ================= */
 function buildExportPayload() {
   return {
-    app: "tw_us_portfolio_backup",
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    holdings: pfState.holdings,
-    realizedPnl: pfState.realizedPnl,
-    snapshots: pfState.snapshots,
-    divPerShare: pfState.divPerShare
+    app: "tw_us_portfolio_backup", version: 1, exportedAt: new Date().toISOString(),
+    holdings: pfState.holdings, realizedPnl: pfState.realizedPnl,
+    snapshots: pfState.snapshots, divPerShare: pfState.divPerShare
   };
 }
 
 function openExportModal() {
-  const txt = JSON.stringify(buildExportPayload(), null, 2);
-  document.getElementById("exportJsonArea").value = txt;
+  document.getElementById("exportJsonArea").value = JSON.stringify(buildExportPayload(), null, 2);
   document.getElementById("exportModalBg").style.display = "flex";
 }
-
-function closeExportModal() {
-  document.getElementById("exportModalBg").style.display = "none";
-}
+function closeExportModal() { document.getElementById("exportModalBg").style.display = "none"; }
 
 function downloadExportFile() {
   const txt = document.getElementById("exportJsonArea").value;
   const blob = new Blob([txt], { type: "application/json;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  const stamp = new Date().toISOString().slice(0, 10);
-  a.href = url;
-  a.download = `portfolio_backup_${stamp}.json`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
+  a.href = url; a.download = `portfolio_backup_${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
@@ -398,12 +511,10 @@ async function copyExportText() {
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       await navigator.clipboard.writeText(txt);
-      alert("已複製持倉備份文字！可直接貼到 LINE 或備忘錄傳到 iPhone。");
-      return;
+      alert("已複製持倉備份文字！可直接貼到 LINE 或備忘錄傳到 iPhone。"); return;
     }
   } catch (e) {}
-  area.focus();
-  area.select();
+  area.focus(); area.select();
   try { area.setSelectionRange(0, txt.length); } catch (e) {}
   document.execCommand("copy");
   alert("已複製持倉備份文字！可直接貼到 LINE 或備忘錄傳到 iPhone。");
@@ -414,23 +525,12 @@ function openImportModal() {
   document.getElementById("importFileInput").value = "";
   document.getElementById("importModalBg").style.display = "flex";
 }
-
-function closeImportModal() {
-  document.getElementById("importModalBg").style.display = "none";
-}
+function closeImportModal() { document.getElementById("importModalBg").style.display = "none"; }
 
 function parseAndApplyImport(jsonText) {
   let obj;
-  try {
-    obj = JSON.parse(jsonText);
-  } catch (e) {
-    alert("備份格式錯誤，請確認貼上或選擇的是完整的 JSON 內容。");
-    return;
-  }
-  if (!obj || !Array.isArray(obj.holdings)) {
-    alert("找不到有效的持倉清單（holdings），請確認檔案來源是否正確。");
-    return;
-  }
+  try { obj = JSON.parse(jsonText); } catch (e) { alert("備份格式錯誤，請確認貼上或選擇的是完整的 JSON 內容。"); return; }
+  if (!obj || !Array.isArray(obj.holdings)) { alert("找不到有效的持倉清單（holdings），請確認檔案來源是否正確。"); return; }
   if (!confirm(`即將匯入 ${obj.holdings.length} 筆持股並覆蓋目前裝置的紀錄，確定繼續嗎？`)) return;
 
   pfState.holdings = obj.holdings;
@@ -438,10 +538,7 @@ function parseAndApplyImport(jsonText) {
   pfState.snapshots = Array.isArray(obj.snapshots) ? obj.snapshots : [];
   pfState.divPerShare = (obj.divPerShare && typeof obj.divPerShare === "object") ? obj.divPerShare : {};
   expandedHoldingId = null;
-
-  saveState();
-  closeImportModal();
-  renderAll();
+  saveState(); closeImportModal(); renderAll();
   alert("匯入成功！正在為你同步最新現價...");
   refreshPortfolioQuotes(false);
 }
@@ -471,21 +568,16 @@ function loadState() {
     const raw = JSON.parse(localStorage.getItem(PF_KEY) || "null");
     if (raw && Array.isArray(raw.holdings)) {
       pfState = {
-        holdings: raw.holdings || [],
-        realizedPnl: Number(raw.realizedPnl) || 0,
+        holdings: raw.holdings || [], realizedPnl: Number(raw.realizedPnl) || 0,
         snapshots: Array.isArray(raw.snapshots) ? raw.snapshots : [],
-        quotes: raw.quotes || {},
-        divPerShare: raw.divPerShare || {},
-        updatedAt: raw.updatedAt || ""
+        quotes: raw.quotes || {}, divPerShare: raw.divPerShare || {}, updatedAt: raw.updatedAt || ""
       };
     }
   } catch (e) {}
   document.getElementById("inDate").value = new Date().toISOString().slice(0, 10);
 }
 
-function saveState() {
-  try { localStorage.setItem(PF_KEY, JSON.stringify(pfState)); } catch (e) {}
-}
+function saveState() { try { localStorage.setItem(PF_KEY, JSON.stringify(pfState)); } catch (e) {} }
 
 function normalizeSymbol(raw) {
   const s = (raw || "").trim().toUpperCase();
@@ -499,21 +591,16 @@ function normalizeSymbol(raw) {
 function calcTotals() {
   let totalCost = 0, totalMarketVal = 0, totalAnnualDiv = 0;
   const bucketMap = { "50": { cost: 0, val: 0, div: 0 }, "30": { cost: 0, val: 0, div: 0 }, "20": { cost: 0, val: 0, div: 0 } };
-
   pfState.holdings.forEach(h => {
     const cost = h.shares * h.buyPrice;
     const q = pfState.quotes[h.symbol];
     const currPrice = q ? q.curr : h.buyPrice;
     const val = h.shares * currPrice;
-    const dps = (h.manualDiv !== null && h.manualDiv !== undefined && h.manualDiv !== "" && Number(h.manualDiv) > 0)
-      ? Number(h.manualDiv)
-      : (Number(pfState.divPerShare[h.symbol]) || 0);
+    const dps = (h.manualDiv !== null && h.manualDiv !== undefined && h.manualDiv !== "" && Number(h.manualDiv) > 0) ? Number(h.manualDiv) : (Number(pfState.divPerShare[h.symbol]) || 0);
     const annDiv = h.shares * dps;
-
     totalCost += cost; totalMarketVal += val; totalAnnualDiv += annDiv;
     if (bucketMap[h.bucket]) { bucketMap[h.bucket].cost += cost; bucketMap[h.bucket].val += val; bucketMap[h.bucket].div += annDiv; }
   });
-
   const unrealizedPnl = totalMarketVal - totalCost;
   const unrealizedPct = totalCost > 0 ? Math.round((unrealizedPnl / totalCost) * 1000) / 10 : 0;
   return { totalCost, totalMarketVal, unrealizedPnl, unrealizedPct, totalAnnualDiv, bucketMap };
@@ -539,10 +626,7 @@ async function fetchTwAnnualDividend(bareCode) {
     const rows = (await resp.json())?.data || [];
     if (!rows.length) return 0;
     let sum = 0;
-    rows.forEach(r => {
-      const cash = Number(r.CashEarningsDistribution || 0) + Number(r.CashStatutorySurplus || 0);
-      if (cash > 0) sum += cash;
-    });
+    rows.forEach(r => { const cash = Number(r.CashEarningsDistribution || 0) + Number(r.CashStatutorySurplus || 0); if (cash > 0) sum += cash; });
     return Math.round(sum * 100) / 100;
   } catch (e) { return 0; }
 }
@@ -551,31 +635,24 @@ async function refreshPortfolioQuotes(recordSnap = true) {
   if (isRefreshing) return;
   const syms = [...new Set(pfState.holdings.map(h => h.symbol))];
   if (!syms.length) { renderAll(); return; }
-
   isRefreshing = true;
   const btn = document.getElementById("refreshPfBtn");
   btn.disabled = true; btn.innerText = "⏳ 更新中...";
-
   for (let i = 0; i < syms.length; i += 4) {
     const batch = syms.slice(i, i + 4);
     await Promise.all(batch.map(async (sym) => {
       const s = await fetchStockHistoryAndQuote(sym);
       if (s) pfState.quotes[sym] = s;
-      const isTw = sym.endsWith(".TW") || sym.endsWith(".TWO");
-      if (isTw) {
-        const bare = sym.replace(/\.TWO?$/, "");
-        const dps = await fetchTwAnnualDividend(bare);
+      if (sym.endsWith(".TW") || sym.endsWith(".TWO")) {
+        const dps = await fetchTwAnnualDividend(sym.replace(/\.TWO?$/, ""));
         if (dps > 0) pfState.divPerShare[sym] = dps;
       }
     }));
   }
-
   pfState.updatedAt = new Date().toLocaleString("zh-TW", { hour12: false });
   if (recordSnap) recordSnapshot();
   saveState();
-
-  isRefreshing = false;
-  btn.disabled = false; btn.innerText = "⚡ 更新現價與預估股利";
+  isRefreshing = false; btn.disabled = false; btn.innerText = "⚡ 更新現價與預估股利";
   renderAll();
 }
 
@@ -590,19 +667,16 @@ function addHolding() {
   const buyDate = document.getElementById("inDate").value || new Date().toISOString().slice(0, 10);
   const divRaw = document.getElementById("inDiv").value.trim();
   const manualDiv = divRaw !== "" ? parseFloat(divRaw) : null;
-
   if (!symbol || isNaN(shares) || shares <= 0 || isNaN(buyPrice) || buyPrice <= 0) {
-    alert("請填寫正確的股票代號（或名稱）、股數與買入單價。");
-    return;
+    alert("請填寫正確的股票代號（或名稱）、股數與買入單價。"); return;
   }
-
   pfState.holdings.push({ id: "h_" + Date.now() + "_" + Math.floor(Math.random() * 999), bucket, symbol, name, shares, buyPrice, buyDate, manualDiv });
   pickedSymbolFull = ""; inSymbolEl.value = ""; inNameEl.value = "";
   document.getElementById("inShares").value = ""; document.getElementById("inPrice").value = ""; document.getElementById("inDiv").value = "";
   hidePfSuggests(); recordSnapshot(); saveState(); renderAll(); refreshPortfolioQuotes(false);
 }
 
-function openSellModal(id) {
+function openSellModal(id, suggestedPrice = null) {
   const h = pfState.holdings.find(x => x.id === id);
   if (!h) return;
   sellingHoldingId = id;
@@ -610,10 +684,9 @@ function openSellModal(id) {
   document.getElementById("sellModalTitle").innerText = `賣出：${h.name} (${h.symbol})`;
   document.getElementById("sellModalInfo").innerText = `目前持有：${h.shares} 股 ｜ 買入均價：${h.buyPrice}`;
   document.getElementById("sellSharesInput").value = h.shares;
-  document.getElementById("sellPriceInput").value = q ? q.curr : h.buyPrice;
+  document.getElementById("sellPriceInput").value = suggestedPrice !== null ? suggestedPrice : (q ? q.curr : h.buyPrice);
   document.getElementById("sellModalBg").style.display = "flex";
 }
-
 function closeSellModal() { sellingHoldingId = null; document.getElementById("sellModalBg").style.display = "none"; }
 
 function confirmSell() {
@@ -697,44 +770,32 @@ function drawAssetCurve() {
   canvas.width = Math.max(300, rect.width * dpr);
   canvas.height = Math.max(160, rect.height * dpr);
   ctx.scale(dpr, dpr);
-
   const W = rect.width, H = rect.height;
   ctx.clearRect(0, 0, W, H);
-
   const snaps = pfState.snapshots;
   if (!snaps.length) {
     ctx.fillStyle = "#94a3b8"; ctx.font = "13px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("新增持股或匯入備份後，這裡會自動繪製財產水位走勢曲線", W / 2, H / 2);
-    return;
+    ctx.fillText("新增持股或匯入備份後，這裡會自動繪製財產水位走勢曲線", W / 2, H / 2); return;
   }
-
   const padL = 56, padR = 16, padT = 16, padB = 26;
   const vals = snaps.map(s => s.totalValue);
   let minV = Math.min(...vals), maxV = Math.max(...vals);
   if (minV === maxV) { minV *= 0.95; maxV *= 1.05; }
   const range = Math.max(1, maxV - minV);
-
   const xOf = (i) => snaps.length === 1 ? (padL + (W - padL - padR) / 2) : padL + (i / (snaps.length - 1)) * (W - padL - padR);
   const yOf = (v) => padT + (1 - (v - minV) / range) * (H - padT - padB);
-
   ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1; ctx.fillStyle = "#64748b"; ctx.font = "11px sans-serif"; ctx.textAlign = "right";
   for (let i = 0; i <= 3; i++) {
     const gv = minV + (range * i) / 3, gy = yOf(gv);
     ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke();
     ctx.fillText(Math.round(gv).toLocaleString(), padL - 6, gy + 4);
   }
-
   const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
   grad.addColorStop(0, "rgba(56, 189, 248, 0.35)"); grad.addColorStop(1, "rgba(56, 189, 248, 0.0)");
   ctx.beginPath();
   snaps.forEach((s, i) => { const x = xOf(i), y = yOf(s.totalValue); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
   ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.5; ctx.stroke();
-
-  if (snaps.length > 1) {
-    ctx.lineTo(xOf(snaps.length - 1), H - padB); ctx.lineTo(xOf(0), H - padB); ctx.closePath();
-    ctx.fillStyle = grad; ctx.fill();
-  }
-
+  if (snaps.length > 1) { ctx.lineTo(xOf(snaps.length - 1), H - padB); ctx.lineTo(xOf(0), H - padB); ctx.closePath(); ctx.fillStyle = grad; ctx.fill(); }
   ctx.fillStyle = "#38bdf8"; ctx.textAlign = "center";
   snaps.forEach((s, i) => {
     const x = xOf(i), y = yOf(s.totalValue);
@@ -752,43 +813,22 @@ function renderKpis() {
   const uCls = t.unrealizedPnl >= 0 ? "red-text" : "green-text";
   const rCls = pfState.realizedPnl >= 0 ? "red-text" : "green-text";
   const allCls = totalPnl >= 0 ? "red-text" : "green-text";
-
   document.getElementById("pfUpdatedHint").innerText = pfState.updatedAt ? `上次更新：${pfState.updatedAt}（F5不重抓）` : "尚未更新現價";
   document.getElementById("kpiGrid").innerHTML = `
-    <div class="kpi-box total">
-      <div class="kpi-label">目前總市值（財產總和）</div>
-      <div class="kpi-val">${fmtMoney(t.totalMarketVal)}</div>
-      <div class="kpi-sub">總投入成本：${fmtMoney(t.totalCost)}</div>
-    </div>
-    <div class="kpi-box">
-      <div class="kpi-label">未實現損益（帳面）</div>
-      <div class="kpi-val ${uCls}">${t.unrealizedPnl >= 0 ? "+" : ""}${fmtMoney(t.unrealizedPnl)}</div>
-      <div class="kpi-sub ${uCls}">${t.unrealizedPct >= 0 ? "+" : ""}${t.unrealizedPct}%</div>
-    </div>
-    <div class="kpi-box">
-      <div class="kpi-label">總和損益（含已實現）</div>
-      <div class="kpi-val ${allCls}">${totalPnl >= 0 ? "+" : ""}${fmtMoney(totalPnl)}</div>
-      <div class="kpi-sub ${rCls}">已實現：${pfState.realizedPnl >= 0 ? "+" : ""}${fmtMoney(pfState.realizedPnl)}</div>
-    </div>
-    <div class="kpi-box">
-      <div class="kpi-label">一年預估股利（參考過去）</div>
-      <div class="kpi-val gold-text">${fmtMoney(t.totalAnnualDiv)}</div>
-      <div class="kpi-sub">預估殖利率：約 ${yieldPct}%</div>
-    </div>
-  `;
+    <div class="kpi-box total"><div class="kpi-label">目前總市值（財產總和）</div><div class="kpi-val">${fmtMoney(t.totalMarketVal)}</div><div class="kpi-sub">總投入成本：${fmtMoney(t.totalCost)}</div></div>
+    <div class="kpi-box"><div class="kpi-label">未實現損益（帳面）</div><div class="kpi-val ${uCls}">${t.unrealizedPnl >= 0 ? "+" : ""}${fmtMoney(t.unrealizedPnl)}</div><div class="kpi-sub ${uCls}">${t.unrealizedPct >= 0 ? "+" : ""}${t.unrealizedPct}%</div></div>
+    <div class="kpi-box"><div class="kpi-label">總和損益（含已實現）</div><div class="kpi-val ${allCls}">${totalPnl >= 0 ? "+" : ""}${fmtMoney(totalPnl)}</div><div class="kpi-sub ${rCls}">已實現：${pfState.realizedPnl >= 0 ? "+" : ""}${fmtMoney(pfState.realizedPnl)}</div></div>
+    <div class="kpi-box"><div class="kpi-label">一年預估股利（參考過去）</div><div class="kpi-val gold-text">${fmtMoney(t.totalAnnualDiv)}</div><div class="kpi-sub">預估殖利率：約 ${yieldPct}%</div></div>`;
 }
 
 function renderBuckets() {
   const t = calcTotals();
-  const container = document.getElementById("bucketsContainer");
-
-  container.innerHTML = BUCKETS.map(b => {
+  document.getElementById("bucketsContainer").innerHTML = BUCKETS.map(b => {
     const items = pfState.holdings.filter(h => h.bucket === b.key);
     const stat = t.bucketMap[b.key];
     const actualPct = t.totalMarketVal > 0 ? ((stat.val / t.totalMarketVal) * 100).toFixed(1) : "0.0";
     const pnl = stat.val - stat.cost;
     const pnlCls = pnl >= 0 ? "red-text" : "green-text";
-
     const rowsHtml = items.length ? items.map(h => {
       const q = pfState.quotes[h.symbol];
       const curr = q ? q.curr : h.buyPrice;
@@ -796,59 +836,38 @@ function renderBuckets() {
       const val = h.shares * curr;
       const uPnl = val - cost;
       const uPct = cost > 0 ? ((uPnl / cost) * 100).toFixed(1) : "0.0";
-      const dps = (h.manualDiv !== null && h.manualDiv !== undefined && h.manualDiv !== "" && Number(h.manualDiv) > 0)
-        ? Number(h.manualDiv)
-        : (Number(pfState.divPerShare[h.symbol]) || 0);
+      const dps = (h.manualDiv !== null && h.manualDiv !== undefined && h.manualDiv !== "" && Number(h.manualDiv) > 0) ? Number(h.manualDiv) : (Number(pfState.divPerShare[h.symbol]) || 0);
       const annDiv = h.shares * dps;
       const uCls = uPnl >= 0 ? "red-text" : "green-text";
       const detailRow = expandedHoldingId === h.id ? `<tr class="inline-diag-row"><td colspan="6">${buildInlineDiagHtml(h)}</td></tr>` : "";
-
       return `
         <tr>
-          <td>
-            <span class="clickable-stock" onclick="toggleInlineDiag('${h.id}')">${h.name} (${h.symbol.replace(/\.TWO?$/, "")}) ${expandedHoldingId === h.id ? "▲" : "▼"}</span>
-            <div class="cell-sub">買入日：${h.buyDate}</div>
-          </td>
+          <td><span class="clickable-stock" onclick="toggleInlineDiag('${h.id}')">${h.name} (${h.symbol.replace(/\.TWO?$/, "")}) ${expandedHoldingId === h.id ? "▲" : "▼"}</span><div class="cell-sub">買入日：${h.buyDate}</div></td>
           <td class="num-col"><span class="m-lbl">股數 / 買入均價</span><div>${h.shares.toLocaleString()} 股</div><div class="cell-sub">@ ${h.buyPrice}</div></td>
           <td class="num-col"><span class="m-lbl">目前市價 / 市值</span><div><strong>${curr}</strong></div><div class="cell-sub">市值 ${fmtMoney(val)}</div></td>
           <td class="num-col ${uCls}"><span class="m-lbl">帳面損益</span><div>${uPnl >= 0 ? "+" : ""}${fmtMoney(uPnl)}</div><div class="cell-sub">${uPnl >= 0 ? "+" : ""}${uPct}%</div></td>
           <td class="num-col"><span class="m-lbl">預估年股利</span><div class="gold-text">${fmtMoney(annDiv)}</div><div class="cell-sub">${dps > 0 ? `每股 ${dps}` : "未取得"}</div></td>
-          <td>
-            <button class="btn btn-amber" style="padding:5px 10px; font-size:0.78rem;" onclick="openSellModal('${h.id}')">賣出</button>
-            <button class="btn" style="padding:5px 9px; font-size:0.78rem; background:#475569;" onclick="deleteHolding('${h.id}')">刪</button>
-          </td>
+          <td><button class="btn btn-amber" style="padding:5px 10px; font-size:0.78rem;" onclick="openSellModal('${h.id}')">賣出</button> <button class="btn" style="padding:5px 9px; font-size:0.78rem; background:#475569;" onclick="deleteHolding('${h.id}')">刪</button></td>
         </tr>
-        ${detailRow}
-      `;
+        ${detailRow}`;
     }).join("") : `<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:16px;">此區域尚無持股，請由上方表單新增買入紀錄。</td></tr>`;
-
     return `
       <div class="bucket-card ${b.cls}">
         <div class="bucket-head">
           <div><span class="bucket-title">${b.title}</span><span style="font-size:0.8rem; color:#94a3b8; margin-left:6px;">${b.desc}</span></div>
-          <div class="bucket-stats">
-            <span>目標 <strong>${b.targetPct}%</strong> ／ 實際 <strong>${actualPct}%</strong></span>
-            <span>市值 <strong>${fmtMoney(stat.val)}</strong></span>
-            <span class="${pnlCls}">損益 ${pnl >= 0 ? "+" : ""}${fmtMoney(pnl)}</span>
-            <span class="gold-text">年股利 ${fmtMoney(stat.div)}</span>
-          </div>
+          <div class="bucket-stats"><span>目標 <strong>${b.targetPct}%</strong> ／ 實際 <strong>${actualPct}%</strong></span><span>市值 <strong>${fmtMoney(stat.val)}</strong></span><span class="${pnlCls}">損益 ${pnl >= 0 ? "+" : ""}${fmtMoney(pnl)}</span><span class="gold-text">年股利 ${fmtMoney(stat.div)}</span></div>
         </div>
-        <table>
-          <thead><tr><th>個股（點擊展開診斷）</th><th class="num-col">股數 / 均價</th><th class="num-col">現價 / 市值</th><th class="num-col">帳面損益</th><th class="num-col">預估年股利</th><th>操作</th></tr></thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-      </div>
-    `;
+        <table><thead><tr><th>個股（點擊展開診斷）</th><th class="num-col">股數 / 均價</th><th class="num-col">現價 / 市值</th><th class="num-col">帳面損益</th><th class="num-col">預估年股利</th><th>操作</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+      </div>`;
   }).join("");
 }
 
-function renderAll() { renderKpis(); drawAssetCurve(); renderBuckets(); }
+function renderAll() { renderSellAlertBanner(); renderKpis(); drawAssetCurve(); renderBuckets(); }
 
 window.addEventListener("resize", drawAssetCurve);
 renderTopNav("PORTFOLIO");
 loadState();
 renderAll();
-
 getSmartSearchDirectory().then(list => {
   searchDir = list;
   const hint = document.getElementById("pfDirHint");
