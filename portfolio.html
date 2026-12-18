@@ -42,11 +42,32 @@
 
   .add-form-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
     gap: 8px;
     width: 100%;
+    overflow: visible;
   }
   .add-form-grid input, .add-form-grid select { width: 100%; }
+
+  /* 🔎 智慧搜尋下拉聯想 */
+  .pf-search-wrap { position: relative; width: 100%; }
+  .pf-search-wrap input { border-color: #7c3aed; }
+  .pf-search-wrap input:focus { outline: none; border-color: #a78bfa; box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.35); }
+  .pf-suggest-dropdown {
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0; min-width: 260px;
+    background: #0f172a; border: 1px solid #7c3aed; border-radius: 10px;
+    max-height: 280px; overflow-y: auto; z-index: 999;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.72); display: none;
+  }
+  .pf-suggest-item {
+    padding: 9px 12px; border-bottom: 1px solid #1e293b; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .pf-suggest-item:last-child { border-bottom: none; }
+  .pf-suggest-item:hover, .pf-suggest-item.active { background: #1e293b; }
+  .pf-suggest-code { font-weight: 800; color: #a78bfa; font-size: 0.9rem; min-width: 56px; display: inline-block; }
+  .pf-suggest-name { color: #f8fafc; font-size: 0.88rem; font-weight: 600; }
+  .pf-suggest-tag { font-size: 0.72rem; padding: 2px 6px; border-radius: 4px; background: #1e293b; color: #94a3b8; border: 1px solid #334155; white-space: nowrap; }
 
   .bucket-card { border-radius: 12px; padding: 14px; margin-bottom: 14px; border: 1px solid #334155; background: #1e293b; overflow-x: auto; }
   .bucket-50 { border-top: 4px solid #38bdf8; }
@@ -123,17 +144,26 @@
     </div>
   </div>
 
-  <!-- 2. 新增買入紀錄表單 -->
-  <div class="card">
-    <h2>➕ 新增買入持股（自動歸入三水庫）</h2>
-    <div class="add-form-grid">
+  <!-- 2. 新增買入紀錄表單（含代號與名稱智慧尋找） -->
+  <div class="card" style="overflow:visible;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; border-bottom:1px solid #334155; padding-bottom:8px;">
+      <strong style="font-size:1.02rem; color:#7dd3fc;">➕ 新增買入持股（自動歸入三水庫）</strong>
+      <span id="pfDirHint" style="font-size:0.76rem; color:#94a3b8;">正在載入台美股代號庫...</span>
+    </div>
+    <div class="add-form-grid" id="pfSearchFormGrid">
       <select id="inBucket">
         <option value="50">🏛️ 50% 長期定投</option>
         <option value="30">🌊 30% 波段操作</option>
         <option value="20">🛡️ 20% 急跌買入</option>
       </select>
-      <input type="text" id="inSymbol" placeholder="代號 (如 2330 / 00919 / NVDA)">
-      <input type="text" id="inName" placeholder="名稱 (選填，如 台積電)">
+      <div class="pf-search-wrap" id="pfSymWrap">
+        <input type="text" id="inSymbol" placeholder="🔢 代號 (2330 / NVDA)" autocomplete="off">
+        <div id="symSuggestions" class="pf-suggest-dropdown"></div>
+      </div>
+      <div class="pf-search-wrap" id="pfNameWrap">
+        <input type="text" id="inName" placeholder="🔤 名稱 (台積 / 群益)" autocomplete="off">
+        <div id="nameSuggestions" class="pf-suggest-dropdown"></div>
+      </div>
       <input type="number" id="inShares" placeholder="股數 (如 1000)" min="0.0001" step="any">
       <input type="number" id="inPrice" placeholder="買入單價" min="0.0001" step="any">
       <input type="date" id="inDate">
@@ -171,18 +201,154 @@ const BUCKETS = [
 ];
 
 let pfState = {
-  holdings: [],       // { id, bucket, symbol, name, shares, buyPrice, buyDate, manualDiv }
-  realizedPnl: 0,     // 累計已實現損益
-  snapshots: [],      // { date, totalValue, totalCost }
-  quotes: {},         // symbol -> { curr, diff, pct, highs, lows, closes }
-  divPerShare: {},    // symbol -> number
+  holdings: [],
+  realizedPnl: 0,
+  snapshots: [],
+  quotes: {},
+  divPerShare: {},
   updatedAt: ""
 };
 
+let searchDir = [...BUILTIN_SEARCH_DIR];
+let pickedSymbolFull = ""; // 若從聯想清單點選，保留完整代號（含 .TWO）
 let expandedHoldingId = null;
 let expandedTfKey = "1w";
 let sellingHoldingId = null;
 let isRefreshing = false;
+
+const inSymbolEl = document.getElementById("inSymbol");
+const symSugEl   = document.getElementById("symSuggestions");
+const inNameEl   = document.getElementById("inName");
+const nameSugEl  = document.getElementById("nameSuggestions");
+
+const pfSuggestState = {
+  code: { items: [], idx: -1, composing: false },
+  name: { items: [], idx: -1, composing: false }
+};
+
+function hidePfSuggests() {
+  symSugEl.style.display = "none";
+  nameSugEl.style.display = "none";
+}
+
+function bindPfSearchField(kind, inputEl, sugEl) {
+  const st = pfSuggestState[kind];
+
+  inputEl.addEventListener("compositionstart", () => { st.composing = true; });
+  inputEl.addEventListener("compositionend", () => {
+    st.composing = false;
+    triggerPfSearch(kind);
+  });
+  inputEl.addEventListener("input", () => {
+    if (kind === "code") pickedSymbolFull = "";
+    if (!st.composing) triggerPfSearch(kind);
+  });
+  inputEl.addEventListener("focus", function() {
+    if (this.value.trim()) triggerPfSearch(kind);
+  });
+  inputEl.addEventListener("keydown", (e) => {
+    if (st.composing) return;
+    if (e.key === "ArrowDown" && st.items.length > 0) {
+      e.preventDefault();
+      st.idx = (st.idx + 1) % st.items.length;
+      updatePfHighlight(kind);
+    } else if (e.key === "ArrowUp" && st.items.length > 0) {
+      e.preventDefault();
+      st.idx = (st.idx - 1 + st.items.length) % st.items.length;
+      updatePfHighlight(kind);
+    } else if (e.key === "Enter" && st.items.length > 0 && sugEl.style.display === "block") {
+      e.preventDefault();
+      const hit = st.idx >= 0 ? st.items[st.idx] : st.items[0];
+      if (hit) pickPfSuggested(hit.symbol, hit.name);
+    } else if (e.key === "Escape") {
+      hidePfSuggests();
+    }
+  });
+}
+
+bindPfSearchField("code", inSymbolEl, symSugEl);
+bindPfSearchField("name", inNameEl, nameSugEl);
+
+function triggerPfSearch(kind) {
+  const inputEl = kind === "code" ? inSymbolEl : inNameEl;
+  const sugEl   = kind === "code" ? symSugEl : nameSugEl;
+  const otherEl = kind === "code" ? nameSugEl : symSugEl;
+  const st      = pfSuggestState[kind];
+
+  otherEl.style.display = "none";
+
+  const raw = inputEl.value.trim();
+  const q = raw.toUpperCase();
+  if (!q) {
+    sugEl.style.display = "none";
+    st.items = [];
+    st.idx = -1;
+    return;
+  }
+
+  const prefix = [];
+  const contains = [];
+
+  for (const it of searchDir) {
+    if (kind === "code") {
+      const codeUp = it.code.toUpperCase();
+      const symUp  = it.symbol.toUpperCase();
+      if (codeUp.startsWith(q) || symUp.startsWith(q)) prefix.push(it);
+      else if (codeUp.includes(q) || symUp.includes(q)) contains.push(it);
+    } else {
+      const nameUp = it.name.toUpperCase();
+      if (nameUp.startsWith(q)) prefix.push(it);
+      else if (nameUp.includes(q)) contains.push(it);
+    }
+  }
+
+  if (kind === "code") prefix.sort((a, b) => a.code.localeCompare(b.code));
+  const matches = [...prefix, ...contains].slice(0, 16);
+  st.items = matches;
+  st.idx = -1;
+
+  if (!matches.length) {
+    sugEl.style.display = "none";
+    return;
+  }
+
+  sugEl.innerHTML = matches.map((m, idx) => {
+    const mktTag = m.symbol.endsWith(".TWO") ? "上櫃" : (m.market === "TW" ? "上市" : "美股");
+    return `
+      <div class="pf-suggest-item" id="pfsug_${kind}_${idx}" onmousedown="pickPfSuggested('${m.symbol}','${m.name.replace(/'/g, "")}')">
+        <div>
+          <span class="pf-suggest-code">${m.code}</span>
+          <span class="pf-suggest-name">${m.name}</span>
+        </div>
+        <span class="pf-suggest-tag">${mktTag}</span>
+      </div>
+    `;
+  }).join("");
+  sugEl.style.display = "block";
+}
+
+function updatePfHighlight(kind) {
+  const st = pfSuggestState[kind];
+  st.items.forEach((_, idx) => {
+    const el = document.getElementById(`pfsug_${kind}_${idx}`);
+    if (el) {
+      el.className = "pf-suggest-item" + (idx === st.idx ? " active" : "");
+      if (idx === st.idx) el.scrollIntoView({ block: "nearest" });
+    }
+  });
+}
+
+function pickPfSuggested(symbol, name) {
+  pickedSymbolFull = symbol;
+  inSymbolEl.value = symbol.replace(/\.TWO?$/, "");
+  inNameEl.value = name || "";
+  hidePfSuggests();
+}
+
+document.addEventListener("click", (e) => {
+  const formGrid = document.getElementById("pfSearchFormGrid");
+  if (formGrid && !formGrid.contains(e.target)) hidePfSuggests();
+});
 
 function fmtMoney(n) {
   return Math.round(n).toLocaleString("zh-TW");
@@ -211,6 +377,11 @@ function saveState() {
 
 function normalizeSymbol(raw) {
   const s = (raw || "").trim().toUpperCase();
+  if (pickedSymbolFull && pickedSymbolFull.replace(/\.TWO?$/, "") === s.replace(/\.TWO?$/, "")) {
+    return pickedSymbolFull;
+  }
+  const hit = searchDir.find(x => x.code.toUpperCase() === s || x.symbol.toUpperCase() === s);
+  if (hit) return hit.symbol;
   if (/^\d{4,6}[A-Z]?$/.test(s)) return `${s}.TW`;
   return s;
 }
@@ -312,9 +483,11 @@ async function refreshPortfolioQuotes(recordSnap = true) {
 
 function addHolding() {
   const bucket = document.getElementById("inBucket").value;
-  const rawSym = document.getElementById("inSymbol").value;
-  const symbol = normalizeSymbol(rawSym);
-  const name = document.getElementById("inName").value.trim() || symbol.replace(/\.TWO?$/, "");
+  const rawSym = inSymbolEl.value;
+  const rawName = inNameEl.value.trim();
+  const symbol = normalizeSymbol(rawSym || rawName);
+  const dirHit = searchDir.find(x => x.symbol === symbol || x.name === rawName);
+  const name = rawName || (dirHit ? dirHit.name : symbol.replace(/\.TWO?$/, ""));
   const shares = parseFloat(document.getElementById("inShares").value);
   const buyPrice = parseFloat(document.getElementById("inPrice").value);
   const buyDate = document.getElementById("inDate").value || new Date().toISOString().slice(0, 10);
@@ -322,7 +495,7 @@ function addHolding() {
   const manualDiv = divRaw !== "" ? parseFloat(divRaw) : null;
 
   if (!symbol || isNaN(shares) || shares <= 0 || isNaN(buyPrice) || buyPrice <= 0) {
-    alert("請填寫正確的股票代號、股數與買入單價。");
+    alert("請填寫正確的股票代號（或名稱）、股數與買入單價。");
     return;
   }
 
@@ -331,11 +504,13 @@ function addHolding() {
     bucket, symbol, name, shares, buyPrice, buyDate, manualDiv
   });
 
-  document.getElementById("inSymbol").value = "";
-  document.getElementById("inName").value = "";
+  pickedSymbolFull = "";
+  inSymbolEl.value = "";
+  inNameEl.value = "";
   document.getElementById("inShares").value = "";
   document.getElementById("inPrice").value = "";
   document.getElementById("inDiv").value = "";
+  hidePfSuggests();
 
   recordSnapshot();
   saveState();
@@ -510,7 +685,6 @@ function drawAssetCurve() {
   const xOf = (i) => snaps.length === 1 ? (padL + (W - padL - padR) / 2) : padL + (i / (snaps.length - 1)) * (W - padL - padR);
   const yOf = (v) => padT + (1 - (v - minV) / range) * (H - padT - padB);
 
-  // 水平參考線
   ctx.strokeStyle = "#1e293b";
   ctx.lineWidth = 1;
   ctx.fillStyle = "#64748b";
@@ -523,7 +697,6 @@ function drawAssetCurve() {
     ctx.fillText(Math.round(gv).toLocaleString(), padL - 6, gy + 4);
   }
 
-  // 曲線填充
   const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
   grad.addColorStop(0, "rgba(56, 189, 248, 0.35)");
   grad.addColorStop(1, "rgba(56, 189, 248, 0.0)");
@@ -544,7 +717,6 @@ function drawAssetCurve() {
     ctx.fill();
   }
 
-  // 資料點與日期
   ctx.fillStyle = "#38bdf8";
   ctx.textAlign = "center";
   snaps.forEach((s, i) => {
@@ -616,7 +788,7 @@ function renderBuckets() {
       const uCls = uPnl >= 0 ? "red-text" : "green-text";
 
       const detailRow = expandedHoldingId === h.id
-        ? `<tr class="inline-diag-row"><td colspan="7">${buildInlineDiagHtml(h)}</td></tr>`
+        ? `<tr class="inline-diag-row"><td colspan="6">${buildInlineDiagHtml(h)}</td></tr>`
         : "";
 
       return `
@@ -696,6 +868,12 @@ window.addEventListener("resize", drawAssetCurve);
 renderTopNav("PORTFOLIO");
 loadState();
 renderAll();
+
+getSmartSearchDirectory().then(list => {
+  searchDir = list;
+  const hint = document.getElementById("pfDirHint");
+  if (hint) hint.innerText = `已載入 ${list.length} 檔上市櫃與美股代號`;
+});
 </script>
 </body>
 </html>
