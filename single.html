@@ -53,26 +53,48 @@
     <button id="favBtn" class="btn-fav-star" onclick="toggleCurrentFav()">☆ 最愛</button>
   </div>
 
+  <!-- 原有診斷主卡 -->
   <div id="diagHero"></div>
-  <div class="kpi-grid" id="diagKpiGrid"></div>
 
+  <!-- 原有走勢圖 -->
   <div class="card">
     <h2>📈 近 180 日收盤與 MA20 / MA60 走勢</h2>
     <div class="chart-box"><canvas id="diagChart"></canvas></div>
   </div>
 
+  <!-- 原有箱體、估值與操作建議明細 -->
   <div class="card">
-    <h2>📋 箱體位階、估值、籌碼與風險報酬明細</h2>
+    <h2>📋 原有診斷明細（60/120日箱體、本益比估值與買賣區間）</h2>
     <table>
       <thead>
         <tr>
-          <th>維度</th>
+          <th>項目</th>
           <th>數值 / 區間</th>
           <th>判讀</th>
         </tr>
       </thead>
-      <tbody id="diagDetailBody">
+      <tbody id="diagBaseBody">
         <tr><td colspan="3" style="text-align:center; color:#94a3b8; padding:16px;">請輸入標的並點擊「🔍 開始診斷」。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ➕ 新增指標 KPI 卡片（疊加在原欄位下方） -->
+  <div class="kpi-grid" id="advMetricsGrid"></div>
+
+  <!-- ➕ 新增指標明細（三大法人買賣超與風險報酬比） -->
+  <div class="card" id="advInstCard">
+    <h2>➕ 新增指標：均線動能、籌碼與風險報酬明細</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>新增項目</th>
+          <th>數值</th>
+          <th>判讀</th>
+        </tr>
+      </thead>
+      <tbody id="advDetailBody">
+        <tr><td colspan="3" style="text-align:center; color:#94a3b8; padding:14px;">等待診斷資料...</td></tr>
       </tbody>
     </table>
   </div>
@@ -125,7 +147,7 @@ async function fetchTwInstitutional10d(bareCode) {
     const sub = rows.filter(r => dates.includes(r.date));
     let foreign = 0, trust = 0, dealer = 0;
     sub.forEach(r => {
-      const net = (Number(r.buy || 0) - Number(r.sell || 0)) / 1000; // 張
+      const net = (Number(r.buy || 0) - Number(r.sell || 0)) / 1000;
       if (r.name === "Foreign_Investor") foreign += net;
       else if (r.name === "Investment_Trust") trust += net;
       else if (r.name === "Dealer_self" || r.name === "Dealer_Hedging") dealer += net;
@@ -229,6 +251,46 @@ function drawDiagChart(s) {
   ctx.fillText(minV.toFixed(1), padL - 6, H - padB);
 }
 
+async function renderAddedMetrics(symbol, bare, isTw, s, peInfo, b60) {
+  const ma20 = calcSMA(s.closes, 20);
+  const ma60 = calcSMA(s.closes, 60);
+  const ma120 = calcSMA(s.closes, 120);
+  const rsi14 = calcRSI(s.closes, 14);
+  const mdd1y = calcMDD(s.closes, 240);
+  const bias60 = ma60 ? Math.round(((s.curr - ma60) / ma60) * 1000) / 10 : null;
+
+  let maTrend = "盤整交織";
+  if (ma20 && ma60 && ma120) {
+    if (s.curr > ma20 && ma20 > ma60 && ma60 > ma120) maTrend = "🟢 多頭排列";
+    else if (s.curr < ma20 && ma20 < ma60 && ma60 < ma120) maTrend = "🔴 空頭排列";
+  }
+
+  const inst10 = isTw ? await fetchTwInstitutional10d(bare) : null;
+  const instText = inst10
+    ? `近 ${inst10.days} 日合計 ${inst10.total > 0 ? "+" : ""}${inst10.total} 張（外資 ${inst10.foreign} / 投信 ${inst10.trust} / 自營 ${inst10.dealer}）`
+    : "非台股或暫無法人資料";
+  const instHint = inst10
+    ? (inst10.total > 0 ? "🟢 法人偏多吸籌" : (inst10.total < 0 ? "🔴 法人偏空調節" : "中性參考"))
+    : "僅台股適用";
+
+  document.getElementById("advMetricsGrid").innerHTML = `
+    <div class="kpi-card"><div class="kpi-lbl">均線排列</div><div class="kpi-val">${maTrend}</div><div class="kpi-sub">MA20 ${ma20 ?? "-"} / MA60 ${ma60 ?? "-"}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">RSI (14)</div><div class="kpi-val">${rsi14 ?? "-"}</div><div class="kpi-sub">${rsi14 <= 30 ? "超賣觀察" : (rsi14 >= 70 ? "過熱警戒" : "中性區間")}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">季線乖離率</div><div class="kpi-val ${bias60 >= 0 ? "red-text" : "green-text"}">${bias60 != null ? (bias60 > 0 ? "+" : "") + bias60 + "%" : "-"}</div><div class="kpi-sub">相對 MA60</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">近一年 MDD</div><div class="kpi-val green-text">${mdd1y}%</div><div class="kpi-sub">最大回撤幅度</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">風險報酬比 (R/R)</div><div class="kpi-val ${b60.rr >= 1.5 ? "green-text" : "gold-text"}">${b60.rr} 倍</div><div class="kpi-sub">中軸 ${b60.bMid.toFixed(1)} / 防守 ${b60.stop.toFixed(1)}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">PBR / 殖利率</div><div class="kpi-val">${peInfo ? (peInfo.pbr ?? "-") + " / " + (peInfo.dy != null ? peInfo.dy + "%" : "-") : "美股/略"}</div><div class="kpi-sub">${peInfo?.per ? "P/E " + peInfo.per + "倍" : ""}</div></div>
+  `;
+
+  document.getElementById("advDetailBody").innerHTML = `
+    <tr><td><strong>均線排列與乖離</strong></td><td>${maTrend} ｜ 季線乖離 ${bias60 != null ? (bias60 > 0 ? "+" : "") + bias60 + "%" : "-"}</td><td>MA120: ${ma120 ?? "-"}</td></tr>
+    <tr><td><strong>RSI (14) 與 MDD</strong></td><td>RSI ${rsi14 ?? "-"} ｜ 近一年 MDD ${mdd1y}%</td><td>${rsi14 <= 30 ? "跌深超賣留意反彈" : (rsi14 >= 70 ? "短線過熱防回調" : "波動可控")}</td></tr>
+    <tr><td><strong>PBR / 現金殖利率</strong></td><td>${peInfo ? `PBR ${peInfo.pbr ?? "-"} / 殖利率 ${peInfo.dy != null ? peInfo.dy + "\%" : "-"}` : "非台股或無資料"}</td><td>${peInfo?.per ? `本益比 ${peInfo.per} 倍` : "估值參考"}</td></tr>
+    <tr><td><strong>三大法人買賣超</strong></td><td>${instText}</td><td>${instHint}</td></tr>
+    <tr><td><strong>風險報酬比 (R/R)</strong></td><td>${b60.rr} 倍（向上至中軸 ${b60.bMid.toFixed(1)} vs. 防守 ${b60.stop.toFixed(1)}）</td><td>${b60.rr >= 1.5 ? "🟢 具波段賠率" : "🟡 賠率偏緊，宜等拉回"}</td></tr>
+  `;
+}
+
 async function runDiagnosis() {
   const rawSym = document.getElementById("symbolInput").value.trim().toUpperCase() || "3037.TW";
   const bare = rawSym.replace(/\.TWO?$/, "");
@@ -254,63 +316,36 @@ async function runDiagnosis() {
   syncFavBtn();
 
   const peInfo = isTw ? await fetchTwPeRatio(bare) : null;
-  const inst10 = isTw ? await fetchTwInstitutional10d(bare) : null;
-
   const b60 = getBoxMetrics(s, 60);
   const b120 = getBoxMetrics(s, Math.min(120, s.closes.length));
-  const ma20 = calcSMA(s.closes, 20);
-  const ma60 = calcSMA(s.closes, 60);
-  const ma120 = calcSMA(s.closes, 120);
-  const rsi14 = calcRSI(s.closes, 14);
-  const mdd1y = calcMDD(s.closes, 240);
-  const bias60 = ma60 ? Math.round(((s.curr - ma60) / ma60) * 1000) / 10 : null;
-
-  let maTrend = "盤整交織";
-  if (ma20 && ma60 && ma120) {
-    if (s.curr > ma20 && ma20 > ma60 && ma60 > ma120) maTrend = "🟢 多頭排列";
-    else if (s.curr < ma20 && ma20 < ma60 && ma60 < ma120) maTrend = "🔴 空頭排列";
-  }
-
-  let score = 50;
-  if (b60.posPct <= 25) score += 20; else if (b60.posPct >= 75) score -= 18;
-  if (rsi14 != null && rsi14 <= 32) score += 12; else if (rsi14 != null && rsi14 >= 72) score -= 12;
-  if (b60.rr >= 1.8) score += 10; else if (b60.rr < 1.0) score -= 8;
-  if (inst10 && inst10.total > 0) score += 6;
-  score = Math.max(10, Math.min(98, Math.round(score)));
 
   const chgCls = s.pct >= 0 ? (isTw ? "red-text" : "green-text") : (isTw ? "green-text" : "red-text");
   const sgn = s.diff > 0 ? "+" : "";
   const pfx = isTw ? "" : "$";
+
+  let actionTag = "⏳ 箱體中段等待拉回";
+  if (s.curr <= b60.stop) actionTag = "🚨 破底停損警戒";
+  else if (s.curr <= b60.buy1) actionTag = "🟢 箱底低吸買區";
+  else if (s.curr >= b60.bMid) actionTag = "🟠 中軸以上高拋帶";
 
   document.getElementById("diagHero").innerHTML = `
     <div>
       <div style="font-size:1.2rem; font-weight:800; color:#f8fafc;">${name}（${symbol}）</div>
       <div style="font-size:0.86rem; color:#94a3b8; margin-top:2px;">現價 <strong class="${chgCls}">${pfx}${s.curr}</strong>（${sgn}${s.diff} / ${sgn}${s.pct}%）</div>
     </div>
-    <div><span class="badge" style="background:#0284c7; font-size:0.95rem; padding:6px 12px;">綜合診斷評分：${score} 分</span></div>
+    <div><span class="badge" style="background:#0284c7; font-size:0.95rem; padding:6px 12px;">${actionTag}</span></div>
   `;
 
-  document.getElementById("diagKpiGrid").innerHTML = `
-    <div class="kpi-card"><div class="kpi-lbl">均線排列</div><div class="kpi-val">${maTrend}</div><div class="kpi-sub">MA20 ${ma20 ?? "-"} / MA60 ${ma60 ?? "-"}</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">RSI (14)</div><div class="kpi-val">${rsi14 ?? "-"}</div><div class="kpi-sub">${rsi14 <= 30 ? "超賣觀察" : (rsi14 >= 70 ? "過熱警戒" : "中性區間")}</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">季線乖離率</div><div class="kpi-val ${bias60 >= 0 ? "red-text" : "green-text"}">${bias60 != null ? (bias60 > 0 ? "+" : "") + bias60 + "%" : "-"}</div><div class="kpi-sub">相對 MA60</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">近一年 MDD</div><div class="kpi-val green-text">${mdd1y}%</div><div class="kpi-sub">最大回撤幅度</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">風險報酬比 (R/R)</div><div class="kpi-val ${b60.rr >= 1.5 ? "green-text" : "gold-text"}">${b60.rr} 倍</div><div class="kpi-sub">中軸 ${b60.bMid} / 停損 ${b60.stop}</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">PBR / 殖利率</div><div class="kpi-val">${peInfo ? (peInfo.pbr ?? "-") + " / " + (peInfo.dy != null ? peInfo.dy + "%" : "-") : "美股/略"}</div><div class="kpi-sub">${peInfo?.per ? "P/E " + peInfo.per + "倍" : ""}</div></div>
-  `;
-
-  const instText = inst10
-    ? `近 ${inst10.days} 日合計 ${inst10.total > 0 ? "+" : ""}${inst10.total} 張（外資 ${inst10.foreign} / 投信 ${inst10.trust} / 自營 ${inst10.dealer}）`
-    : "非台股或暫無法人資料";
-
-  document.getElementById("diagDetailBody").innerHTML = `
+  document.getElementById("diagBaseBody").innerHTML = `
     <tr><td><strong>60 日箱體</strong></td><td>${b60.bLow} ～ ${b60.bHigh}（位階 ${b60.posPct}%）</td><td class="green-text">低吸 ${b60.buy2}～${b60.buy1} / 防守 ${b60.stop}</td></tr>
     <tr><td><strong>120 日箱體</strong></td><td>${b120.bLow} ～ ${b120.bHigh}（位階 ${b120.posPct}%）</td><td>中軸參考 ${b120.bMid}</td></tr>
-    <tr><td><strong>三大法人買賣超</strong></td><td>${instText}</td><td>${inst10 && inst10.total > 0 ? "偏多吸籌" : (inst10 && inst10.total < 0 ? "偏空調節" : "中性參考")}</td></tr>
-    <tr><td><strong>風險報酬比評估</strong></td><td>向上至中軸 ${b60.bMid} vs. 向下防守 ${b60.stop}</td><td>${b60.rr >= 1.5 ? "🟢 具波段賠率" : "🟡 賠率偏緊，宜等拉回"}</td></tr>
+    <tr><td><strong>本益比 (P/E)</strong></td><td>${peInfo?.per ? peInfo.per + " 倍" : "ETF 或無資料"}</td><td>估值參考</td></tr>
+    <tr><td><strong>操作訊號</strong></td><td>${actionTag}</td><td>防守 ${b60.stop} / 中軸 ${b60.bMid}</td></tr>
   `;
 
   drawDiagChart(s);
+  await renderAddedMetrics(symbol, bare, isTw, s, peInfo, b60);
+
   btn.disabled = false; btn.innerText = "🔍 開始診斷";
 }
 
