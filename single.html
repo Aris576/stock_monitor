@@ -689,6 +689,8 @@ async function fetchTwLatestRevenue(bare) {
   return { label: `${last.revenue_year}/${String(last.revenue_month).padStart(2, "0")}`, revBillion, yoy };
 }
 
+const SINGLE_CACHE_TTL = 10 * 60 * 1000; // 10 分鐘內重複查同一檔直接秒開
+
 async function runDiag(presetName = "", explicitSymbol = "", preferKind = "") {
   let raw = (explicitSymbol || "").trim().toUpperCase();
   if (!raw) {
@@ -711,13 +713,30 @@ async function runDiag(presetName = "", explicitSymbol = "", preferKind = "") {
 
   activeTfKey = null;
   newsOpenOverride = null;
-  document.getElementById("diagResult").innerHTML = `<div class="card">⏳ 正在分析 <strong>${raw} ${presetName}</strong> 的即時報價、箱體區間、本益比與多週期訊息面...</div>`;
+
+  // 1. 先檢查 10 分鐘內是否有快取（有就直接秒開）
+  const cacheKey = "single_fast_cache_" + raw;
+  try {
+    const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+    if (cached && cached.ts && (Date.now() - cached.ts < SINGLE_CACHE_TTL) && cached.data?.series) {
+      currentStock = { ...cached.data, intelLoading: false };
+      codeInputEl.value = raw.replace(/\.TWO?$/, "");
+      nameInputEl.value = currentStock.name;
+      renderFavBar();
+      renderDiag();
+      return;
+    }
+  } catch (e) {}
+
+  document.getElementById("diagResult").innerHTML = `<div class="card">⏳ 正在分析 <strong>${raw} ${presetName}</strong>...</div>`;
 
   const isTw = raw.endsWith(".TW") || raw.endsWith(".TWO");
   const bare = raw.replace(/\.TWO?$/, "");
+
+  // 2. 主報價與本益比先抓（縮短 P/E 逾時至 2.5 秒）
   const [series, peRaw] = await Promise.all([
     fetchStockHistoryAndQuote(raw),
-    isTw ? withTimeout(fetchTwPeRatio(bare), 5000) : Promise.resolve(null)
+    isTw ? withTimeout(fetchTwPeRatio(bare), 2500) : Promise.resolve(null)
   ]);
 
   if (!series) {
@@ -731,25 +750,46 @@ async function runDiag(presetName = "", explicitSymbol = "", preferKind = "") {
   codeInputEl.value = bare;
   nameInputEl.value = name;
 
-  currentStock = { symbol: raw, name, isTw, series, peRaw, intel: null, inst: null, rev: null, intelLoading: true };
+  currentStock = {
+    symbol: raw, name, isTw, series, peRaw,
+    intel: { items: [], bull: 0, bear: 0, flat: 0, net: 0, overallLabel: "⏳ 新聞載入中...", overallCls: "sent-flat" },
+    inst: null, rev: null, intelLoading: false
+  };
   renderFavBar();
-  renderDiag();
+  renderDiag(); // 立刻顯示主畫面與箱體、進階指標
 
-  const [intel, inst, rev] = await Promise.all([
-    withTimeout(fetchStockNewsIntel(bare, name, isTw), 6500),
-    isTw ? withTimeout(fetchTwInstFlow(bare), 5500) : Promise.resolve(null),
-    isTw ? withTimeout(fetchTwLatestRevenue(bare), 5500) : Promise.resolve(null)
-  ]);
+  const saveCache = () => {
+    try {
+      localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: currentStock }));
+    } catch (e) {}
+  };
 
-  if (currentStock && currentStock.symbol === raw) {
-    currentStock.intel = intel || { items: [], bull: 0, bear: 0, flat: 0, net: 0, overallLabel: "⚪ 訊息載入逾時", overallCls: "sent-flat" };
-    currentStock.inst = inst;
-    currentStock.rev = rev;
-    currentStock.intelLoading = false;
-    renderDiag();
+  // 3. 三個慢資料改為「各自獨立回傳、先到先渲染」，逾時縮短至 3 秒
+  if (isTw) {
+    withTimeout(fetchTwInstFlow(bare), 3000).then(inst => {
+      if (currentStock && currentStock.symbol === raw) {
+        currentStock.inst = inst;
+        renderDiag();
+        saveCache();
+      }
+    });
+    withTimeout(fetchTwLatestRevenue(bare), 3000).then(rev => {
+      if (currentStock && currentStock.symbol === raw) {
+        currentStock.rev = rev;
+        renderDiag();
+        saveCache();
+      }
+    });
   }
-}
 
+  withTimeout(fetchStockNewsIntel(bare, name, isTw), 3200).then(intel => {
+    if (currentStock && currentStock.symbol === raw) {
+      currentStock.intel = intel || { items: [], bull: 0, bear: 0, flat: 0, net: 0, overallLabel: "⚪ 暫無新聞", overallCls: "sent-flat" };
+      renderDiag();
+      saveCache();
+    }
+  });
+}
 function calcBox(highs, lows, curr, days) {
   const n = Math.max(5, Math.min(days, highs.length));
   const subH = [...highs.slice(-n)].sort((a, b) => b - a);
