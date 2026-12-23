@@ -17,8 +17,8 @@
   <div class="control-box bo-bar">
     <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
       <select id="boMarket">
+        <option value="TW" selected>🇹🇼 台股池</option>
         <option value="ALL">🌐 台美股混合池</option>
-        <option value="TW">🇹🇼 台股池</option>
         <option value="US">🇺🇸 美股池</option>
       </select>
       <select id="boLimit">
@@ -204,7 +204,7 @@ function renderBoTable(mkt) {
 renderTopNav("BREAKOUT");
 try {
   const raw = JSON.parse(localStorage.getItem(BO_CACHE_KEY) || "null");
-  if (raw?.boRows?.length) { boRows = raw.boRows; boUpdatedAt = raw.boUpdatedAt || ""; renderBoTable("ALL"); }
+  if (raw?.boRows?.length) { boRows = raw.boRows; boUpdatedAt = raw.boUpdatedAt || ""; renderBoTable("TW"); }
 } catch (e) {}
 </script>
 </body>
