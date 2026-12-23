@@ -3,978 +3,333 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>個股診斷與深度分析｜台美股策略控制台</title>
+<title>個股診斷｜台美股策略控制台</title>
 <script src="shared.js"></script>
 <style>
-  .fav-panel { background: linear-gradient(135deg, #251e12 0%, #1e293b 100%); border: 1px solid rgba(251,191,36,0.5); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
-  .fav-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-  .fav-chip { background: #0f172a; border: 1px solid #475569; border-radius: 8px; padding: 6px 11px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
-  .fav-chip.active { border-color: #fbbf24; background: rgba(245,158,11,0.18); }
+  .diag-hero {
+    background: linear-gradient(135deg, #132238 0%, #0f172a 100%);
+    border: 1px solid rgba(56, 189, 248, 0.5);
+    border-radius: 12px; padding: 14px 16px; margin-bottom: 14px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px; margin-bottom: 14px;
+  }
+  .kpi-card {
+    background: #0f172a; border: 1px solid #28374d; border-radius: 10px; padding: 11px 12px;
+  }
+  .kpi-lbl { font-size: 0.74rem; color: #94a3b8; }
+  .kpi-val { font-size: 1.12rem; font-weight: 800; color: #f8fafc; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 0.73rem; color: #64748b; margin-top: 2px; }
 
-  /* 🔎 左右雙欄智慧搜尋（數字代號 ＋ 中文股名） */
-  .search-dual-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    flex: 1;
-    min-width: 260px;
+  .chart-box {
+    width: 100%; height: 240px; background: #0f172a;
+    border: 1px solid #263349; border-radius: 10px; padding: 8px;
   }
-  .search-wrap { position: relative; width: 100%; }
-  .search-wrap input { width: 100%; border-color: #7c3aed; font-size: 0.94rem; padding: 10px 12px; }
-  .search-wrap input:focus { outline: none; border-color: #a78bfa; box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.35); }
-  .suggest-dropdown {
-    position: absolute; top: calc(100% + 4px); left: 0; right: 0;
-    background: #0f172a; border: 1px solid #7c3aed; border-radius: 10px;
-    max-height: 300px; overflow-y: auto; z-index: 999;
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7); display: none;
-  }
-  .suggest-item {
-    padding: 10px 12px; border-bottom: 1px solid #1e293b; cursor: pointer;
-    display: flex; justify-content: space-between; align-items: center; gap: 8px;
-  }
-  .suggest-item:last-child { border-bottom: none; }
-  .suggest-item:hover, .suggest-item.active { background: #1e293b; }
-  .suggest-code { font-weight: 800; color: #a78bfa; font-size: 0.94rem; min-width: 58px; display: inline-block; }
-  .suggest-name { color: #f8fafc; font-size: 0.9rem; font-weight: 600; }
-  .suggest-tag { font-size: 0.72rem; padding: 2px 6px; border-radius: 4px; background: #1e293b; color: #94a3b8; border: 1px solid #334155; white-space: nowrap; }
+  canvas#diagChart { width: 100%; height: 100%; display: block; }
 
-  @media (max-width: 768px) {
-    .search-dual-grid { width: 100%; min-width: 0; gap: 8px; }
-    .search-wrap input { font-size: 0.88rem; padding: 9px 10px; }
+  .search-wrap { position: relative; flex: 1; min-width: 240px; }
+  .suggest-list {
+    position: absolute; top: 100%; left: 0; right: 0; z-index: 30;
+    background: #0f172a; border: 1px solid #475569; border-radius: 8px;
+    margin-top: 4px; max-height: 240px; overflow-y: auto; display: none;
   }
-
-  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 14px; }
-  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 12px; }
-  .box-cell { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; }
-  .deep-card { background: linear-gradient(135deg, #132238 0%, #0f172a 100%); border: 1px solid rgba(56,189,248,0.6); border-radius: 12px; padding: 15px; margin-bottom: 14px; }
-  .script-box { background: #1e293b; border-left: 4px solid #fbbf24; padding: 10px 13px; border-radius: 6px; margin-top: 10px; font-size: 0.88rem; }
-
-  /* 📰 訊息面與多週期走勢分析專屬樣式 */
-  .intel-card { background: linear-gradient(135deg, #191f36 0%, #0f172a 100%); border: 1px solid rgba(167, 139, 250, 0.55); border-radius: 12px; padding: 15px; margin-bottom: 14px; }
-  .intel-card h2 { font-size: 1.02rem; margin: 0 0 10px 0; color: #c4b5fd; border-bottom: 1px solid #334155; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
-  .sent-pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: bold; }
-  .sent-bull { background: rgba(248, 113, 113, 0.16); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.5); }
-  .sent-bear { background: rgba(74, 222, 128, 0.16); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.5); }
-  .sent-flat { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.45); }
-
-  /* ⏳ 仿頂部導覽列「即時行情／龍頭股」風格的分頁切換列 */
-  .tf-nav-wrap { margin: 12px 0 8px 0; }
-  .tf-nav-tabs {
-    display: flex; gap: 6px; background: #0f172a; padding: 5px;
-    border-radius: 10px; border: 1px solid #334155; flex-wrap: wrap;
-  }
-  .tf-nav-btn {
-    background: transparent; color: #94a3b8; border: none; padding: 7px 14px;
-    border-radius: 7px; font-size: 0.85rem; font-weight: bold; cursor: pointer;
-    transition: 0.2s; white-space: nowrap; flex: 1 1 auto; text-align: center;
-  }
-  .tf-nav-btn:hover { color: #f8fafc; background: rgba(255,255,255,0.06); }
-  .tf-nav-btn.active { background: #7c3aed; color: #ffffff; }
-  .tf-placeholder {
-    background: #0f172a; border: 1px dashed #334155; border-radius: 8px;
-    padding: 12px; color: #94a3b8; font-size: 0.84rem; text-align: center; margin-top: 8px;
-  }
-  .tf-panel {
-    background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(124, 58, 237, 0.45);
-    border-radius: 10px; padding: 12px; margin-top: 8px;
-  }
-
-  /* 📊 劇本機率總覽條與卡片 */
-  .prob-stack { display: flex; width: 100%; height: 10px; border-radius: 999px; overflow: hidden; margin: 8px 0 12px 0; background: #334155; }
-  .prob-seg-bull { background: #f87171; height: 100%; }
-  .prob-seg-base { background: #fbbf24; height: 100%; }
-  .prob-seg-bear { background: #4ade80; height: 100%; }
-
-  .scenario-box { background: #162032; border: 1px solid #334155; border-radius: 9px; padding: 11px 12px; font-size: 0.86rem; line-height: 1.55; }
-  .scenario-box.bull { border-left: 4px solid #f87171; }
-  .scenario-box.base { border-left: 4px solid #fbbf24; }
-  .scenario-box.bear { border-left: 4px solid #4ade80; }
-  .scenario-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
-  .prob-badge { font-size: 0.82rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; font-variant-numeric: tabular-nums; }
-  .prob-bull { background: rgba(248, 113, 113, 0.18); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.5); }
-  .prob-base { background: rgba(251, 191, 36, 0.18); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.5); }
-  .prob-bear { background: rgba(74, 222, 128, 0.18); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.5); }
-  .prob-bar-track { width: 100%; height: 6px; background: #0f172a; border-radius: 999px; overflow: hidden; margin-bottom: 8px; }
-  .prob-note { font-size: 0.74rem; color: #94a3b8; margin-top: 6px; line-height: 1.5; }
-
-  /* 🗞️ 可折疊新聞區塊 */
-  .news-toggle-bar {
-    margin-top: 14px;
-    background: #0f172a;
-    border: 1px solid #334155;
-    border-radius: 9px;
-    padding: 10px 12px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    user-select: none;
-    transition: 0.15s;
-  }
-  .news-toggle-bar:hover { border-color: #a78bfa; background: #162032; }
-  .news-toggle-title { font-size: 0.85rem; color: #cbd5e1; font-weight: 700; line-height: 1.4; }
-  .news-toggle-state {
-    font-size: 0.76rem; color: #c4b5fd; font-weight: 700; white-space: nowrap;
-    background: rgba(124, 58, 237, 0.18); border: 1px solid rgba(124, 58, 237, 0.45);
-    padding: 3px 9px; border-radius: 999px;
-  }
-
-  .news-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
-  .news-item { background: #0f172a; border: 1px solid #263349; border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-  .news-item a { color: #f1f5f9; text-decoration: none; font-size: 0.9rem; font-weight: 600; line-height: 1.45; }
-  .news-item a:hover { color: #7dd3fc; text-decoration: underline; }
-  .news-meta { font-size: 0.74rem; color: #94a3b8; margin-top: 4px; }
+  .suggest-item { padding: 8px 12px; cursor: pointer; font-size: 0.86rem; border-bottom: 1px solid #1e293b; }
+  .suggest-item:hover { background: #1e293b; }
 </style>
 </head>
 <body>
 <div class="container">
   <div id="topNavContainer"></div>
 
-  <!-- ⭐ 我的最愛專區 -->
-  <div class="fav-panel">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-      <strong style="color:#fbbf24;">⭐ 我的最愛專區（點擊直接觀看深度診斷）</strong>
-      <span id="dirStatusHint" style="font-size:0.78rem; color:#94a3b8;">正在載入全台股代號庫...</span>
-    </div>
-    <div id="favChips" class="fav-chips"></div>
-  </div>
-
-  <!-- 🔎 左右雙欄智慧搜尋列（數字代號 ＋ 中文股名） -->
   <div class="control-box">
-    <div class="search-dual-grid" id="searchDualBox">
-      <div class="search-wrap" id="codeWrapBox">
-        <input type="text" id="codeInput" placeholder="🔢 數字代號 (2330 / AAPL)" autocomplete="off">
-        <div id="codeSuggestions" class="suggest-dropdown"></div>
-      </div>
-      <div class="search-wrap" id="nameWrapBox">
-        <input type="text" id="nameInput" placeholder="🔤 中文股名 (台積 / 遠東)" autocomplete="off">
-        <div id="nameSuggestions" class="suggest-dropdown"></div>
-      </div>
+    <div class="search-wrap">
+      <input type="text" id="symbolInput" placeholder="輸入代號或股名（例：3037.TW、2330、NVDA）" style="width:100%;" oninput="onSearchInput()" onfocus="onSearchInput()">
+      <div class="suggest-list" id="suggestList"></div>
     </div>
-    <button class="btn btn-purple" onclick="runDiag()">🔍 查詢</button>
+    <input type="text" id="nameInput" placeholder="自訂名稱（選填）" style="width:150px;">
+    <button id="diagBtn" class="btn btn-purple" onclick="runDiagnosis()">🔍 開始診斷</button>
+    <button id="favBtn" class="btn-fav-star" onclick="toggleCurrentFav()">☆ 最愛</button>
   </div>
 
-  <div id="diagResult"></div>
+  <div id="diagHero"></div>
+  <div class="kpi-grid" id="diagKpiGrid"></div>
+
+  <div class="card">
+    <h2>📈 近 180 日收盤與 MA20 / MA60 走勢</h2>
+    <div class="chart-box"><canvas id="diagChart"></canvas></div>
+  </div>
+
+  <div class="card">
+    <h2>📋 箱體位階、估值、籌碼與風險報酬明細</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>維度</th>
+          <th>數值 / 區間</th>
+          <th>判讀</th>
+        </tr>
+      </thead>
+      <tbody id="diagDetailBody">
+        <tr><td colspan="3" style="text-align:center; color:#94a3b8; padding:16px;">請輸入標的並點擊「🔍 開始診斷」。</td></tr>
+      </tbody>
+    </table>
+  </div>
 </div>
 
 <script>
-let currentStock = null;
-let searchDir = [...BUILTIN_SEARCH_DIR];
-let activeTfKey = null;       // 預設 null：時效劇本點了才顯示
-let newsOpenOverride = null;  // null = 依螢幕寬度自動（手機預設收合、電腦預設展開）
+let dirList = [];
+let currentTarget = { symbol: "3037.TW", name: "欣興" };
+let lastSeries = null;
 
-const codeInputEl = document.getElementById("codeInput");
-const codeSugEl   = document.getElementById("codeSuggestions");
-const nameInputEl = document.getElementById("nameInput");
-const nameSugEl   = document.getElementById("nameSuggestions");
-
-const suggestState = {
-  code: { items: [], idx: -1, composing: false },
-  name: { items: [], idx: -1, composing: false }
-};
-
-function bindSearchField(kind, inputEl, sugEl) {
-  const st = suggestState[kind];
-
-  inputEl.addEventListener("compositionstart", () => { st.composing = true; });
-  inputEl.addEventListener("compositionend", () => {
-    st.composing = false;
-    triggerDualSearch(kind);
-  });
-  inputEl.addEventListener("input", () => {
-    if (!st.composing) triggerDualSearch(kind);
-  });
-  inputEl.addEventListener("focus", function() {
-    if (this.value) {
-      this.select();
-      try { this.setSelectionRange(0, this.value.length); } catch (e) {}
-    }
-    if (this.value.trim()) triggerDualSearch(kind);
-  });
-  inputEl.addEventListener("mouseup", function(e) {
-    if (this.value && this.selectionStart === this.selectionEnd) {
-      e.preventDefault();
-      this.select();
-      try { this.setSelectionRange(0, this.value.length); } catch (err) {}
-    }
-  });
-  inputEl.addEventListener("keydown", (e) => {
-    if (st.composing) return;
-    if (e.key === "ArrowDown" && st.items.length > 0) {
-      e.preventDefault();
-      st.idx = (st.idx + 1) % st.items.length;
-      updateDualHighlight(kind);
-    } else if (e.key === "ArrowUp" && st.items.length > 0) {
-      e.preventDefault();
-      st.idx = (st.idx - 1 + st.items.length) % st.items.length;
-      updateDualHighlight(kind);
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      if (st.idx >= 0 && st.items[st.idx]) {
-        const hit = st.items[st.idx];
-        pickSuggested(hit.symbol, hit.name);
-      } else if (st.items.length === 1) {
-        pickSuggested(st.items[0].symbol, st.items[0].name);
-      } else {
-        hideAllSuggests();
-        runDiag("", "", kind);
-      }
-    } else if (e.key === "Escape") {
-      hideAllSuggests();
-    }
-  });
+function calcSMA(arr, p) {
+  if (!Array.isArray(arr) || arr.length < p) return null;
+  const sub = arr.slice(-p);
+  return Math.round((sub.reduce((a, b) => a + b, 0) / p) * 100) / 100;
 }
 
-bindSearchField("code", codeInputEl, codeSugEl);
-bindSearchField("name", nameInputEl, nameSugEl);
-
-function hideAllSuggests() {
-  codeSugEl.style.display = "none";
-  nameSugEl.style.display = "none";
-}
-
-function triggerDualSearch(kind) {
-  const inputEl = kind === "code" ? codeInputEl : nameInputEl;
-  const sugEl   = kind === "code" ? codeSugEl : nameSugEl;
-  const otherEl = kind === "code" ? nameSugEl : codeSugEl;
-  const st      = suggestState[kind];
-
-  otherEl.style.display = "none";
-
-  const raw = inputEl.value.trim();
-  const q = raw.toUpperCase();
-  if (!q) {
-    sugEl.style.display = "none";
-    st.items = [];
-    st.idx = -1;
-    return;
+function calcRSI(closes, p = 14) {
+  if (!Array.isArray(closes) || closes.length <= p) return null;
+  let g = 0, l = 0;
+  for (let i = closes.length - p; i < closes.length; i++) {
+    const d = closes[i] - closes[i - 1];
+    if (d > 0) g += d; else l += Math.abs(d);
   }
+  const ag = g / p, al = l / p;
+  if (al === 0) return 100;
+  return Math.round((100 - 100 / (1 + ag / al)) * 10) / 10;
+}
 
-  let matches = [];
-  if (kind === "code") {
-    const prefix = [];
-    const contains = [];
-    for (const it of searchDir) {
-      const codeUp = it.code.toUpperCase();
-      const symUp  = it.symbol.toUpperCase();
-      if (codeUp.startsWith(q) || symUp.startsWith(q)) prefix.push(it);
-      else if (codeUp.includes(q) || symUp.includes(q)) contains.push(it);
-    }
-    prefix.sort((a, b) => a.code.localeCompare(b.code));
-    matches = [...prefix, ...contains].slice(0, 18);
-  } else {
-    const prefix = [];
-    const contains = [];
-    for (const it of searchDir) {
-      const nameUp = it.name.toUpperCase();
-      if (nameUp.startsWith(q)) prefix.push(it);
-      else if (nameUp.includes(q)) contains.push(it);
-    }
-    matches = [...prefix, ...contains].slice(0, 18);
+function calcMDD(closes, days = 240) {
+  const sub = closes.slice(-days);
+  if (sub.length < 2) return 0;
+  let peak = sub[0], mdd = 0;
+  for (const x of sub) {
+    if (x > peak) peak = x;
+    const dd = (x - peak) / peak;
+    if (dd < mdd) mdd = dd;
   }
-
-  st.items = matches;
-  st.idx = -1;
-
-  if (!matches.length) {
-    if (kind === "code") {
-      sugEl.innerHTML = `<div class="suggest-item" onmousedown="pickSuggested('${q}','')">
-        <div><span class="suggest-code">${q}</span><span class="suggest-name">直接查詢此代號</span></div>
-        <span class="suggest-tag">Enter 查詢</span>
-      </div>`;
-    } else {
-      sugEl.innerHTML = `<div class="suggest-item" onmousedown="hideAllSuggests();runDiag('','','name');">
-        <div><span class="suggest-name">找不到「${raw}」相關股名</span></div>
-        <span class="suggest-tag">請換關鍵字</span>
-      </div>`;
-    }
-    sugEl.style.display = "block";
-    return;
-  }
-
-  sugEl.innerHTML = matches.map((m, idx) => {
-    const mktTag = m.symbol.endsWith(".TWO") ? "上櫃" : (m.market === "TW" ? "上市" : "美股");
-    return `
-      <div class="suggest-item" id="sug_${kind}_${idx}" onmousedown="pickSuggested('${m.symbol}','${m.name.replace(/'/g, "")}')">
-        <div>
-          <span class="suggest-code">${m.code}</span>
-          <span class="suggest-name">${m.name}</span>
-        </div>
-        <span class="suggest-tag">${mktTag}</span>
-      </div>
-    `;
-  }).join("");
-  sugEl.style.display = "block";
+  return Math.round(mdd * 1000) / 10;
 }
 
-function updateDualHighlight(kind) {
-  const st = suggestState[kind];
-  st.items.forEach((_, idx) => {
-    const el = document.getElementById(`sug_${kind}_${idx}`);
-    if (el) {
-      el.className = "suggest-item" + (idx === st.idx ? " active" : "");
-      if (idx === st.idx) el.scrollIntoView({ block: "nearest" });
-    }
-  });
-}
+async function fetchTwInstitutional10d(bareCode) {
+  try {
+    const startDt = new Date(Date.now() - 25 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+    const resp = await fetch(`https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInstitutionalInvestorsBuySell&data_id=${encodeURIComponent(bareCode)}&start_date=${startDt}`);
+    if (!resp.ok) return null;
+    const rows = (await resp.json())?.data || [];
+    if (!rows.length) return null;
 
-function pickSuggested(symbol, name) {
-  codeInputEl.value = symbol.replace(/\.TWO?$/, "");
-  nameInputEl.value = name || "";
-  hideAllSuggests();
-  runDiag(name, symbol);
-}
-
-document.addEventListener("click", (e) => {
-  const wrap = document.getElementById("searchDualBox");
-  if (wrap && !wrap.contains(e.target)) hideAllSuggests();
-});
-
-function isNewsOpen() {
-  if (newsOpenOverride !== null) return newsOpenOverride;
-  return window.innerWidth > 768; // 手機版預設收合，電腦版預設展開
-}
-
-function toggleNewsList() {
-  newsOpenOverride = !isNewsOpen();
-  renderDiag();
-}
-
-/* 點擊切換顯示；再點一次同一個按鈕會收合 */
-function toggleActiveTf(key) {
-  activeTfKey = (activeTfKey === key) ? null : key;
-  renderDiag();
-}
-
-function renderFavBar() {
-  const favs = getFavorites();
-  const curSym = currentStock?.symbol || "";
-  document.getElementById("favChips").innerHTML = favs.map(f => `
-    <div class="fav-chip ${curSym === f.symbol ? "active" : ""}" onclick="loadSymbol('${f.symbol}','${f.name}')">
-      <strong style="color:#fbbf24;">★ ${f.symbol.replace(/\.TWO?$/, "")}</strong>
-      <span>${f.name}</span>
-      <span style="color:#94a3b8; font-size:0.78rem;" onclick="event.stopPropagation();toggleFavoriteStock('${f.symbol}','${f.name}');renderFavBar();renderDiag();">✕</span>
-    </div>
-  `).join("");
-}
-
-async function loadSymbol(sym, presetName) {
-  codeInputEl.value = sym.replace(/\.TWO?$/, "");
-  nameInputEl.value = presetName || "";
-  await runDiag(presetName, sym);
-}
-
-function withTimeout(promise, ms = 6000) {
-  return Promise.race([
-    promise.catch(() => null),
-    new Promise(resolve => setTimeout(() => resolve(null), ms))
-  ]);
-}
-
-const BULL_WORDS = ["利多","創高","新高","成長","激增","大增","上修","買超","加碼","擴產","獲利","突破","訂單","爆單","AI","目標價上調","看旺","強勁","優於預期","翻揚","漲停","熱賣","動能","beat","surge","rally","upgrade","growth","record"];
-const BEAR_WORDS = ["利空","下滑","衰退","虧損","賣超","減碼","下修","跌破","砍單","警訊","裁員","跌停","重挫","暴跌","不如預期","疲軟","變數","壓力","轉弱","訴訟","罰款","miss","downgrade","plunge","cut","loss","drop"];
-
-function scoreHeadline(title) {
-  const t = (title || "").toLowerCase();
-  let score = 0;
-  BULL_WORDS.forEach(w => { if (t.includes(w.toLowerCase())) score += 1; });
-  BEAR_WORDS.forEach(w => { if (t.includes(w.toLowerCase())) score -= 1; });
-  if (score > 0) return { label: "偏多", cls: "sent-bull", val: 1 };
-  if (score < 0) return { label: "偏空", cls: "sent-bear", val: -1 };
-  return { label: "中性", cls: "sent-flat", val: 0 };
-}
-
-function normalizeProb(bullW, baseW, bearW) {
-  bullW = Math.max(8, bullW);
-  baseW = Math.max(8, baseW);
-  bearW = Math.max(8, bearW);
-  const sum = bullW + baseW + bearW;
-  let bullPct = Math.round((bullW / sum) * 100);
-  let bearPct = Math.round((bearW / sum) * 100);
-  let basePct = 100 - bullPct - bearPct;
-  if (basePct < 8) {
-    const diff = 8 - basePct;
-    basePct = 8;
-    if (bullPct >= bearPct) bullPct -= diff;
-    else bearPct -= diff;
-  }
-  return { bullPct, basePct, bearPct };
-}
-
-/* ⏳ 建立 5 種時效性（1週／1個月／3個月／半年／1年）的量化劇本 */
-function buildTimeframeScenarios(series, b20, b60, b120, b240, intel, inst, rev, peInfo, pfx) {
-  const curr = series.curr;
-  const ma5 = Math.round((series.closes.slice(-5).reduce((a, b) => a + b, 0) / Math.min(5, series.closes.length)) * 100) / 100;
-  const sNet = intel && intel.items && intel.items.length ? Math.max(-3, Math.min(3, intel.net || 0)) : 0;
-  const instTotal = inst && typeof inst.total === "number" ? inst.total : null;
-  const revYoy = rev && rev.yoy != null ? rev.yoy : null;
-  const isCheapPe = !peInfo.isEtf && peInfo.curPe && peInfo.curPe <= peInfo.buyPeH;
-  const isHighPe  = !peInfo.isEtf && peInfo.curPe && peInfo.curPe >= peInfo.sellPeL;
-
-  const list = [];
-
-  // 1. 1 週（短線）
-  {
-    let bullW = 28, baseW = 44, bearW = 28;
-    const f = ["5MA動能", "20日短箱體"];
-    if (curr >= ma5) { bullW += 6; bearW -= 4; baseW -= 2; }
-    else { bearW += 6; bullW -= 4; baseW -= 2; }
-    if (sNet !== 0) { bullW += sNet * 5; bearW -= sNet * 5; f.push(sNet > 0 ? "新聞偏多" : "新聞偏空"); }
-    if (instTotal !== null) {
-      if (instTotal > 0) { bullW += 10; bearW -= 6; baseW -= 4; f.push("法人5日買超"); }
-      else if (instTotal < 0) { bearW += 10; bullW -= 6; baseW -= 4; f.push("法人5日賣超"); }
-    }
-    const p = normalizeProb(bullW, baseW, bearW);
-    list.push({
-      key: "1w", label: "1週", horizon: "短線 1～5 個交易日", ...p, factors: f,
-      bullText: `守穩 5MA（<strong>${pfx}${ma5}</strong>）且短線消息配合，有機會挑戰 20 日上緣 <strong>${pfx}${b20.bHigh}</strong>。`,
-      baseText: `多空拉鋸，股價高機率在 <strong>${pfx}${b20.bLow} ~ ${pfx}${b20.bHigh}</strong> 之間狹幅整理換手。`,
-      bearText: `若跌破 5MA（<strong>${pfx}${ma5}</strong>）且法人轉賣，需留意回測 20 日低點 <strong>${pfx}${b20.bLow}</strong>。`
+    const dates = [...new Set(rows.map(r => r.date))].sort().slice(-10);
+    const sub = rows.filter(r => dates.includes(r.date));
+    let foreign = 0, trust = 0, dealer = 0;
+    sub.forEach(r => {
+      const net = (Number(r.buy || 0) - Number(r.sell || 0)) / 1000; // 張
+      if (r.name === "Foreign_Investor") foreign += net;
+      else if (r.name === "Investment_Trust") trust += net;
+      else if (r.name === "Dealer_self" || r.name === "Dealer_Hedging") dealer += net;
     });
-  }
-
-  // 2. 1 個月（月波段）
-  {
-    let bullW = 30, baseW = 44, bearW = 26;
-    const f = ["20日/60日水位"];
-    if (b20.posPct <= 30) { bullW += 10; bearW -= 5; baseW -= 5; }
-    else if (b20.posPct >= 75) { bearW += 9; bullW -= 7; baseW -= 2; }
-    if (sNet !== 0) { bullW += sNet * 3; bearW -= sNet * 3; f.push("新聞情緒"); }
-    if (instTotal !== null) {
-      if (instTotal > 0) { bullW += 7; bearW -= 4; baseW -= 3; f.push("法人籌碼"); }
-      else if (instTotal < 0) { bearW += 7; bullW -= 4; baseW -= 3; f.push("法人調節"); }
-    }
-    if (revYoy !== null) {
-      if (revYoy >= 15) { bullW += 7; bearW -= 4; baseW -= 3; f.push("月營收成長"); }
-      else if (revYoy <= -10) { bearW += 7; bullW -= 4; baseW -= 3; f.push("月營收衰退"); }
-    }
-    const p = normalizeProb(bullW, baseW, bearW);
-    list.push({
-      key: "1m", label: "1個月", horizon: "月波段（約 20 個交易日）", ...p, factors: f,
-      bullText: `站穩 60 日中軸 <strong>${pfx}${b60.sellMid}</strong> 並消化營收題材後，上看箱頂 <strong>${pfx}${b60.sellTop}</strong>。`,
-      baseText: `等待下一期月營收與籌碼表態，預期於 <strong>${pfx}${b60.buy1} ~ ${pfx}${b60.sellMid}</strong> 區間反覆震盪。`,
-      bearText: `若籌碼鬆動或題材退燒，留意回測 60 日箱底低吸區 <strong>${pfx}${b60.buy2} ~ ${pfx}${b60.buy1}</strong>。`
-    });
-  }
-
-  // 3. 3 個月（季波段）
-  {
-    let bullW = 30, baseW = 45, bearW = 25;
-    const f = ["60日季箱體"];
-    if (b60.posPct <= 25) { bullW += 12; bearW -= 6; baseW -= 6; f.push("季箱底低檔"); }
-    else if (b60.posPct >= 75) { bearW += 10; bullW -= 8; baseW -= 2; f.push("季箱頂壓力"); }
-    if (revYoy !== null) {
-      if (revYoy >= 15) { bullW += 9; bearW -= 5; baseW -= 4; f.push("營運動能強"); }
-      else if (revYoy <= -10) { bearW += 9; bullW -= 5; baseW -= 4; f.push("營運轉弱"); }
-    }
-    if (isCheapPe) { bullW += 8; bearW -= 4; baseW -= 4; f.push("本益比偏低"); }
-    else if (isHighPe) { bearW += 8; bullW -= 5; baseW -= 3; f.push("本益比偏高"); }
-    const p = normalizeProb(bullW, baseW, bearW);
-    list.push({
-      key: "3m", label: "3個月", horizon: "季波段（約 60 個交易日）", ...p, factors: f,
-      bullText: `帶量突破 60 日箱高 <strong>${pfx}${b60.bHigh}</strong>，波段目標上看 120 日高點 <strong>${pfx}${b120.bHigh}</strong>。`,
-      baseText: `維持第二水庫典型箱體操作節奏，於 <strong>${pfx}${b60.bLow} ~ ${pfx}${b60.bHigh}</strong> 高拋低吸。`,
-      bearText: `跌破 60 日硬停損線 <strong>${pfx}${b60.stop}</strong>，需防範向下測試 120 日箱底 <strong>${pfx}${b120.bLow}</strong>。`
-    });
-  }
-
-  // 4. 半年（中長線）
-  {
-    let bullW = 32, baseW = 42, bearW = 26;
-    const f = ["120日半年箱體"];
-    if (b120.posPct <= 35) { bullW += 12; bearW -= 6; baseW -= 6; f.push("半年相對低檔"); }
-    else if (b120.posPct >= 80) { bearW += 10; bullW -= 6; baseW -= 4; f.push("半年相對高檔"); }
-    if (isCheapPe) { bullW += 10; bearW -= 5; baseW -= 5; f.push("估值具吸引力"); }
-    else if (isHighPe) { bearW += 10; bullW -= 6; baseW -= 4; f.push("估值偏高"); }
-    if (revYoy !== null) {
-      if (revYoy >= 15) { bullW += 9; bearW -= 5; baseW -= 4; f.push("基本面成長"); }
-      else if (revYoy <= -10) { bearW += 9; bullW -= 5; baseW -= 4; f.push("基本面逆風"); }
-    }
-    const p = normalizeProb(bullW, baseW, bearW);
-    list.push({
-      key: "6m", label: "半年", horizon: "中長線（約 120 個交易日）", ...p, factors: f,
-      bullText: `受基本面與兩季財報驗證帶動，挑戰 120 日箱頂 <strong>${pfx}${b120.bHigh}</strong> 甚至年高 <strong>${pfx}${b240.bHigh}</strong>。`,
-      baseText: `處於中長線估值修復與籌碼沉澱期，區間參考 <strong>${pfx}${b120.bLow} ~ ${pfx}${b120.bHigh}</strong>。`,
-      bearText: `若未來兩季獲利不如預期，可能回測半年停損防守 <strong>${pfx}${b120.stop}</strong> 或年低 <strong>${pfx}${b240.bLow}</strong>。`
-    });
-  }
-
-  // 5. 1 年（長線佈局）
-  {
-    let bullW = 35, baseW = 40, bearW = 25;
-    const f = ["240日年線位階"];
-    if (b240.posPct <= 35) { bullW += 12; bearW -= 6; baseW -= 6; f.push("年度低水位"); }
-    else if (b240.posPct >= 80) { bearW += 9; bullW -= 5; baseW -= 4; f.push("年度高水位"); }
-    if (isCheapPe) { bullW += 12; bearW -= 7; baseW -= 5; f.push("長線低估區"); }
-    else if (isHighPe) { bearW += 12; bullW -= 7; baseW -= 5; f.push("長線高估區"); }
-    if (peInfo.isEtf) { bullW += 8; bearW -= 4; baseW -= 4; f.push("ETF分散風險"); }
-    if (revYoy !== null) {
-      if (revYoy >= 15) { bullW += 8; bearW -= 4; baseW -= 4; f.push("年成長動能"); }
-      else if (revYoy <= -10) { bearW += 8; bullW -= 4; baseW -= 4; f.push("營運週期下修"); }
-    }
-    const p = normalizeProb(bullW, baseW, bearW);
-    const yrBullTarget = peInfo.isEtf
-      ? Math.round(b240.bHigh * 1.1 * 10) / 10
-      : Math.round(Math.max(b240.bHigh, peInfo.sellPriceH || b240.bHigh) * 10) / 10;
-    const yrBearTarget = peInfo.isEtf
-      ? b240.bLow
-      : Math.round(Math.min(b240.bLow, peInfo.buyPriceL || b240.bLow) * 10) / 10;
-
-    list.push({
-      key: "1y", label: "1年", horizon: "長線配置（約 240 個交易日）", ...p, factors: f,
-      bullText: `若產業景氣向上且估值獲得重評，長線有機會挑戰 <strong>${pfx}${yrBullTarget}</strong> 以上（參考年高／合理賣價帶）。`,
-      baseText: `跟隨大盤與獲利穩步波動，適合第一水庫採定期定額或於 <strong>${pfx}${b240.bLow} ~ ${pfx}${b240.bHigh}</strong> 分批佈局。`,
-      bearText: `若遭遇總經逆風或產業衰退循環，長線回檔風險區需留意 <strong>${pfx}${yrBearTarget}</strong> 附近支撐。`
-    });
-  }
-
-  return list;
+    return {
+      days: dates.length,
+      foreign: Math.round(foreign),
+      trust: Math.round(trust),
+      dealer: Math.round(dealer),
+      total: Math.round(foreign + trust + dealer)
+    };
+  } catch (e) { return null; }
 }
 
-/* 📰 抓取台股/美股新聞（FinMind TaiwanStockNews + Google News RSS 備援） */
-async function fetchStockNewsIntel(bare, name, isTw) {
-  const items = [];
-  if (isTw) {
-    try {
-      const startDt = new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString().slice(0, 10);
-      const resp = await fetch(`https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockNews&data_id=${encodeURIComponent(bare)}&start_date=${startDt}`);
-      if (resp.ok) {
-        const rows = (await resp.json())?.data || [];
-        rows.slice(-8).reverse().forEach(r => {
-          if (r.title) {
-            items.push({
-              title: r.title,
-              link: r.link || "#",
-              date: (r.date || "").slice(0, 16),
-              source: r.source || "FinMind新聞"
-            });
-          }
-        });
-      }
-    } catch (e) {}
-  }
-
-  if (!items.length) {
-    try {
-      const q = isTw ? `${bare} ${name || ""} 股票` : `${bare} stock news`;
-      const rssUrl = isTw
-        ? `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=zh-TW&gl=TW&ceid=TW:zh-Hant`
-        : `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=en-US&gl=US&ceid=US:en`;
-      const resp = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`);
-      if (resp.ok) {
-        const rows = (await resp.json())?.items || [];
-        rows.slice(0, 8).forEach(r => {
-          if (r.title) {
-            items.push({
-              title: r.title,
-              link: r.link || "#",
-              date: (r.pubDate || "").slice(0, 16),
-              source: r.author || "Google新聞"
-            });
-          }
-        });
-      }
-    } catch (e) {}
-  }
-
-  let bull = 0, bear = 0, flat = 0;
-  const enriched = items.map(it => {
-    const s = scoreHeadline(it.title);
-    if (s.val > 0) bull++;
-    else if (s.val < 0) bear++;
-    else flat++;
-    return { ...it, sent: s };
-  });
-
-  const net = bull - bear;
-  let overallLabel = "🟡 訊息面中性觀望";
-  let overallCls = "sent-flat";
-  if (enriched.length === 0) overallLabel = "⚪ 暫無近期新聞";
-  else if (net >= 2) { overallLabel = "🔴 訊息面偏多發酵"; overallCls = "sent-bull"; }
-  else if (net <= -2) { overallLabel = "🟢 訊息面偏空警戒"; overallCls = "sent-bear"; }
-
-  return { items: enriched, bull, bear, flat, net, overallLabel, overallCls };
-}
-
-/* 🏦 抓取三大法人近 5 日買賣超（台股限定） */
-async function fetchTwInstFlow(bare) {
-  const startDt = new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString().slice(0, 10);
-  const resp = await fetch(`https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInstitutionalInvestorsBuySell&data_id=${encodeURIComponent(bare)}&start_date=${startDt}`);
-  if (!resp.ok) return null;
-  const rows = (await resp.json())?.data || [];
-  if (!rows.length) return null;
-
-  const dates = [...new Set(rows.map(r => r.date))].sort().slice(-5);
-  let foreign = 0, trust = 0, dealer = 0;
-  rows.forEach(r => {
-    if (!dates.includes(r.date)) return;
-    const netLots = Math.round(((Number(r.buy) || 0) - (Number(r.sell) || 0)) / 1000);
-    if (r.name === "Foreign_Investor") foreign += netLots;
-    else if (r.name === "Investment_Trust") trust += netLots;
-    else if ((r.name || "").startsWith("Dealer")) dealer += netLots;
-  });
-  return { foreign, trust, dealer, total: foreign + trust + dealer, days: dates.length, lastDate: dates[dates.length - 1] };
-}
-
-/* 💰 抓取最新月營收（台股限定） */
-async function fetchTwLatestRevenue(bare) {
-  const startDt = new Date(Date.now() - 400 * 24 * 3600 * 1000).toISOString().slice(0, 10);
-  const resp = await fetch(`https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockMonthRevenue&data_id=${encodeURIComponent(bare)}&start_date=${startDt}`);
-  if (!resp.ok) return null;
-  const rows = (await resp.json())?.data || [];
-  if (!rows.length) return null;
-
-  const last = rows[rows.length - 1];
-  const revBillion = Math.round((Number(last.revenue) || 0) / 1e8 * 100) / 100;
-  const prevYear = rows.find(r => r.revenue_year === last.revenue_year - 1 && r.revenue_month === last.revenue_month);
-  const yoy = prevYear && Number(prevYear.revenue) > 0
-    ? Math.round(((Number(last.revenue) - Number(prevYear.revenue)) / Number(prevYear.revenue)) * 1000) / 10
-    : null;
-  return { label: `${last.revenue_year}/${String(last.revenue_month).padStart(2, "0")}`, revBillion, yoy };
-}
-
-async function runDiag(presetName = "", explicitSymbol = "", preferKind = "") {
-  let raw = (explicitSymbol || "").trim().toUpperCase();
-
-  if (!raw) {
-    const codeVal = codeInputEl.value.trim().toUpperCase();
-    const nameVal = nameInputEl.value.trim();
-
-    if (preferKind === "name" && nameVal) {
-      const hitName = searchDir.find(x => x.name.toUpperCase() === nameVal.toUpperCase() || x.name.toUpperCase().includes(nameVal.toUpperCase()));
-      if (hitName) { raw = hitName.symbol; presetName = hitName.name; }
-    } else if (preferKind === "code" && codeVal) {
-      const hitCode = searchDir.find(x => x.code.toUpperCase() === codeVal || x.symbol.toUpperCase() === codeVal);
-      if (hitCode) { raw = hitCode.symbol; presetName = hitCode.name; }
-      else raw = /^\d{4,6}[A-Z]?$/.test(codeVal) ? `${codeVal}.TW` : codeVal;
-    } else if (codeVal) {
-      const hitCode = searchDir.find(x => x.code.toUpperCase() === codeVal || x.symbol.toUpperCase() === codeVal);
-      if (hitCode) { raw = hitCode.symbol; presetName = presetName || hitCode.name; }
-      else raw = /^\d{4,6}[A-Z]?$/.test(codeVal) ? `${codeVal}.TW` : codeVal;
-    } else if (nameVal) {
-      const hitName = searchDir.find(x => x.name.toUpperCase() === nameVal.toUpperCase() || x.name.toUpperCase().includes(nameVal.toUpperCase()));
-      if (hitName) { raw = hitName.symbol; presetName = hitName.name; }
-      else raw = nameVal.toUpperCase();
-    }
-  }
-
-  if (!raw) return;
-
-  // 切換新股票時重設展開狀態
-  activeTfKey = null;
-  newsOpenOverride = null;
-
-  document.getElementById("diagResult").innerHTML = `<div class="card">⏳ 正在分析 <strong>${raw} ${presetName}</strong> 的即時報價、箱體區間、本益比與多週期訊息面...</div>`;
-
-  const isTw = raw.endsWith(".TW") || raw.endsWith(".TWO");
-  const bare = raw.replace(/\.TWO?$/, "");
-  const [series, peRaw] = await Promise.all([
-    fetchStockHistoryAndQuote(raw),
-    isTw ? withTimeout(fetchTwPeRatio(bare), 5000) : Promise.resolve(null)
-  ]);
-
-  if (!series) {
-    document.getElementById("diagResult").innerHTML = `<div class="card">⚠️ 找不到代號 <strong>${raw}</strong>，請從下拉聯想清單點選或確認代號。</div>`;
-    return;
-  }
-
-  const favHit = getFavorites().find(f => f.symbol === raw);
-  const dirHit = searchDir.find(x => x.symbol === raw);
-  const name = presetName || (favHit ? favHit.name : (dirHit ? dirHit.name : (series.name || raw)));
-
-  codeInputEl.value = bare;
-  nameInputEl.value = name;
-
-  currentStock = { symbol: raw, name, isTw, series, peRaw, intel: null, inst: null, rev: null, intelLoading: true };
-  renderFavBar();
-  renderDiag();
-
-  const [intel, inst, rev] = await Promise.all([
-    withTimeout(fetchStockNewsIntel(bare, name, isTw), 6500),
-    isTw ? withTimeout(fetchTwInstFlow(bare), 5500) : Promise.resolve(null),
-    isTw ? withTimeout(fetchTwLatestRevenue(bare), 5500) : Promise.resolve(null)
-  ]);
-
-  if (currentStock && currentStock.symbol === raw) {
-    currentStock.intel = intel || { items: [], bull: 0, bear: 0, flat: 0, net: 0, overallLabel: "⚪ 訊息載入逾時", overallCls: "sent-flat" };
-    currentStock.inst = inst;
-    currentStock.rev = rev;
-    currentStock.intelLoading = false;
-    renderDiag();
-  }
-}
-
-function calcBox(highs, lows, curr, days) {
-  const n = Math.max(5, Math.min(days, highs.length));
-  const subH = [...highs.slice(-n)].sort((a, b) => b - a);
-  const subL = [...lows.slice(-n)].sort((a, b) => a - b);
-  const trim = n <= 25 ? 1 : (n <= 70 ? 2 : 3);
+function getBoxMetrics(s, days) {
+  const curr = s.curr;
+  const subH = [...s.highs.slice(-days)].sort((a, b) => b - a);
+  const subL = [...s.lows.slice(-days)].sort((a, b) => a - b);
+  const trim = days === 60 ? 2 : 3;
   const bHigh = subH[Math.min(trim, subH.length - 1)] || curr * 1.08;
   const bLow  = subL[Math.min(trim, subL.length - 1)] || curr * 0.92;
   const bMid  = (bHigh + bLow) / 2;
   const posPct = bHigh > bLow ? Math.round(((curr - bLow) / (bHigh - bLow)) * 1000) / 10 : 50;
-  return {
-    bLow: Math.round(bLow * 10) / 10, bHigh: Math.round(bHigh * 10) / 10,
-    buy1: Math.round(bLow * 1.02 * 100) / 100, buy2: Math.round(bLow * 1.008 * 100) / 100,
-    sellMid: Math.round(bMid * 100) / 100, sellTop: Math.round(bHigh * 0.985 * 100) / 100,
-    stop: Math.round(bLow * 0.95 * 100) / 100,
-    amp: Math.round(((bHigh - bLow) / bLow) * 1000) / 10, posPct
+  const buy1 = Math.round(bLow * 1.02 * 100) / 100;
+  const buy2 = Math.round(bLow * 1.008 * 100) / 100;
+  const stop = Math.round(bLow * 0.95 * 100) / 100;
+  const risk = Math.max(0.01, curr - stop);
+  const reward = Math.max(0, bMid - curr);
+  const rr = Math.round((reward / risk) * 100) / 100;
+  return { bLow, bHigh, bMid, posPct, buy1, buy2, stop, rr };
+}
+
+function syncFavBtn() {
+  const btn = document.getElementById("favBtn");
+  if (!btn) return;
+  const fav = isFavoriteStock(currentTarget.symbol);
+  btn.className = "btn-fav-star" + (fav ? " is-fav" : "");
+  btn.innerText = fav ? "★ 最愛" : "☆ 最愛";
+}
+
+function toggleCurrentFav() {
+  toggleFavoriteStock(currentTarget.symbol, currentTarget.name);
+  syncFavBtn();
+}
+
+function onSearchInput() {
+  const q = document.getElementById("symbolInput").value.trim().toLowerCase();
+  const box = document.getElementById("suggestList");
+  if (!q || !dirList.length) { box.style.display = "none"; return; }
+  const hits = dirList.filter(x => x.code.toLowerCase().includes(q) || x.symbol.toLowerCase().includes(q) || x.name.toLowerCase().includes(q)).slice(0, 10);
+  if (!hits.length) { box.style.display = "none"; return; }
+  box.innerHTML = hits.map(h => `<div class="suggest-item" onclick="pickSuggest('${h.symbol}','${h.name.replace(/'/g, "")}')"><strong>${h.symbol}</strong> ${h.name}</div>`).join("");
+  box.style.display = "block";
+}
+
+function pickSuggest(sym, name) {
+  document.getElementById("symbolInput").value = sym;
+  document.getElementById("nameInput").value = name;
+  document.getElementById("suggestList").style.display = "none";
+  runDiagnosis();
+}
+
+function drawDiagChart(s) {
+  const canvas = document.getElementById("diagChart");
+  if (!canvas || !s || !s.closes?.length) return;
+  const ctx = canvas.getContext("2d");
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = Math.max(260, rect.width * dpr);
+  canvas.height = Math.max(160, rect.height * dpr);
+  ctx.scale(dpr, dpr);
+  const W = rect.width, H = rect.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const closes = s.closes.slice(-180);
+  const padL = 54, padR = 14, padT = 14, padB = 20;
+  const minV = Math.min(...closes), maxV = Math.max(...closes);
+  const rng = Math.max(0.01, maxV - minV);
+  const xOf = i => padL + (i / Math.max(1, closes.length - 1)) * (W - padL - padR);
+  const yOf = v => padT + (1 - (v - minV) / rng) * (H - padT - padB);
+
+  const drawLine = (arr, color, width) => {
+    ctx.beginPath();
+    arr.forEach((v, i) => {
+      if (v == null) return;
+      const x = xOf(i), y = yOf(v);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
   };
+
+  const ma20Arr = closes.map((_, i) => i >= 19 ? calcSMA(closes.slice(0, i + 1), 20) : null);
+  const ma60Arr = closes.map((_, i) => i >= 59 ? calcSMA(closes.slice(0, i + 1), 60) : null);
+
+  drawLine(ma60Arr, "#f59e0b", 1.5);
+  drawLine(ma20Arr, "#38bdf8", 1.6);
+  drawLine(closes, "#e2e8f0", 2.2);
+
+  ctx.fillStyle = "#94a3b8"; ctx.font = "11px sans-serif"; ctx.textAlign = "right";
+  ctx.fillText(maxV.toFixed(1), padL - 6, padT + 10);
+  ctx.fillText(minV.toFixed(1), padL - 6, H - padB);
 }
 
-function renderIntelSection(pfx, b20, b60, b120, b240, peInfo) {
-  const { symbol, isTw, intel, inst, rev, intelLoading, series } = currentStock;
-  if (intelLoading) {
-    return `<div class="intel-card"><h2><span>📰 訊息面、籌碼動能與多週期走勢劇本</span><span class="badge">同步中...</span></h2><div style="color:#94a3b8; font-size:0.86rem;">⏳ 正在抓取近期新聞、法人買賣超與營收動能...</div></div>`;
+async function runDiagnosis() {
+  const rawSym = document.getElementById("symbolInput").value.trim().toUpperCase() || "3037.TW";
+  const bare = rawSym.replace(/\.TWO?$/, "");
+  const isTw = /^\d{4,6}[A-Z]?$/.test(bare);
+  const symbol = isTw && !rawSym.includes(".") ? `${bare}.TW` : rawSym;
+  const customName = document.getElementById("nameInput").value.trim();
+
+  const btn = document.getElementById("diagBtn");
+  btn.disabled = true; btn.innerText = "⏳ 診斷中...";
+
+  const s = await fetchStockHistoryAndQuote(symbol);
+  if (!s) {
+    document.getElementById("diagHero").innerHTML = `<div class="red-text">查無 ${symbol} 歷史與即時行情，請確認代號。</div>`;
+    btn.disabled = false; btn.innerText = "🔍 開始診斷";
+    return;
+  }
+  lastSeries = s;
+
+  const name = customName || s.name || symbol;
+  currentTarget = { symbol, name };
+  document.getElementById("symbolInput").value = symbol;
+  document.getElementById("nameInput").value = name;
+  syncFavBtn();
+
+  const peInfo = isTw ? await fetchTwPeRatio(bare) : null;
+  const inst10 = isTw ? await fetchTwInstitutional10d(bare) : null;
+
+  const b60 = getBoxMetrics(s, 60);
+  const b120 = getBoxMetrics(s, Math.min(120, s.closes.length));
+  const ma20 = calcSMA(s.closes, 20);
+  const ma60 = calcSMA(s.closes, 60);
+  const ma120 = calcSMA(s.closes, 120);
+  const rsi14 = calcRSI(s.closes, 14);
+  const mdd1y = calcMDD(s.closes, 240);
+  const bias60 = ma60 ? Math.round(((s.curr - ma60) / ma60) * 1000) / 10 : null;
+
+  let maTrend = "盤整交織";
+  if (ma20 && ma60 && ma120) {
+    if (s.curr > ma20 && ma20 > ma60 && ma60 > ma120) maTrend = "🟢 多頭排列";
+    else if (s.curr < ma20 && ma20 < ma60 && ma60 < ma120) maTrend = "🔴 空頭排列";
   }
 
-  const instHtml = isTw
-    ? (inst
-        ? `<div class="box-cell">
-             <div style="color:#94a3b8; font-size:0.76rem;">🏦 三大法人近 ${inst.days} 日（截至 ${inst.lastDate}）</div>
-             <div style="font-size:1.02rem; font-weight:800;" class="${inst.total >= 0 ? 'red-text' : 'green-text'}">${inst.total >= 0 ? '淨買超 +' : '淨賣超 '}${inst.total.toLocaleString()} 張</div>
-             <div style="font-size:0.76rem; color:#cbd5e1; margin-top:3px;">外資 ${inst.foreign >= 0 ? '+' : ''}${inst.foreign} ｜ 投信 ${inst.trust >= 0 ? '+' : ''}${inst.trust} ｜ 自營 ${inst.dealer >= 0 ? '+' : ''}${inst.dealer}</div>
-           </div>`
-        : `<div class="box-cell"><div style="color:#94a3b8; font-size:0.76rem;">🏦 三大法人近 5 日</div><div style="color:#94a3b8; font-size:0.86rem; margin-top:4px;">暫無籌碼資料</div></div>`)
-    : `<div class="box-cell"><div style="color:#94a3b8; font-size:0.76rem;">🏦 美股法人籌碼</div><div style="color:#cbd5e1; font-size:0.84rem; margin-top:4px;">短線參考新聞情緒，中長線參考估值與箱體位階。</div></div>`;
+  let score = 50;
+  if (b60.posPct <= 25) score += 20; else if (b60.posPct >= 75) score -= 18;
+  if (rsi14 != null && rsi14 <= 32) score += 12; else if (rsi14 != null && rsi14 >= 72) score -= 12;
+  if (b60.rr >= 1.8) score += 10; else if (b60.rr < 1.0) score -= 8;
+  if (inst10 && inst10.total > 0) score += 6;
+  score = Math.max(10, Math.min(98, Math.round(score)));
 
-  const revHtml = isTw
-    ? (rev
-        ? `<div class="box-cell">
-             <div style="color:#94a3b8; font-size:0.76rem;">💰 最新月營收（${rev.label}）</div>
-             <div style="font-size:1.02rem; font-weight:800; color:#f8fafc;">${rev.revBillion} 億元</div>
-             <div style="font-size:0.76rem; margin-top:3px;" class="${rev.yoy == null ? '' : (rev.yoy >= 0 ? 'red-text' : 'green-text')}">${rev.yoy == null ? '無去年同期基期' : `年增率 YoY：${rev.yoy >= 0 ? '+' : ''}${rev.yoy}%`}</div>
-           </div>`
-        : `<div class="box-cell"><div style="color:#94a3b8; font-size:0.76rem;">💰 最新月營收</div><div style="color:#94a3b8; font-size:0.86rem; margin-top:4px;">暫無營收資料</div></div>`)
-    : `<div class="box-cell"><div style="color:#94a3b8; font-size:0.76rem;">📅 關鍵基本面觀察</div><div style="color:#cbd5e1; font-size:0.84rem; margin-top:4px;">留意下一季財報與財測公布前後的乖離波動。</div></div>`;
-
-  const sentCard = `
-    <div class="box-cell">
-      <div style="color:#94a3b8; font-size:0.76rem;">📣 近期新聞情緒（共 ${intel.items.length} 則）</div>
-      <div style="margin-top:4px;"><span class="sent-pill ${intel.overallCls}">${intel.overallLabel}</span></div>
-      <div style="font-size:0.76rem; color:#cbd5e1; margin-top:4px;">偏多 ${intel.bull} ｜ 中性 ${intel.flat} ｜ 偏空 ${intel.bear}</div>
-    </div>
-  `;
-
-  // 建立 5 種時效性劇本（仿頂部導覽列分頁，點了才顯示）
-  const tfList = buildTimeframeScenarios(series, b20, b60, b120, b240, intel, inst, rev, peInfo, pfx);
-  const activeTf = activeTfKey ? tfList.find(t => t.key === activeTfKey) : null;
-
-  const tabsHtml = tfList.map(t =>
-    `<button class="tf-nav-btn ${activeTf && t.key === activeTf.key ? "active" : ""}" onclick="toggleActiveTf('${t.key}')">${t.label}</button>`
-  ).join("");
-
-  let activeScenarioHtml = `<div class="tf-placeholder">👆 點選上方任一時效按鈕（1週／1個月／3個月／半年／1年），即可展開對應走勢劇本與機率</div>`;
-  if (activeTf) {
-    let mainTilt = "區間反覆震盪";
-    if (activeTf.bullPct >= activeTf.basePct && activeTf.bullPct >= activeTf.bearPct) mainTilt = `偏多傾向（約 ${activeTf.bullPct}%）`;
-    else if (activeTf.bearPct >= activeTf.basePct && activeTf.bearPct >= activeTf.bullPct) mainTilt = `偏空防守傾向（約 ${activeTf.bearPct}%）`;
-    else mainTilt = `區間震盪傾向（約 ${activeTf.basePct}%）`;
-
-    activeScenarioHtml = `
-      <div class="tf-panel">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-size:0.88rem; color:#e2e8f0; margin-bottom:2px;">
-          <span>⏳ <strong>【${activeTf.label}劇本｜${activeTf.horizon}】</strong> 目前量化估算：<strong>${mainTilt}</strong></span>
-          <button class="btn" style="padding:3px 9px; font-size:0.74rem; background:#334155;" onclick="toggleActiveTf('${activeTf.key}')">收合 ✕</button>
-        </div>
-        <div class="prob-stack" title="偏多 ${activeTf.bullPct}% / 區間 ${activeTf.basePct}% / 轉弱 ${activeTf.bearPct}%">
-          <div class="prob-seg-bull" style="width:${activeTf.bullPct}%;"></div>
-          <div class="prob-seg-base" style="width:${activeTf.basePct}%;"></div>
-          <div class="prob-seg-bear" style="width:${activeTf.bearPct}%;"></div>
-        </div>
-        <div class="grid-3">
-          <div class="scenario-box bull">
-            <div class="scenario-head">
-              <strong style="color:#f87171;">📈 偏多上攻</strong>
-              <span class="prob-badge prob-bull">${activeTf.bullPct}%</span>
-            </div>
-            <div class="prob-bar-track"><div class="prob-seg-bull" style="width:${activeTf.bullPct}%;"></div></div>
-            ${activeTf.bullText}
-          </div>
-          <div class="scenario-box base">
-            <div class="scenario-head">
-              <strong style="color:#fbbf24;">↔️ 區間震盪</strong>
-              <span class="prob-badge prob-base">${activeTf.basePct}%</span>
-            </div>
-            <div class="prob-bar-track"><div class="prob-seg-base" style="width:${activeTf.basePct}%;"></div></div>
-            ${activeTf.baseText}
-          </div>
-          <div class="scenario-box bear">
-            <div class="scenario-head">
-              <strong style="color:#4ade80;">📉 轉弱防守</strong>
-              <span class="prob-badge prob-bear">${activeTf.bearPct}%</span>
-            </div>
-            <div class="prob-bar-track"><div class="prob-seg-bear" style="width:${activeTf.bearPct}%;"></div></div>
-            ${activeTf.bearText}
-          </div>
-        </div>
-        <div class="prob-note">※ 本週期權重依據：${activeTf.factors.join("、")}。百分比為多因子相對傾向估算，非未來走勢保證；若出現突發事件或突破／跌破關鍵價位，需重新檢視。</div>
-      </div>
-    `;
-  }
-
-  // 🗞️ 新聞清單（手機版預設收合、點擊展開；電腦版預設展開）
-  const newsOpen = isNewsOpen();
-  const newsBodyHtml = newsOpen
-    ? (intel.items.length
-        ? `<div class="news-list">
-            ${intel.items.map(n => `
-              <div class="news-item">
-                <div>
-                  <a href="${n.link}" target="_blank" rel="noopener noreferrer">${n.title}</a>
-                  <div class="news-meta">${n.source} ｜ ${n.date}</div>
-                </div>
-                <span class="sent-pill ${n.sent.cls}" style="flex-shrink:0;">${n.sent.label}</span>
-              </div>
-            `).join("")}
-          </div>`
-        : `<div style="color:#94a3b8; font-size:0.86rem; margin-top:8px; padding:0 4px;">目前未取得 <strong>${symbol}</strong> 的近期新聞標題，建議可稍後重整或搭配箱體價位觀察。</div>`)
-    : "";
-
-  return `
-    <div class="intel-card">
-      <h2>
-        <span>📰 訊息面、籌碼動能與多週期走勢劇本</span>
-        <span class="sent-pill ${intel.overallCls}">${intel.overallLabel}</span>
-      </h2>
-      <div class="grid-3">${sentCard}${instHtml}${revHtml}</div>
-
-      <div class="tf-nav-wrap">
-        <nav class="tf-nav-tabs">${tabsHtml}</nav>
-        ${activeScenarioHtml}
-      </div>
-
-      <div class="news-toggle-bar" onclick="toggleNewsList()">
-        <span class="news-toggle-title">🗞️ 近期相關新聞與情緒判讀（主要影響 1 週～1 個月劇本｜${intel.items.length} 則）</span>
-        <span class="news-toggle-state">${newsOpen ? "收合 ▲" : "點開顯示 ▼"}</span>
-      </div>
-      ${newsBodyHtml}
-    </div>
-  `;
-}
-
-function renderDiag() {
-  if (!currentStock) return;
-  const { symbol, name, isTw, series, peRaw } = currentStock;
+  const chgCls = s.pct >= 0 ? (isTw ? "red-text" : "green-text") : (isTw ? "green-text" : "red-text");
+  const sgn = s.diff > 0 ? "+" : "";
   const pfx = isTw ? "" : "$";
-  const curr = series.curr;
-  const b20  = calcBox(series.highs, series.lows, curr, 20);
-  const b60  = calcBox(series.highs, series.lows, curr, 60);
-  const b120 = calcBox(series.highs, series.lows, curr, 120);
-  const b240 = calcBox(series.highs, series.lows, curr, 240);
-  const fav  = isFavoriteStock(symbol);
 
-  const bare = symbol.replace(/\.TWO?$/, "");
-  const isEtf = (isTw && bare.startsWith("00")) || ["SPY", "QQQ", "SOXX"].includes(symbol);
-  let buyPeL = 11, buyPeH = 14, sellPeL = 18, sellPeH = 22, secLabel = "電子製造與零組件";
-  if (["2330", "2454", "3037", "3661", "NVDA", "TSM"].includes(bare)) { buyPeL = 15; buyPeH = 18; sellPeL = 26; sellPeH = 32; secLabel = "高成長半導體／AI"; }
-  else if (["2881", "2882", "2883", "2885", "2891", "2845", "2412"].includes(bare)) { buyPeL = 10; buyPeH = 12; sellPeL = 15; sellPeH = 18; secLabel = "金融金控／穩健防禦"; }
-
-  let peHtml = "";
-  let curPe = null;
-  let buyPriceL = null, buyPriceH = null, sellPriceL = null, sellPriceH = null;
-
-  if (isEtf) {
-    peHtml = `<div class="card"><h2>📊 估值指標（ETF 標的）</h2><div>此標的為一籃子成分股 ETF，不適用單一企業本益比，請直接依 60日／120日箱體水位分批操作。</div></div>`;
-  } else {
-    curPe = peRaw?.per || Math.round((buyPeL + (b120.posPct / 100) * (sellPeH - buyPeL)) * 10) / 10;
-    const eps = Math.round((curr / curPe) * 100) / 100;
-    buyPriceL = Math.round(eps * buyPeL * 100) / 100;
-    buyPriceH = Math.round(eps * buyPeH * 100) / 100;
-    sellPriceL = Math.round(eps * sellPeL * 100) / 100;
-    sellPriceH = Math.round(eps * sellPeH * 100) / 100;
-    const peVerdict = curPe <= buyPeH ? `<span class="green-text">🟢 低估便宜區（適合買入）</span>` : (curPe >= sellPeL ? `<span class="red-text">🔴 高估警戒區（適合賣出）</span>` : `<span class="gold-text">🟡 合理震盪區</span>`);
-    peHtml = `
-      <div class="card">
-        <h2>📊 本益比（P/E）估值與合理買賣區間（${secLabel}｜${peRaw ? "真實財報PER" : "位階推估"}）</h2>
-        <div class="grid-2">
-          <div class="box-cell"><div style="color:#94a3b8;font-size:0.78rem;">目前本益比 (推算EPS: ${pfx}${eps})</div><div style="font-size:1.1rem;font-weight:bold;">${curPe} 倍 ｜ ${peVerdict}</div></div>
-          <div class="box-cell"><div style="color:#94a3b8;font-size:0.78rem;">🟢 適合買入本益比：${buyPeL}~${buyPeH} 倍</div><div class="green-text">合理買入價帶：${pfx}${buyPriceL} ~ ${pfx}${buyPriceH}</div></div>
-          <div class="box-cell"><div style="color:#94a3b8;font-size:0.78rem;">🔴 適合賣出本益比：${sellPeL}~${sellPeH} 倍</div><div class="gold-text">合理賣出價帶：${pfx}${sellPriceL} ~ ${pfx}${sellPriceH}</div></div>
-        </div>
-      </div>`;
-  }
-
-  const peInfo = { isEtf, curPe, buyPeL, buyPeH, sellPeL, sellPeH, buyPriceL, buyPriceH, sellPriceL, sellPriceH };
-
-  let score = 50 + (b60.posPct <= 25 ? 22 : (b60.posPct >= 75 ? -18 : 5)) + (b120.posPct <= 35 ? 12 : 0);
-  if (!isEtf && curPe) { if (curPe <= buyPeH) score += 15; else if (curPe >= sellPeL) score -= 14; }
-  else if (isEtf) score += 8;
-  if (currentStock.intel) score += Math.max(-8, Math.min(8, currentStock.intel.net * 3));
-  if (currentStock.inst) score += currentStock.inst.total > 0 ? 5 : (currentStock.inst.total < 0 ? -5 : 0);
-  score = Math.max(15, Math.min(95, score));
-
-  let actionAdvice = curr <= b60.stop
-    ? `🚨 已跌破箱底停損線（${pfx}${b60.stop}），建議嚴格執行風控停損。`
-    : (curr <= b60.buy1
-      ? `🟢 進入箱底低吸買區（${pfx}${b60.buy2} ~ ${pfx}${b60.buy1}），可分兩批建倉，第一停利看中軸 ${pfx}${b60.sellMid}。`
-      : (curr >= b60.sellMid
-        ? `🟠 已站上箱體中軸（${pfx}${b60.sellMid}），持有者建議先減碼 50% 鎖利，剩餘抱向箱頂 ${pfx}${b60.sellTop}；空手者勿追高。`
-        : `⏳ 目前在箱體中段震盪（水位 ${b60.posPct}%），建議預掛買單於 ${pfx}${b60.buy2} ~ ${pfx}${b60.buy1} 等待拉回。`));
-
-  document.getElementById("diagResult").innerHTML = `
-    <div class="card" style="border-color:#7c3aed;">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <div>
-          <strong style="font-size:1.25rem;">${symbol} ${name}</strong>
-          <button class="btn-fav-star ${fav ? "is-fav" : ""}" style="margin-left:8px;" onclick="toggleFavoriteStock('${symbol}','${name}');renderFavBar();renderDiag();">${fav ? "★ 已在我的最愛" : "⭐ 加入我的最愛"}</button>
-        </div>
-        <div style="text-align:right;">
-          <div style="font-size:1.5rem; font-weight:800;" class="${series.diff >= 0 ? 'red-text' : 'green-text'}">${pfx}${curr}</div>
-          <div class="${series.diff >= 0 ? 'red-text' : 'green-text'}">${series.diff >= 0 ? '+' : ''}${series.diff} (${series.pct}%)</div>
-        </div>
-      </div>
+  document.getElementById("diagHero").innerHTML = `
+    <div>
+      <div style="font-size:1.2rem; font-weight:800; color:#f8fafc;">${name}（${symbol}）</div>
+      <div style="font-size:0.86rem; color:#94a3b8; margin-top:2px;">現價 <strong class="${chgCls}">${pfx}${s.curr}</strong>（${sgn}${s.diff} / ${sgn}${s.pct}%）</div>
     </div>
-
-    <div class="deep-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-        <strong style="font-size:1.05rem; color:#38bdf8;">🧠 個股綜合深度分析報告（含技術 × 訊息 × 籌碼）</strong>
-        <span class="badge" style="background:#0284c7;">綜合評分：${score} / 100 分</span>
-      </div>
-      <div style="font-size:0.88rem; line-height:1.65;">
-        • <strong>60日短波段水位：</strong>${b60.posPct}%（區間 ${pfx}${b60.bLow} ~ ${pfx}${b60.bHigh}，振幅 ${b60.amp}%）<br>
-        • <strong>120日半年線水位：</strong>${b120.posPct}%（區間 ${pfx}${b120.bLow} ~ ${pfx}${b120.bHigh}，振幅 ${b120.amp}%）<br>
-        • <strong>240日年線水位：</strong>${b240.posPct}%（區間 ${pfx}${b240.bLow} ~ ${pfx}${b240.bHigh}，振幅 ${b240.amp}%）
-      </div>
-      <div class="script-box">🎯 <strong>實戰操作劇本：</strong>${actionAdvice}</div>
-    </div>
-
-    ${renderIntelSection(pfx, b20, b60, b120, b240, peInfo)}
-
-    <div class="grid-2">
-      <div class="card" style="margin:0;">
-        <h2>📐 60日季箱體（短波段）</h2>
-        <div class="progress-track"><div class="progress-fill" style="width:${Math.max(0,Math.min(100,b60.posPct))}%; background:#38bdf8;"></div></div>
-        <div>🟢 低吸買區：<span class="green-text">${pfx}${b60.buy2} ~ ${pfx}${b60.buy1}</span></div>
-        <div>🟡 高拋賣區：<span class="gold-text">${pfx}${b60.sellMid} ~ ${pfx}${b60.sellTop}</span></div>
-        <div>🚨 破底停損：<span class="red-text">${pfx}${b60.stop}</span></div>
-      </div>
-      <div class="card" style="margin:0;">
-        <h2>📐 120日半年箱體（中長線）</h2>
-        <div class="progress-track"><div class="progress-fill" style="width:${Math.max(0,Math.min(100,b120.posPct))}%; background:#fbbf24;"></div></div>
-        <div>🟢 低吸買區：<span class="green-text">${pfx}${b120.buy2} ~ ${pfx}${b120.buy1}</span></div>
-        <div>🟡 高拋賣區：<span class="gold-text">${pfx}${b120.sellMid} ~ ${pfx}${b120.sellTop}</span></div>
-        <div>🚨 破底停損：<span class="red-text">${pfx}${b120.stop}</span></div>
-      </div>
-    </div>
-
-    ${peHtml}
+    <div><span class="badge" style="background:#0284c7; font-size:0.95rem; padding:6px 12px;">綜合診斷評分：${score} 分</span></div>
   `;
+
+  document.getElementById("diagKpiGrid").innerHTML = `
+    <div class="kpi-card"><div class="kpi-lbl">均線排列</div><div class="kpi-val">${maTrend}</div><div class="kpi-sub">MA20 ${ma20 ?? "-"} / MA60 ${ma60 ?? "-"}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">RSI (14)</div><div class="kpi-val">${rsi14 ?? "-"}</div><div class="kpi-sub">${rsi14 <= 30 ? "超賣觀察" : (rsi14 >= 70 ? "過熱警戒" : "中性區間")}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">季線乖離率</div><div class="kpi-val ${bias60 >= 0 ? "red-text" : "green-text"}">${bias60 != null ? (bias60 > 0 ? "+" : "") + bias60 + "%" : "-"}</div><div class="kpi-sub">相對 MA60</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">近一年 MDD</div><div class="kpi-val green-text">${mdd1y}%</div><div class="kpi-sub">最大回撤幅度</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">風險報酬比 (R/R)</div><div class="kpi-val ${b60.rr >= 1.5 ? "green-text" : "gold-text"}">${b60.rr} 倍</div><div class="kpi-sub">中軸 ${b60.bMid} / 停損 ${b60.stop}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">PBR / 殖利率</div><div class="kpi-val">${peInfo ? (peInfo.pbr ?? "-") + " / " + (peInfo.dy != null ? peInfo.dy + "%" : "-") : "美股/略"}</div><div class="kpi-sub">${peInfo?.per ? "P/E " + peInfo.per + "倍" : ""}</div></div>
+  `;
+
+  const instText = inst10
+    ? `近 ${inst10.days} 日合計 ${inst10.total > 0 ? "+" : ""}${inst10.total} 張（外資 ${inst10.foreign} / 投信 ${inst10.trust} / 自營 ${inst10.dealer}）`
+    : "非台股或暫無法人資料";
+
+  document.getElementById("diagDetailBody").innerHTML = `
+    <tr><td><strong>60 日箱體</strong></td><td>${b60.bLow} ～ ${b60.bHigh}（位階 ${b60.posPct}%）</td><td class="green-text">低吸 ${b60.buy2}～${b60.buy1} / 防守 ${b60.stop}</td></tr>
+    <tr><td><strong>120 日箱體</strong></td><td>${b120.bLow} ～ ${b120.bHigh}（位階 ${b120.posPct}%）</td><td>中軸參考 ${b120.bMid}</td></tr>
+    <tr><td><strong>三大法人買賣超</strong></td><td>${instText}</td><td>${inst10 && inst10.total > 0 ? "偏多吸籌" : (inst10 && inst10.total < 0 ? "偏空調節" : "中性參考")}</td></tr>
+    <tr><td><strong>風險報酬比評估</strong></td><td>向上至中軸 ${b60.bMid} vs. 向下防守 ${b60.stop}</td><td>${b60.rr >= 1.5 ? "🟢 具波段賠率" : "🟡 賠率偏緊，宜等拉回"}</td></tr>
+  `;
+
+  drawDiagChart(s);
+  btn.disabled = false; btn.innerText = "🔍 開始診斷";
 }
 
+window.addEventListener("resize", () => { if (lastSeries) drawDiagChart(lastSeries); });
 renderTopNav("SINGLE");
-renderFavBar();
-getSmartSearchDirectory().then(list => {
-  searchDir = list;
-  const hint = document.getElementById("dirStatusHint");
-  if (hint) hint.innerText = `已載入 ${list.length} 檔上市櫃與美股代號`;
-});
-
-const params = new URLSearchParams(location.search);
-const initSym = params.get("s") || (getFavorites()[0]?.symbol || "6282.TW");
-const initName = params.get("n") || "";
-loadSymbol(initSym, initName);
+(async () => {
+  dirList = await getSmartSearchDirectory();
+  const params = new URLSearchParams(location.search);
+  const s = params.get("s");
+  const n = params.get("n");
+  if (s) {
+    document.getElementById("symbolInput").value = s;
+    document.getElementById("nameInput").value = n || "";
+  } else {
+    document.getElementById("symbolInput").value = "3037.TW";
+    document.getElementById("nameInput").value = "欣興";
+  }
+  runDiagnosis();
+})();
 </script>
 </body>
 </html>
