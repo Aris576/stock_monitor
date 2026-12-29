@@ -49,6 +49,12 @@
   .sop-entry-strip { background: #0f172a; border-left: 4px solid #4ade80; padding: 10px 13px; border-radius: 7px; margin-top: 10px; font-size: 0.88rem; line-height: 1.6; }
   .sop-entry-strip.wait { border-left-color: #fbbf24; }
 
+  /* 📤 建議賣出區間卡片（新增） */
+  .sell-zone-box {
+    background: #0f172a; border: 1px solid #f59e0b; border-radius: 10px;
+    padding: 12px 14px; margin-top: 12px; font-size: 0.86rem; line-height: 1.65;
+  }
+
   /* 訊號分類篩選列與群組標題 */
   .sig-filter-bar { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
   .sig-filter-btn {
@@ -294,8 +300,28 @@ function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
   const ddPct = round2(((curr - hi120) / hi120) * 100);
   const ma5 = round2(closes.slice(-5).reduce((a, b) => a + b, 0) / 5);
   const ma5Prev = round2(closes.slice(-6, -1).reduce((a, b) => a + b, 0) / 5);
+  const ma60Len = Math.min(60, closes.length);
+  const ma60 = round1(closes.slice(-ma60Len).reduce((a, b) => a + b, 0) / ma60Len);
+  const bias60 = ma60 > 0 ? round1(((curr - ma60) / ma60) * 100) : 0;
   const longLen = isUS ? 200 : 240;
   const maLong = round2(closes.slice(-longLen).reduce((a, b) => a + b, 0) / Math.min(closes.length, longLen));
+
+  // 📤 建議賣出區間計算（新增）
+  const sellMid  = round1((hi120 + lo120) / 2);
+  const sellHigh = round1(hi120 * 0.96);
+  const sellHot  = round1(ma60 * 1.12);
+  let sellStatus = "未達賣出區";
+  let sellHint = "持續觀察或續抱核心部位";
+  if (curr >= sellHot || bias60 >= 12) {
+    sellStatus = "🔴 過熱警戒（建議分批鎖利）";
+    sellHint = `季線正乖離 +${bias60}%，適合減碼波段／急跌預備金部位`;
+  } else if (curr >= sellHigh) {
+    sellStatus = "🟠 前高壓力區（建議高拋）";
+    sellHint = `接近半年高點 ${round1(hi120)}，急跌承接部位可分批獲利了結`;
+  } else if (ddPct >= -6 && curr >= sellMid) {
+    sellStatus = "🟡 反彈中軸以上（留意調節）";
+    sellHint = `距高點僅 ${ddPct}%，若為急跌承接部位可先鎖利一半`;
+  }
 
   let gains = 0, losses = 0;
   for (let i = Math.max(1, closes.length - 14); i < closes.length; i++) {
@@ -362,10 +388,17 @@ function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
     if (!r) return null;
     const eMa5 = round2(r.closes.slice(-5).reduce((a, b) => a + b, 0) / 5);
     const eLow5 = round2(Math.min(...r.lows.slice(-5)));
+    const eSubH = r.highs.slice(-120);
+    const eSubL = r.lows.slice(-120);
+    const eHi120 = eSubH.length ? Math.max(...eSubH) : r.curr * 1.1;
+    const eLo120 = eSubL.length ? Math.min(...eSubL) : r.curr * 0.9;
+    const eSellMid = round2((eHi120 + eLo120) / 2);
+    const eSellHi  = round2(eHi120 * 0.96);
     return {
       symbol: r.symbol, name: r.name, curr: r.curr, pct: r.pct,
       leftZone: `${pfx}${round2(Math.min(r.curr * 0.99, eLow5))} ~ ${pfx}${r.curr}`,
-      rightZone: `${pfx}${eMa5} ~ ${pfx}${round2(eMa5 * 1.01)}`
+      rightZone: `${pfx}${eMa5} ~ ${pfx}${round2(eMa5 * 1.01)}`,
+      sellZone: `${pfx}${eSellMid} ~ ${pfx}${eSellHi}`
     };
   }).filter(Boolean);
 
@@ -373,8 +406,9 @@ function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
     symbol, name, curr, diff, pct,
     hi120: round1(hi120), lo120: round1(lo120), pos120,
     hi240: round1(hi240), lo240: round1(lo240), pos240,
-    ddPct, ma5, maLong, longLen, rsi,
+    ddPct, ma5, ma60, bias60, maLong, longLen, rsi,
     left20Price, left20Active, right80Zone, right80Active,
+    sellMid, sellHigh, sellHot, sellStatus, sellHint,
     zoneLabel, levelAdvice, verdict, etfTargets,
     sop: {
       posOk, posBorderPrice,
@@ -703,6 +737,10 @@ function renderCrashMode(c, pfx, m) {
           <span class="m-lbl">🟡 右側 80% 站穩買區</span>
           ${e.rightZone}
         </td>
+        <td class="num-col" style="color:#fb923c;">
+          <span class="m-lbl">🟠 建議賣出區間</span>
+          ${e.sellZone}
+        </td>
         <td><a class="btn-jump" href="single.html?s=${encodeURIComponent(e.symbol)}&n=${encodeURIComponent(e.name)}">🔍 個股深度診斷</a></td>
       </tr>
     `;
@@ -713,23 +751,32 @@ function renderCrashMode(c, pfx, m) {
       <h2>🛡️ 大盤急跌落底診斷（${c.name}｜現價 ${pfx}${c.curr}｜波段高點 ${pfx}${c.hi120}）</h2>
       <div class="verdict-box">${c.verdict}</div>
       <div style="font-size:0.85rem; color:#94a3b8; margin-bottom:10px;">
-        技術指標即時監測：波段回檔幅度 <strong style="color:#f87171;">${c.ddPct}%</strong> ｜ 14日 RSI：<strong style="color:#38bdf8;">${c.rsi}</strong> ｜ 5日均線 (5MA)：<strong>${pfx}${c.ma5}</strong> ｜ ${c.longLen}日年線：<strong>${pfx}${c.maLong}</strong>
+        技術指標即時監測：波段回檔幅度 <strong style="color:#f87171;">${c.ddPct}%</strong> ｜ 14日 RSI：<strong style="color:#38bdf8;">${c.rsi}</strong> ｜ 5日均線 (5MA)：<strong>${pfx}${c.ma5}</strong> ｜ 60日季線 (60MA)：<strong>${pfx}${c.ma60}</strong> ｜ ${c.longLen}日年線：<strong>${pfx}${c.maLong}</strong>
       </div>
       <div class="dip-grid">
         <div class="dip-stage-box ${c.left20Active ? 'active-left' : ''}">
           <div style="font-weight:bold; color:#4ade80; margin-bottom:4px;">階段一：20% 左側極端超跌試單</div>
           <div style="font-size:0.84rem; color:#cbd5e1;">
-            • 觸發門檻：回檔 ≤ -15%（<strong>${pfx}${c.left20Price} 點以下</strong>）且 RSI ≤ 25<br>
-            • 目前狀態：<strong>${c.left20Active ? "🟢 已觸發！可執行 20% 試單" : "⏳ 尚未觸發（保留資金）"}</strong>
+- 觸發門檻：回檔 ≤ -15%（<strong>${pfx}${c.left20Price} 點以下</strong>）且 RSI ≤ 25<br>
+- 目前狀態：<strong>${c.left20Active ? "🟢 已觸發！可執行 20% 試單" : "⏳ 尚未觸發（保留資金）"}</strong>
           </div>
         </div>
         <div class="dip-stage-box ${c.right80Active ? 'active-right' : ''}">
           <div style="font-weight:bold; color:#fbbf24; margin-bottom:4px;">階段二：80% 右側止跌確認主力單</div>
           <div style="font-size:0.84rem; color:#cbd5e1;">
-            • 觸發門檻：回檔 ≤ -15% 後，連續 2 日站穩 5MA（<strong>${pfx}${c.right80Zone}</strong>）且均線翻揚<br>
-            • 目前狀態：<strong>${c.right80Active ? "🔥 已確認站穩！可分批投入 80% 主力" : "⏳ 等待站穩 5MA 確認"}</strong>
+- 觸發門檻：回檔 ≤ -15% 後，連續 2 日站穩 5MA（<strong>${pfx}${c.right80Zone}</strong>）且均線翻揚<br>
+- 目前狀態：<strong>${c.right80Active ? "🔥 已確認站穩！可分批投入 80% 主力" : "⏳ 等待站穩 5MA 確認"}</strong>
           </div>
         </div>
+      </div>
+
+      <!-- 📤 建議賣出區間（新增） -->
+      <div class="sell-zone-box">
+        <div style="font-weight:800; color:#fbbf24; margin-bottom:4px;">📤 大盤建議賣出區間（波段／急跌預備金調節參考）</div>
+        <div>• <strong>反彈中軸調節：</strong>${pfx}${c.sellMid}（急跌後反彈至此可先出一半）</div>
+        <div>• <strong>前高壓力賣區：</strong>${pfx}${c.sellHigh} ～ ${pfx}${c.hi120}（接近前高分批鎖利）</div>
+        <div>• <strong>過熱減碼警戒：</strong>${pfx}${c.sellHot} 以上（距季線正乖離 ≥ 12%，目前 ${c.bias60 > 0 ? "+" : ""}${c.bias60}%）</div>
+        <div style="margin-top:6px; color:#cbd5e1;"><strong>目前狀態：</strong>${c.sellStatus} — ${c.sellHint}</div>
       </div>
     </div>
 
@@ -812,7 +859,7 @@ function renderCrashMode(c, pfx, m) {
     </div>
 
     <div class="card">
-      <h2>🎯 第三水庫（急跌抄底預備金）核心 ETF 買入區間試算</h2>
+      <h2>🎯 第三水庫（急跌抄底預備金）核心 ETF 買入與賣出區間試算</h2>
       <table>
         <thead>
           <tr>
@@ -820,6 +867,7 @@ function renderCrashMode(c, pfx, m) {
             <th class="num-col">現價 / 漲跌</th>
             <th class="num-col">🟢 左側 20% 試單買區</th>
             <th class="num-col">🟡 右側 80% 站穩買區</th>
+            <th class="num-col">🟠 建議賣出區間</th>
             <th>操作</th>
           </tr>
         </thead>
