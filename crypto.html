@@ -21,6 +21,8 @@
   .sub-tab-btn:hover { color: #f8fafc; background: rgba(255,255,255,0.06); }
   .sub-tab-btn.active { background: #d97706; color: #fff; }
 
+  <!-- 🚨 全域 Arthur Hayes 異動提示（任何分頁刷新皆可見） -->
+<div id="globalHayesAlert"></div>
   /* 🎯 綜合操作建議卡 */
   .action-banner {
     background: linear-gradient(135deg, #17253b 0%, #0f172a 100%);
@@ -447,6 +449,7 @@ async function fetchArthurHayesDynamic(force = false) {
   if (hayesLiveState.loading) return;
   if (!force && hayesLiveState.updatedAt) return;
   hayesLiveState.loading = true;
+  renderGlobalHayesAlert();
   if (activeTab === "WHALES") renderTabContent();
 
   const tokenMap = new Map();
@@ -847,10 +850,32 @@ function resetCryptoNews() {
 }
 
 function renderAll() {
+  renderGlobalHayesAlert();
   renderActionBanner();
   renderTickers();
   renderTabContent();
-  renderCryptoNews();
+  renderCryptoNews();  
+}
+
+  function renderGlobalHayesAlert() {
+  const el = document.getElementById("globalHayesAlert");
+  if (!el) return;
+  if (!hayesLiveState.alerts.length) {
+    el.innerHTML = "";
+    return;
+  }
+  el.innerHTML = `
+    <div class="alert-banner" style="margin-bottom:14px;">
+      <div class="alert-banner-head">
+        <span>🚨 Arthur Hayes 倉位／預測有異動（${hayesLiveState.alerts.length} 項）</span>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn" style="padding:4px 10px; font-size:0.76rem; background:#334155; color:#fff;" onclick="switchTab('WHALES')">🐋 前往查看明細</button>
+          <button class="btn" style="padding:4px 10px; font-size:0.76rem; background:#ea580c; color:#fff;" onclick="ackHayesAlerts(); renderGlobalHayesAlert();">✅ 標記已讀</button>
+        </div>
+      </div>
+      <ul class="alert-list">${hayesLiveState.alerts.map(a => `<li>${a}</li>`).join("")}</ul>
+    </div>
+  `;
 }
 
 window.addEventListener("resize", () => { if (activeTab === "QUOTE") drawAllCryptoCharts(); });
@@ -859,6 +884,7 @@ loadCryptoCache();
 loadCryptoNews();
 renderAll();
 refreshCryptoData(true); // F5 進入／重整就自動更新幣安行情、K線與資金費率
+fetchArthurHayesDynamic(true); // F5 刷新網頁立刻背景抓取並比對異動
 </script>
 </body>
 </html>
