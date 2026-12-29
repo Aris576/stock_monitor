@@ -6,562 +6,442 @@
 <title>Crypto｜台美股策略控制台</title>
 <script src="shared.js"></script>
 <style>
-  .crypto-top-bar {
-    display: flex; justify-content: space-between; align-items: center;
-    flex-wrap: wrap; gap: 10px; margin-bottom: 12px;
-  }
-  .sub-tabs {
+  .crypto-tabs {
     display: flex; gap: 6px; background: #1e293b; padding: 5px;
     border-radius: 10px; border: 1px solid #334155; flex-wrap: wrap;
+    margin-bottom: 14px;
   }
-  .sub-tab-btn {
-    background: transparent; color: #94a3b8; border: none; padding: 8px 14px;
-    border-radius: 7px; font-size: 0.86rem; font-weight: 700; cursor: pointer;
+  .crypto-tab-btn {
+    background: transparent; color: #94a3b8; border: none; padding: 9px 14px;
+    border-radius: 7px; font-size: 0.88rem; font-weight: bold; cursor: pointer;
+    transition: 0.2s; white-space: nowrap; flex: 1 1 auto; text-align: center;
   }
-  .sub-tab-btn:hover { color: #f8fafc; background: rgba(255,255,255,0.06); }
-  .sub-tab-btn.active { background: #d97706; color: #fff; }
+  .crypto-tab-btn:hover { color: #f8fafc; background: rgba(255,255,255,0.06); }
+  .crypto-tab-btn.active { background: #d97706; color: #ffffff; }
 
-  /* 🎯 綜合操作建議卡 */
-  .action-banner {
-    background: linear-gradient(135deg, #17253b 0%, #0f172a 100%);
-    border: 1px solid rgba(251, 191, 36, 0.55);
-    border-left: 5px solid #fbbf24;
-    border-radius: 12px; padding: 12px 15px; margin-bottom: 14px;
-    display: flex; justify-content: space-between; align-items: flex-start;
-    flex-wrap: wrap; gap: 10px;
+  .crypto-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px; margin-bottom: 14px;
   }
-  .action-banner.gas { border-left-color: #4ade80; }
-  .action-banner.brake { border-left-color: #f87171; }
-  .action-pill {
-    padding: 5px 12px; border-radius: 999px; font-weight: 800; font-size: 0.86rem; white-space: nowrap;
+  .coin-card {
+    background: linear-gradient(135deg, #1f1b13 0%, #0f172a 100%);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    border-radius: 12px; padding: 14px;
   }
-  .pill-gas { background: rgba(74,222,128,0.18); color: #4ade80; border: 1px solid #4ade80; }
-  .pill-cruise { background: rgba(251,191,36,0.18); color: #fbbf24; border: 1px solid #fbbf24; }
-  .pill-brake { background: rgba(248,113,113,0.18); color: #f87171; border: 1px solid #f87171; }
-  .action-coin-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; width: 100%; }
-  .action-coin-chip {
-    background: #162235; border: 1px solid #2c3e58; border-radius: 8px;
-    padding: 6px 10px; font-size: 0.8rem; color: #e2e8f0; flex: 1 1 220px;
+  .coin-head {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid #334155; padding-bottom: 8px; margin-bottom: 10px;
   }
+  .coin-price { font-size: 1.45rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .whale-live-box {
+    background: #0f172a; border: 1px solid #f59e0b; border-radius: 10px;
+    padding: 13px; margin: 12px 0;
+  }
+  .whale-badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .whale-news-item {
+    padding: 7px 0; border-bottom: 1px dashed #334155; font-size: 0.85rem; line-height: 1.45;
+  }
+  .whale-news-item:last-child { border-bottom: none; }
 
-  .ticker-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 10px; margin-bottom: 14px;
+  /* 🚨 異動提示 Banner */
+  .alert-banner {
+    background: linear-gradient(135deg, #451a03 0%, #7f1d1d 100%);
+    border: 1px solid #fb923c; border-radius: 10px; padding: 11px 13px;
+    margin-bottom: 12px; color: #fff7ed;
   }
-  .ticker-card {
-    background: linear-gradient(135deg, #132238 0%, #0f172a 100%);
-    border: 1px solid #334155; border-radius: 12px; padding: 13px 14px;
+  .alert-banner-head {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 8px; font-weight: 800; margin-bottom: 6px;
   }
-  .ticker-card.btc { border-top: 3px solid #f59e0b; }
-  .ticker-card.eth { border-top: 3px solid #60a5fa; }
-  .ticker-card.sol { border-top: 3px solid #34d399; }
-  .ticker-sym { font-size: 0.82rem; color: #94a3b8; font-weight: 700; }
-  .ticker-price { font-size: 1.38rem; font-weight: 800; color: #f8fafc; margin: 4px 0; font-variant-numeric: tabular-nums; }
-  .ticker-meta { display: flex; justify-content: space-between; font-size: 0.78rem; color: #cbd5e1; margin-top: 2px; }
-  .funding-pill {
-    display: inline-block; font-size: 0.72rem; padding: 2px 7px; border-radius: 999px;
-    margin-top: 6px; font-weight: 700; background: #1e293b; border: 1px solid #334155;
+  .alert-list { margin: 0; padding-left: 18px; font-size: 0.84rem; line-height: 1.55; }
+  .badge-changed {
+    border-color: #fb923c !important;
+    background: rgba(251, 146, 60, 0.22) !important;
+    box-shadow: 0 0 0 1px rgba(251, 146, 60, 0.5);
   }
-
-  .charts-3col { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
-  .mini-chart-card { background: #0f172a; border: 1px solid #263349; border-radius: 10px; padding: 10px 12px; }
-  .chart-wrap { width: 100%; height: 210px; margin-top: 6px; }
-  .chart-wrap canvas { width: 100%; height: 100%; display: block; }
-
-  .bull-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; margin-bottom: 12px; }
-  .bull-box { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px 12px; font-size: 0.86rem; }
-  .bull-box.btc { border-left: 4px solid #f59e0b; }
-  .bull-box.eth { border-left: 4px solid #60a5fa; }
-  .bull-box.sol { border-left: 4px solid #34d399; }
-
-  .range-track {
-    position: relative; height: 8px; border-radius: 999px;
-    background: linear-gradient(90deg, #16a34a 0%, #eab308 50%, #dc2626 100%);
-    margin: 6px 0;
-  }
-  .range-dot {
-    position: absolute; top: -3px; width: 14px; height: 14px; border-radius: 50%;
-    background: #fff; border: 2px solid #0f172a; transform: translateX(-50%);
-  }
-  .disclaimer { font-size: 0.76rem; color: #94a3b8; margin-top: 8px; line-height: 1.5; }
-
-  /* 📰 確定消息面因素 */
-  .news-panel { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px; margin-top: 14px; }
-  .news-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid #334155; padding-bottom: 8px; margin-bottom: 10px; }
-  .news-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
-  .news-col { background: #0f172a; border: 1px solid #263349; border-radius: 10px; padding: 10px 12px; }
-  .news-col.bull { border-top: 3px solid #4ade80; }
-  .news-col.bear { border-top: 3px solid #f87171; }
-  .news-item { background: #162235; border: 1px solid #28374d; border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 0.83rem; }
-  .news-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.74rem; color: #94a3b8; margin-bottom: 3px; }
-  .news-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #334155; }
-  .news-del { background: transparent; border: 1px solid #475569; color: #cbd5e1; border-radius: 5px; padding: 1px 6px; font-size: 0.72rem; cursor: pointer; }
-  .news-del:hover { border-color: #f87171; color: #f87171; }
+  .diff-tag { font-size: 0.74rem; color: #fdba74; margin-left: 4px; font-weight: 700; }
 </style>
 </head>
 <body>
 <div class="container">
   <div id="topNavContainer"></div>
 
-  <div class="crypto-top-bar">
-    <div class="sub-tabs" id="subTabs">
-      <button class="sub-tab-btn active" data-tab="QUOTE" onclick="switchTab('QUOTE')">📈 即時行情</button>
-      <button class="sub-tab-btn" data-tab="FORECAST" onclick="switchTab('FORECAST')">🔮 未來價格預測</button>
-      <button class="sub-tab-btn" data-tab="WHALES" onclick="switchTab('WHALES')">🐋 名人倉位</button>
-      <button class="sub-tab-btn" data-tab="GRID" onclick="switchTab('GRID')">⚖️ 高拋低吸</button>
-    </div>
+  <div class="control-box" style="justify-content:space-between;">
+    <div style="font-weight:800; color:#fbbf24; font-size:1.05rem;">🪙 Crypto 即時監控與名人倉位</div>
     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-      <span id="cryptoUpdatedHint" style="font-size:0.78rem; color:#94a3b8;"></span>
-      <button id="cryptoRefreshBtn" class="btn btn-amber" onclick="refreshCryptoData(true)">⚡ 立即重抓幣安</button>
+      <span id="cryptoUpdatedMeta" style="font-size:0.78rem; color:#94a3b8;"></span>
+      <button id="cryptoRefreshBtn" class="btn btn-amber" onclick="loadCryptoPrices(true)">⚡ 刷新即時幣價</button>
     </div>
   </div>
 
-  <!-- 🎯 綜合操作建議卡 -->
-  <div id="cryptoActionBanner"></div>
+  <nav class="crypto-tabs">
+    <button class="crypto-tab-btn active" id="tabBtn_MARKET" onclick="switchCryptoTab('MARKET')">📊 主流幣即時行情</button>
+    <button class="crypto-tab-btn" id="tabBtn_WHALES" onclick="switchCryptoTab('WHALES')">🐋 名人倉位</button>
+  </nav>
 
-  <!-- 頂部同時列出 BTC / ETH / SOL 即時報價與幣安資金費率 -->
-  <div class="ticker-grid" id="tickerGrid"></div>
-
-  <!-- 子分頁內容 -->
-  <div id="tabContent"></div>
-
-  <!-- 📰 確定消息面因素（利多 vs. 利空） -->
-  <div class="news-panel" id="cryptoNewsPanel">
-    <div class="news-head">
-      <div>
-        <strong style="color:#fbbf24; font-size:1rem;">📰 確定消息面因素（利多 vs. 利空）</strong>
-        <span style="font-size:0.75rem; color:#94a3b8; margin-left:8px;">※ 僅供事件風險與倉位節奏參考，留意「利多出盡／利空落地」</span>
-      </div>
-      <button class="btn" style="padding:4px 10px; font-size:0.78rem; background:#334155;" onclick="resetCryptoNews()">↺ 還原預設清單</button>
-    </div>
-    <div class="news-grid">
-      <div class="news-col bull"><strong style="color:#4ade80;">🟢 潛在／已確認利多因素</strong><div id="bullNewsList"></div></div>
-      <div class="news-col bear"><strong style="color:#f87171;">🔴 潛在／已確認利空因素</strong><div id="bearNewsList"></div></div>
-    </div>
-    <div class="news-form">
-      <select id="newsSide"><option value="bull">🟢 利多</option><option value="bear">🔴 利空</option></select>
-      <select id="newsCoins">
-        <option value="BTC / ETH / SOL">BTC / ETH / SOL</option>
-        <option value="BTC">BTC</option><option value="ETH">ETH</option><option value="SOL">SOL</option>
-      </select>
-      <input type="text" id="newsDate" placeholder="時間窗（例：2027 Q1 / FOMC）" style="width:190px;">
-      <input type="text" id="newsTitle" placeholder="輸入消息面重點與反轉提醒..." style="flex:1; min-width:220px;">
-      <button class="btn btn-green" onclick="addCryptoNews()">＋ 新增消息</button>
-    </div>
-  </div>
+  <div id="cryptoContentArea"></div>
 </div>
 
 <script>
-const CRYPTO_CACHE_KEY = "crypto_hub_cache_v2";
-const CRYPTO_NEWS_KEY = "crypto_catalysts_v1";
-
-const COINS = [
-  { key: "BTC", pair: "BTCUSDT", name: "比特幣 Bitcoin",  color: "#f59e0b", cls: "btc", bullMult: 1.28, bullWindow: "2027 Q3 ～ 2028 Q1（減半週期參考）" },
-  { key: "ETH", pair: "ETHUSDT", name: "以太坊 Ethereum", color: "#60a5fa", cls: "eth", bullMult: 1.35, bullWindow: "2027 Q2 ～ Q4（ETF 資金與質押參考）" },
-  { key: "SOL", pair: "SOLUSDT", name: "索拉納 Solana",   color: "#34d399", cls: "sol", bullMult: 1.48, bullWindow: "2027 Q1 ～ Q3（高 Beta 輪動參考）" }
+const TRACKED_COINS = [
+  { symbol: "BTCUSDT", base: "BTC", name: "比特幣 Bitcoin" },
+  { symbol: "ETHUSDT", base: "ETH", name: "以太幣 Ethereum" },
+  { symbol: "SOLUSDT", base: "SOL", name: "Solana" }
 ];
 
 const WHALE_POSITIONS = [
   { holder: "Strategy (原 MicroStrategy)", asset: "BTC", stance: "長期重倉加碼", note: "以公司債／募資持續累積比特幣，屬於極高信念型持倉。" },
   { holder: "貝萊德 BlackRock (IBIT / ETHA)", asset: "BTC / ETH", stance: "現貨 ETF 機構託管", note: "反映退休金、家族辦公室與合規資金的淨流入／流出節奏。" },
+  { holder: "Arthur Hayes (BitMEX 共同創辦人)", asset: "EETH / HYPE / UNI / VVV / ENA", stance: "波段反彈＋流動性佈局", note: "動態鏈上持倉與最新預測見上方即時區塊；長線關注聯準會擴表與 AI 泡沫風險。" },
   { holder: "以太坊基金會與大型質押池", asset: "ETH", stance: "鎖倉／生態配置", note: "觀察驗證者排隊與 L2 手續費動能，作為網路價值參考。" },
   { holder: "Solana 生態財庫與創投基金", asset: "SOL", stance: "高波動成長配置", note: "解鎖時程與鏈上 DEX 交易量會放大漲跌幅度，適合設區間紀律。" }
 ];
 
-const DEFAULT_CRYPTO_NEWS = {
-  bull: [
-    { id: "b1", coins: "BTC / ETH", date: "排程追蹤", title: "現貨 ETF 機構淨流入與資產負債表配置延續（留意利多出盡回調）" },
-    { id: "b2", coins: "BTC / ETH / SOL", date: "宏觀窗口", title: "通膨降溫或利率路徑轉寬鬆，風險資產折現率壓力減輕" },
-    { id: "b3", coins: "ETH", date: "生態指標", title: "質押鎖倉比例與 Layer2 結算需求回升，壓縮流通供給" }
-  ],
-  bear: [
-    { id: "d1", coins: "SOL", date: "供給面", title: "代幣解鎖與早期籌碼獲利了結窗口，高 Beta 幣種易放大插針" },
-    { id: "d2", coins: "BTC / ETH / SOL", date: "衍生品結構", title: "永續合約資金費率長期過高＋槓桿堆疊，易觸發連環清算" },
-    { id: "d3", coins: "BTC / ETH / SOL", date: "監管與宏觀", title: "主要央行維持緊縮、合規執法升溫或美元指數急彈" }
-  ]
+const ARTHUR_WALLETS = [
+  "0x6cd66DbdFe289ab83d7311B668ADA83A12447e21",
+  "0x534a0076fb7c2b1f83fa21497429ad7ad3bd7587",
+  "0xa86e3d1c80a750a310b484fb9bdc470753a7506f"
+];
+
+const HAYES_SNAPSHOT_KEY = "hayes_holdings_snapshot_v1";
+const CHANGE_THRESHOLD_PCT = 3; // 數量變動 >= 3% 視為顯著異動
+
+let activeTab = "MARKET";
+let cryptoQuotes = {};
+let cryptoUpdatedAt = "";
+let hayesLiveState = {
+  holdings: [],
+  news: [],
+  alerts: [],
+  changedSymbols: new Set(),
+  updatedAt: "",
+  loading: false,
+  soundEnabled: false
 };
 
-let cryptoState = { coins: {}, updatedAt: "" };
-let cryptoNewsState = null;
-let activeTab = "QUOTE";
-let chartDays = 90;
-let isCryptoLoading = false;
-
-function fmtUsd(n) {
-  if (n == null || isNaN(n)) return "-";
-  if (n >= 1000) return "$" + n.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 1 });
-  return "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-function calcDailyVol(closes) {
-  const arr = closes.slice(-90);
-  if (arr.length < 15) return 0.025;
-  const rets = [];
-  for (let i = 1; i < arr.length; i++) {
-    if (arr[i - 1] > 0 && arr[i] > 0) rets.push(Math.log(arr[i] / arr[i - 1]));
-  }
-  if (!rets.length) return 0.025;
-  const mean = rets.reduce((a, b) => a + b, 0) / rets.length;
-  const variance = rets.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / rets.length;
-  return Math.max(0.012, Math.min(0.08, Math.sqrt(variance)));
-}
-
-function loadCryptoCache() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(CRYPTO_CACHE_KEY) || "null");
-    if (raw && raw.coins && Object.keys(raw.coins).length > 0) {
-      cryptoState = raw;
-      return true;
-    }
-  } catch (e) {}
-  return false;
-}
-
-async function fetchBinanceCoin(coin) {
-  const [tRes, kRes, fRes] = await Promise.all([
-    fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${coin.pair}`, { cache: "no-store" }),
-    fetch(`https://api.binance.com/api/v3/klines?symbol=${coin.pair}&interval=1d&limit=365`, { cache: "no-store" }),
-    fetch(`https://fapi.binance.com/fapi/v1/premiumIndex?symbol=${coin.pair}`, { cache: "no-store" }).catch(() => null)
-  ]);
-  if (!tRes.ok || !kRes.ok) return null;
-  const t = await tRes.json();
-  const k = await kRes.json();
-  let fundingPct = null;
-  if (fRes && fRes.ok) {
-    const f = await fRes.json().catch(() => null);
-    if (f && f.lastFundingRate != null) fundingPct = Math.round(Number(f.lastFundingRate) * 100000) / 1000;
-  }
-  const closes = k.map(r => Number(r[4])).filter(v => v > 0);
-  const highs  = k.map(r => Number(r[2])).filter(v => v > 0);
-  const lows   = k.map(r => Number(r[3])).filter(v => v > 0);
-  const times  = k.map(r => new Date(r[0]).toLocaleDateString("zh-TW", { month: "2-digit", day: "2-digit" }));
-  return {
-    price: Number(t.lastPrice),
-    pct24h: Math.round(Number(t.priceChangePercent) * 100) / 100,
-    high24h: Number(t.highPrice),
-    low24h: Number(t.lowPrice),
-    fundingPct,
-    dailyVol: calcDailyVol(closes),
-    closes, highs, lows, times
-  };
-}
-
-async function refreshCryptoData(force = true) {
-  if (isCryptoLoading) return;
-  isCryptoLoading = true;
-  const btn = document.getElementById("cryptoRefreshBtn");
-  if (btn) { btn.disabled = true; btn.innerText = "⏳ 自動更新中..."; }
-
-  let ok = 0;
-  await Promise.all(COINS.map(async c => {
-    try {
-      const d = await fetchBinanceCoin(c);
-      if (d && d.price > 0) { cryptoState.coins[c.key] = d; ok++; }
-    } catch (e) {}
-  }));
-
-  if (ok > 0) {
-    cryptoState.updatedAt = new Date().toLocaleString("zh-TW", { hour12: false });
-    try { localStorage.setItem(CRYPTO_CACHE_KEY, JSON.stringify(cryptoState)); } catch (e) {}
-  } else if (!force) {
-    loadCryptoCache();
-  }
-
-  isCryptoLoading = false;
-  if (btn) { btn.disabled = false; btn.innerText = "⚡ 立即重抓幣安"; }
-  renderAll();
-}
-
-function getCoinRangeMetrics(d) {
-  const subL = d.lows.slice(-90);
-  const subH = d.highs.slice(-90);
-  const lo = subL.length ? Math.min(...subL) : d.price * 0.75;
-  const hi = subH.length ? Math.max(...subH) : d.price * 1.25;
-  const buyZone  = lo * 1.05;
-  const midZone  = (lo + hi) / 2;
-  const sellZone = hi * 0.94;
-  const stopLine = lo * 0.92;
-  const pctPos = hi > lo ? Math.max(0, Math.min(100, ((d.price - lo) / (hi - lo)) * 100)) : 50;
-  return { lo, hi, buyZone, midZone, sellZone, stopLine, pctPos };
-}
-
-function renderActionBanner() {
-  const el = document.getElementById("cryptoActionBanner");
-  if (!el) return;
-
-  let overheated = 0, oversold = 0;
-  const chips = COINS.map(c => {
-    const d = cryptoState.coins[c.key];
-    if (!d) return `<div class="action-coin-chip"><strong>${c.key}</strong>：等待行情資料</div>`;
-    const m = getCoinRangeMetrics(d);
-    const hot = d.fundingPct != null && d.fundingPct >= 0.03;
-    const cold = d.fundingPct != null && d.fundingPct <= -0.01;
-
-    let act = "巡航觀望";
-    let tip = "位於區間中段，不追高、不開槓桿。";
-    if (m.pctPos >= 78 || (hot && m.pctPos >= 65)) {
-      act = "偏高拋／降槓桿";
-      tip = `90日位階 ${m.pctPos.toFixed(0)}%，靠近 ${fmtUsd(m.sellZone)} 附近分批鎖利。`;
-      overheated++;
-    } else if (m.pctPos <= 25 || (cold && m.pctPos <= 40)) {
-      act = "偏低吸／分批接";
-      tip = `90日位階 ${m.pctPos.toFixed(0)}%，靠近 ${fmtUsd(m.buyZone)} 可分批現貨承接。`;
-      oversold++;
-    } else {
-      tip = `90日位階 ${m.pctPos.toFixed(0)}%，低吸 ${fmtUsd(m.buyZone)} / 高拋 ${fmtUsd(m.sellZone)}。`;
-    }
-    return `<div class="action-coin-chip"><strong style="color:${c.color};">${c.key} · ${act}</strong><div style="color:#cbd5e1; margin-top:2px;">${tip}</div></div>`;
-  }).join("");
-
-  let bannerCls = "cruise", pillCls = "pill-cruise", title = "🟡 維持巡航（分批控管）";
-  let summary = "多空與費率未達極端，現貨分批、限制槓桿，嚴守 90 日箱體上下緣。";
-  if (overheated >= 2) {
-    bannerCls = "brake"; pillCls = "pill-brake"; title = "🔴 偏防守（高拋／降槓桿）";
-    summary = "多數幣種位階偏高或資金費率過熱，優先分批停利與降槓桿，避免追高被插針清算。";
-  } else if (oversold >= 2) {
-    bannerCls = "gas"; pillCls = "pill-gas"; title = "🟢 偏進攻（低吸／分批佈局）";
-    summary = "多數幣種回到低檔區間或費率偏空，可依預備金分批現貨承接，防守設在 90 日低點下方。";
-  }
-
-  el.innerHTML = `
-    <div class="action-banner ${bannerCls}">
-      <div style="flex:1; min-width:240px;">
-        <div style="font-weight:800; color:#f8fafc; margin-bottom:2px;">🎯 綜合操作建議：${summary}</div>
-        <div style="font-size:0.78rem; color:#94a3b8;">F5 進入頁面會自動重抓幣安最新價格與資金費率；若遇消息面跳空，先看費率是否過熱再決定。</div>
-      </div>
-      <span class="action-pill ${pillCls}">${title}</span>
-      <div class="action-coin-pills">${chips}</div>
-    </div>
-  `;
-}
-
-function switchTab(tab) {
+function switchCryptoTab(tab) {
   activeTab = tab;
-  document.querySelectorAll(".sub-tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  ["MARKET", "WHALES"].forEach(k => {
+    const el = document.getElementById(`tabBtn_${k}`);
+    if (el) el.className = "crypto-tab-btn" + (activeTab === k ? " active" : "");
+  });
   renderTabContent();
 }
 
-function renderTickers() {
-  document.getElementById("cryptoUpdatedHint").innerText =
-    cryptoState.updatedAt ? `自動更新：${cryptoState.updatedAt}` : "正在連線幣安...";
+async function loadCryptoPrices(force = false) {
+  const btn = document.getElementById("cryptoRefreshBtn");
+  if (btn) { btn.disabled = true; btn.innerText = "⏳ 更新中..."; }
 
-  document.getElementById("tickerGrid").innerHTML = COINS.map(c => {
-    const d = cryptoState.coins[c.key];
-    const chgCls = d ? (d.pct24h >= 0 ? "green-text" : "red-text") : "";
-    const sgn = d && d.pct24h > 0 ? "+" : "";
-    let fundingTag = `<span class="funding-pill" style="color:#94a3b8;">資金費率：讀取中</span>`;
-    if (d && d.fundingPct != null) {
-      const fColor = d.fundingPct >= 0.03 ? "#f87171" : (d.fundingPct <= -0.01 ? "#4ade80" : "#fbbf24");
-      const fHint  = d.fundingPct >= 0.03 ? "多頭偏熱" : (d.fundingPct <= -0.01 ? "空頭偏擠" : "中性");
-      fundingTag = `<span class="funding-pill" style="color:${fColor};">幣安費率：${d.fundingPct > 0 ? "+" : ""}${d.fundingPct}%（${fHint}）</span>`;
+  try {
+    await Promise.all(TRACKED_COINS.map(async c => {
+      const [tRes, kRes] = await Promise.all([
+        fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${c.symbol}`, { cache: "no-store" }),
+        fetch(`https://api.binance.com/api/v3/klines?symbol=${c.symbol}&interval=1d&limit=90`, { cache: "no-store" })
+      ]);
+      const t = tRes.ok ? await tRes.json() : null;
+      const k = kRes.ok ? await kRes.json() : [];
+      const curr = t ? Number(t.lastPrice) : 0;
+      const pct = t ? Number(t.priceChangePercent) : 0;
+
+      let lo90 = curr * 0.85, hi90 = curr * 1.15;
+      if (Array.isArray(k) && k.length >= 20) {
+        const lows = k.map(x => Number(x[3]));
+        const highs = k.map(x => Number(x[2]));
+        lo90 = Math.min(...lows);
+        hi90 = Math.max(...highs);
+      }
+      const pos90 = hi90 > lo90 ? Math.round(((curr - lo90) / (hi90 - lo90)) * 1000) / 10 : 50;
+      cryptoQuotes[c.base] = {
+        curr,
+        pct: Math.round(pct * 100) / 100,
+        lo90,
+        hi90,
+        mid90: (lo90 + hi90) / 2,
+        pos90
+      };
+    }));
+    cryptoUpdatedAt = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+    const meta = document.getElementById("cryptoUpdatedMeta");
+    if (meta) meta.innerText = `即時更新：${cryptoUpdatedAt}`;
+  } catch (e) {}
+
+  if (btn) { btn.disabled = false; btn.innerText = "⚡ 刷新即時幣價"; }
+  renderTabContent();
+}
+
+function playBeep() {
+  if (!hayesLiveState.soundEnabled) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.value = 880;
+    gain.gain.value = 0.08;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.18);
+  } catch (e) {}
+}
+
+function sendDesktopAlert(title, body) {
+  if (!("Notification" in window)) return;
+  if (Notification.permission === "granted") {
+    try { new Notification(title, { body }); } catch (e) {}
+  }
+}
+
+function detectHayesChanges(newHoldings, newNews) {
+  let prev = null;
+  try { prev = JSON.parse(localStorage.getItem(HAYES_SNAPSHOT_KEY) || "null"); } catch (e) {}
+  if (!prev || !Array.isArray(prev.holdings)) return { alerts: [], changedSymbols: new Set() };
+
+  const prevMap = new Map(prev.holdings.map(h => [h.sym, h]));
+  const nextMap = new Map(newHoldings.map(h => [h.sym, h]));
+  const alerts = [];
+  const changedSymbols = new Set();
+
+  newHoldings.forEach(h => {
+    const old = prevMap.get(h.sym);
+    if (!old) {
+      alerts.push(`🆕 新增持倉 ${h.sym}（約 $${Math.round(h.usd).toLocaleString()}）`);
+      changedSymbols.add(h.sym);
+    } else if (old.amt > 0) {
+      const diffPct = ((h.amt - old.amt) / old.amt) * 100;
+      if (Math.abs(diffPct) >= CHANGE_THRESHOLD_PCT) {
+        const dir = diffPct > 0 ? "增加" : "減少";
+        alerts.push(`📊 ${h.sym} 數量${dir} ${diffPct > 0 ? "+" : ""}${diffPct.toFixed(1)}%`);
+        changedSymbols.add(h.sym);
+      }
     }
-    return `
-      <div class="ticker-card ${c.cls}">
-        <div class="ticker-sym">${c.key} · ${c.name}</div>
-        <div class="ticker-price">${d ? fmtUsd(d.price) : "-"}</div>
-        <div class="ticker-meta">
-          <span class="${chgCls}">${d ? sgn + d.pct24h + "% (24H)" : "等待資料"}</span>
-          <span>${d ? "90日波動 " + (d.dailyVol * 100).toFixed(2) + "%/日" : ""}</span>
-        </div>
-        ${fundingTag}
-      </div>
-    `;
-  }).join("");
+  });
+
+  prev.holdings.forEach(old => {
+    if (!nextMap.has(old.sym)) {
+      alerts.push(`📤 移出/清倉 ${old.sym}`);
+      changedSymbols.add(old.sym);
+    }
+  });
+
+  const prevTitles = new Set((prev.news || []).map(n => n.title));
+  (newNews || []).forEach(n => {
+    if (n.title && !prevTitles.has(n.title)) {
+      alerts.push(`📰 新預測/動態：${n.title}`);
+    }
+  });
+
+  return { alerts, changedSymbols };
 }
 
-function drawSingleCoinChart(canvasId, coin) {
-  const canvas = document.getElementById(canvasId);
-  if (!canvas) return;
-  const d = cryptoState.coins[coin.key];
-  const ctx = canvas.getContext("2d");
-  const dpr = window.devicePixelRatio || 1;
-  const rect = canvas.getBoundingClientRect();
-  canvas.width = Math.max(260, rect.width * dpr);
-  canvas.height = Math.max(160, rect.height * dpr);
-  ctx.scale(dpr, dpr);
-  const W = rect.width, H = rect.height;
-  ctx.clearRect(0, 0, W, H);
-  if (!d || !d.closes || !d.closes.length) return;
-
-  const closes = d.closes.slice(-chartDays);
-  const times  = d.times ? d.times.slice(-chartDays) : [];
-  const padL = 62, padR = 12, padT = 12, padB = 24;
-  let minV = Math.min(...closes), maxV = Math.max(...closes);
-  if (minV === maxV) { minV *= 0.95; maxV *= 1.05; }
-  const range = Math.max(0.01, maxV - minV);
-  const xOf = i => padL + (i / Math.max(1, closes.length - 1)) * (W - padL - padR);
-  const yOf = v => padT + (1 - (v - minV) / range) * (H - padT - padB);
-
-  ctx.strokeStyle = "#1e293b"; ctx.fillStyle = "#64748b"; ctx.font = "11px sans-serif"; ctx.textAlign = "right";
-  for (let i = 0; i <= 3; i++) {
-    const gv = minV + (range * i) / 3, gy = yOf(gv);
-    ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke();
-    ctx.fillText(fmtUsd(gv), padL - 6, gy + 4);
-  }
-  ctx.beginPath();
-  closes.forEach((v, i) => { const x = xOf(i), y = yOf(v); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
-  ctx.strokeStyle = coin.color; ctx.lineWidth = 2.2; ctx.stroke();
-
-  if (times.length) {
-    ctx.fillStyle = "#94a3b8"; ctx.textAlign = "center";
-    [0, Math.floor(closes.length / 2), closes.length - 1].forEach(idx => {
-      if (times[idx]) ctx.fillText(times[idx], xOf(idx), H - 6);
-    });
-  }
+function ackHayesAlerts() {
+  try {
+    localStorage.setItem(HAYES_SNAPSHOT_KEY, JSON.stringify({
+      holdings: hayesLiveState.holdings,
+      news: hayesLiveState.news,
+      savedAt: Date.now()
+    }));
+  } catch (e) {}
+  hayesLiveState.alerts = [];
+  hayesLiveState.changedSymbols = new Set();
+  renderTabContent();
 }
 
-function drawAllCryptoCharts() { COINS.forEach(c => drawSingleCoinChart(`cryptoChart_${c.key}`, c)); }
-
-function calcTightRange(d, days, maxDown, maxUp) {
-  const sigma = (d.dailyVol || 0.025) * Math.sqrt(days);
-  let downPct = Math.min(maxDown, sigma * 0.65);
-  let upPct   = Math.min(maxUp,   sigma * 0.72);
-  if (d.fundingPct != null) {
-    if (d.fundingPct >= 0.03) { upPct *= 0.88; downPct *= 1.12; }
-    else if (d.fundingPct <= -0.01) { upPct *= 1.12; downPct *= 0.88; }
+function toggleAlertSound() {
+  hayesLiveState.soundEnabled = !hayesLiveState.soundEnabled;
+  if (hayesLiveState.soundEnabled && "Notification" in window && Notification.permission === "default") {
+    Notification.requestPermission().catch(() => {});
   }
-  return { lo: fmtUsd(Math.max(0.01, d.price * (1 - downPct))), hi: fmtUsd(d.price * (1 + upPct)) };
+  renderTabContent();
+}
+
+async function fetchArthurHayesDynamic(force = false) {
+  if (hayesLiveState.loading) return;
+  if (!force && hayesLiveState.updatedAt) return;
+  hayesLiveState.loading = true;
+  if (activeTab === "WHALES") renderTabContent();
+
+  const tokenMap = new Map();
+  await Promise.all(ARTHUR_WALLETS.map(async addr => {
+    try {
+      const r = await fetch(`https://api.ethplorer.io/getAddressInfo/${addr}?apiKey=freekey`, { cache: "no-store" });
+      if (!r.ok) return;
+      const d = await r.json();
+      (d.tokens || []).forEach(t => {
+        const sym = t.tokenInfo?.symbol || "";
+        const dec = Number(t.tokenInfo?.decimals || 18);
+        const price = Number(t.tokenInfo?.price?.rate || 0);
+        if (!sym || price <= 0) return;
+        const amt = Number(t.rawBalance || 0) / Math.pow(10, dec);
+        const usd = amt * price;
+        if (usd < 500) return;
+        const prev = tokenMap.get(sym) || { sym, amt: 0, usd: 0 };
+        tokenMap.set(sym, { sym, amt: prev.amt + amt, usd: prev.usd + usd });
+      });
+    } catch (e) {}
+  }));
+
+  const holdings = Array.from(tokenMap.values()).sort((a, b) => b.usd - a.usd).slice(0, 10);
+
+  let news = [];
+  try {
+    const rssUrl = "https://news.google.com/rss/search?q=" + encodeURIComponent('"Arthur Hayes" crypto OR bitcoin OR prediction') + "&hl=en-US&gl=US&ceid=US:en";
+    const nRes = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`);
+    if (nRes.ok) {
+      const nData = await nRes.json();
+      news = (nData.items || []).slice(0, 6).map(it => ({
+        title: it.title,
+        link: it.link,
+        date: (it.pubDate || "").slice(0, 16)
+      }));
+    }
+  } catch (e) {}
+
+  const diff = detectHayesChanges(holdings, news);
+  hayesLiveState.holdings = holdings;
+  hayesLiveState.news = news;
+  hayesLiveState.alerts = diff.alerts;
+  hayesLiveState.changedSymbols = diff.changedSymbols;
+  hayesLiveState.updatedAt = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+  hayesLiveState.loading = false;
+
+  // 首次無基準時建立快照；有異動時保留提示等使用者按已讀
+  let hasPrev = false;
+  try { hasPrev = !!localStorage.getItem(HAYES_SNAPSHOT_KEY); } catch (e) {}
+  if (!hasPrev && holdings.length > 0) {
+    try {
+      localStorage.setItem(HAYES_SNAPSHOT_KEY, JSON.stringify({ holdings, news, savedAt: Date.now() }));
+    } catch (e) {}
+  } else if (diff.alerts.length > 0) {
+    playBeep();
+    sendDesktopAlert("Arthur Hayes 持倉／預測異動", diff.alerts[0]);
+  }
+
+  if (activeTab === "WHALES") renderTabContent();
+}
+
+function fmtUsd(n) {
+  if (!n || isNaN(n)) return "-";
+  return "$" + (n >= 1000 ? n.toLocaleString("en-US", { maximumFractionDigits: 2 }) : n.toFixed(2));
 }
 
 function renderTabContent() {
-  const area = document.getElementById("tabContent");
-  if (activeTab === "QUOTE") {
-    area.innerHTML = `
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-          <strong style="color:#fbbf24;">📈 BTC / ETH / SOL 歷史價格曲線（同時顯示）</strong>
-          <div style="display:flex; gap:6px;">
-            ${[30, 90, 180, 365].map(days => `<button class="btn" style="padding:4px 10px; font-size:0.78rem; background:${chartDays === days ? "#d97706" : "#334155"};" onclick="chartDays=${days};renderTabContent();">${days}天</button>`).join("")}
-          </div>
-        </div>
-        <div class="charts-3col">
-          ${COINS.map(c => {
-            const d = cryptoState.coins[c.key];
-            return `<div class="mini-chart-card"><div style="display:flex; justify-content:space-between;"><strong style="color:${c.color};">${c.key} · ${c.name}</strong><span style="font-size:0.82rem;">${d ? fmtUsd(d.price) : "-"}</span></div><div class="chart-wrap"><canvas id="cryptoChart_${c.key}"></canvas></div></div>`;
-          }).join("")}
-        </div>
-      </div>`;
-    drawAllCryptoCharts();
-    return;
-  }
+  const area = document.getElementById("cryptoContentArea");
+  if (!area) return;
 
-  if (activeTab === "FORECAST") {
-    const bullBoxes = COINS.map(c => {
-      const d = cryptoState.coins[c.key];
-      return `<div class="bull-box ${c.cls}"><div style="font-weight:800; color:${c.color}; margin-bottom:4px;">${c.key} · 牛市高點情境參考</div><div>參考高點：<strong class="gold-text">${d ? fmtUsd(d.price * c.bullMult) : "-"}</strong></div><div class="cell-sub" style="margin-top:3px;">時間窗：${c.bullWindow}</div></div>`;
-    }).join("");
-    const horizons = [
-      { label: "1週", days: 7, maxDown: 0.08, maxUp: 0.09, note: "參考幣安即時費率與短線波動" },
-      { label: "1個月", days: 30, maxDown: 0.16, maxUp: 0.19, note: "90日真實波動率收斂推算" },
-      { label: "3個月", days: 90, maxDown: 0.24, maxUp: 0.30, note: "季內箱體洗盤核心區間" },
-      { label: "半年", days: 180, maxDown: 0.30, maxUp: 0.42, note: "中期趨勢與流動性重定價" },
-      { label: "1年", days: 365, maxDown: 0.36, maxUp: 0.58, note: "年度核心波動帶" },
-      { label: "3年", days: 1095, maxDown: 0.42, maxUp: 0.95, note: "跨週期收斂參考上限" }
-    ];
-    const rCell = (coin, h) => {
-      const d = cryptoState.coins[coin.key];
-      if (!d) return "-";
-      const r = calcTightRange(d, h.days, h.maxDown, h.maxUp);
-      return `<span class="green-text">${r.lo}</span> ～ <span class="red-text">${r.hi}</span>`;
-    };
+  if (activeTab === "MARKET") {
     area.innerHTML = `
-      <div class="card">
-        <h2>🔮 BTC / ETH / SOL 收斂版核心區間預測</h2>
-        <div class="bull-grid">${bullBoxes}</div>
-        <table>
-          <thead><tr><th>週期</th><th>BTC 核心區間</th><th>ETH 核心區間</th><th>SOL 核心區間</th><th>依據說明</th></tr></thead>
-          <tbody>${horizons.map(h => `<tr><td><strong>${h.label}</strong></td><td class="num-col">${rCell(COINS[0], h)}</td><td class="num-col">${rCell(COINS[1], h)}</td><td class="num-col">${rCell(COINS[2], h)}</td><td class="cell-sub">${h.note}</td></tr>`).join("")}</tbody>
-        </table>
-        <div class="disclaimer">※ 採 0.65σ 核心波動帶並依幣安資金費率微調偏斜，屬統計參考非保證點位。</div>
-      </div>`;
+      <div class="crypto-grid">
+        ${TRACKED_COINS.map(c => {
+          const q = cryptoQuotes[c.base];
+          const cls = q ? (q.pct >= 0 ? "green-text" : "red-text") : "";
+          const sgn = q && q.pct > 0 ? "+" : "";
+          return `
+            <div class="coin-card">
+              <div class="coin-head">
+                <div>
+                  <strong style="font-size:1.1rem; color:#f8fafc;">${c.base}</strong>
+                  <div class="cell-sub">${c.name}</div>
+                </div>
+                <span class="badge ${cls}">${q ? sgn + q.pct + "%" : "-"}</span>
+              </div>
+              <div class="coin-price ${cls}">${q ? fmtUsd(q.curr) : "載入中..."}</div>
+              <div style="margin-top:10px; font-size:0.82rem; color:#cbd5e1; line-height:1.6;">
+                <div>90日區間：${q ? `${fmtUsd(q.lo90)} ～ ${fmtUsd(q.hi90)}` : "-"}</div>
+                <div>90日中軸：${q ? fmtUsd(q.mid90) : "-"} ｜ 水位：<strong>${q ? q.pos90 + "%" : "-"}</strong></div>
+              </div>
+              <div class="progress-track" style="margin-top:8px;">
+                <div class="progress-fill" style="width:${q ? Math.max(0, Math.min(100, q.pos90)) : 0}%; background:#f59e0b;"></div>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
     return;
   }
 
   if (activeTab === "WHALES") {
+    if (!hayesLiveState.updatedAt && !hayesLiveState.loading) {
+      fetchArthurHayesDynamic(false);
+    }
+
+    const alertHtml = hayesLiveState.alerts.length
+      ? `<div class="alert-banner">
+          <div class="alert-banner-head">
+            <span>🚨 偵測到 Arthur Hayes 異動（${hayesLiveState.alerts.length} 項）</span>
+            <button class="btn" style="padding:4px 10px; font-size:0.76rem; background:#ea580c; color:#fff;" onclick="ackHayesAlerts()">✅ 標記已讀</button>
+          </div>
+          <ul class="alert-list">${hayesLiveState.alerts.map(a => `<li>${a}</li>`).join("")}</ul>
+        </div>`
+      : "";
+
+    const hayesHoldingsHtml = hayesLiveState.loading
+      ? `<span style="color:#94a3b8;">⏳ 正在動態讀取鏈上錢包與最新新聞...</span>`
+      : (hayesLiveState.holdings.length
+          ? hayesLiveState.holdings.map(h => {
+              const isChg = hayesLiveState.changedSymbols.has(h.sym);
+              return `<span class="badge ${isChg ? "badge-changed" : ""}" style="background:#1e293b; border:1px solid #475569; padding:5px 9px;">
+                <strong style="color:#fbbf24;">${h.sym}</strong>
+                ${h.amt >= 1000 ? Math.round(h.amt).toLocaleString() : h.amt.toFixed(2)}
+                （約 $${Math.round(h.usd).toLocaleString()}）
+                ${isChg ? `<span class="diff-tag">異動</span>` : ""}
+              </span>`;
+            }).join("")
+          : `<span style="color:#94a3b8;">暫無法取得即時鏈上資料（可點右側按鈕重試）</span>`);
+
+    const hayesNewsHtml = hayesLiveState.news.length
+      ? hayesLiveState.news.map(n =>
+          `<div class="whale-news-item">
+            <a href="${n.link}" target="_blank" rel="noopener noreferrer" style="color:#7dd3fc; text-decoration:none;">${n.title}</a>
+            <span style="color:#64748b; font-size:0.75rem; margin-left:6px;">${n.date}</span>
+          </div>`
+        ).join("")
+      : `<div class="cell-sub">目前無最新新聞標題</div>`;
+
     area.innerHTML = `
       <div class="card">
-        <h2>🐋 代表性機構與名人倉位觀察</h2>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h2 style="margin:0; border:none; padding:0;">🐋 代表性機構與名人倉位觀察</h2>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn" style="padding:6px 10px; font-size:0.78rem; background:#334155;" onclick="toggleAlertSound()">
+              ${hayesLiveState.soundEnabled ? "🔔 提示音/通知：開" : "🔕 提示音/通知：關"}
+            </button>
+            <button class="btn btn-amber" style="padding:6px 11px; font-size:0.8rem;" onclick="fetchArthurHayesDynamic(true)">
+              🔄 重抓 Arthur Hayes 即時持倉與預測 ${hayesLiveState.updatedAt ? `(${hayesLiveState.updatedAt})` : ""}
+            </button>
+          </div>
+        </div>
+
+        <div class="whale-live-box">
+          ${alertHtml}
+          <div style="font-weight:800; color:#fbbf24; margin-bottom:8px;">⚡ Arthur Hayes 即時鏈上主要持倉（自動聚合 3 個公開地址）</div>
+          <div class="whale-badge-row">${hayesHoldingsHtml}</div>
+          <div style="font-weight:700; color:#e2e8f0; font-size:0.88rem; margin:10px 0 4px 0;">📰 最新市場預測與動態（即時新聞）</div>
+          ${hayesNewsHtml}
+        </div>
+
         <table>
           <thead><tr><th>機構 / 主體</th><th>焦點幣種</th><th>倉位屬性</th><th>觀察重點</th></tr></thead>
-          <tbody>${WHALE_POSITIONS.map(w => `<tr><td><strong>${w.holder}</strong></td><td><span class="badge">${w.asset}</span></td><td class="gold-text">${w.stance}</td><td class="cell-sub">${w.note}</td></tr>`).join("")}</tbody>
+          <tbody>
+            ${WHALE_POSITIONS.map(w => `
+              <tr>
+                <td><strong>${w.holder}</strong></td>
+                <td><span class="badge">${w.asset}</span></td>
+                <td class="gold-text">${w.stance}</td>
+                <td class="cell-sub">${w.note}</td>
+              </tr>
+            `).join("")}
+          </tbody>
         </table>
-      </div>`;
-    return;
+      </div>
+    `;
   }
-
-  const rows = COINS.map(c => {
-    const cd = cryptoState.coins[c.key];
-    if (!cd) return `<tr><td><strong style="color:${c.color};">${c.key}</strong></td><td colspan="5">-</td></tr>`;
-    const m = getCoinRangeMetrics(cd);
-    let advice = "區間中段，分批控管倉位、勿追高殺低。";
-    if (cd.price <= m.buyZone) advice = "接近 90 日低吸區，可分批現貨承接。";
-    else if (cd.price >= m.sellZone) advice = "靠近 90 日高拋區，建議分批鎖利或降槓桿。";
-    return `
-      <tr>
-        <td><strong style="color:${c.color};">${c.key}</strong><div class="cell-sub">現價 ${fmtUsd(cd.price)}</div></td>
-        <td class="num-col green-text">${fmtUsd(m.buyZone)}</td>
-        <td class="num-col">${fmtUsd(m.midZone)}</td>
-        <td class="num-col red-text">${fmtUsd(m.sellZone)}</td>
-        <td style="min-width:150px;"><div class="cell-sub">90日位階 ${m.pctPos.toFixed(0)}%（防守 ${fmtUsd(m.stopLine)}）</div><div class="range-track"><div class="range-dot" style="left:${m.pctPos}%;"></div></div></td>
-        <td class="cell-sub">${advice}</td>
-      </tr>`;
-  }).join("");
-  area.innerHTML = `<div class="card"><h2>⚖️ BTC / ETH / SOL 高拋低吸區間與操作建議</h2><table><thead><tr><th>幣種</th><th class="num-col">低吸買區</th><th class="num-col">區間中軸</th><th class="num-col">高拋賣區</th><th>90日區間位置</th><th>操作建議</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
-function loadCryptoNews() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(CRYPTO_NEWS_KEY) || "null");
-    if (raw && Array.isArray(raw.bull) && Array.isArray(raw.bear)) { cryptoNewsState = raw; return; }
-  } catch (e) {}
-  cryptoNewsState = JSON.parse(JSON.stringify(DEFAULT_CRYPTO_NEWS));
-}
-function saveCryptoNews() { try { localStorage.setItem(CRYPTO_NEWS_KEY, JSON.stringify(cryptoNewsState)); } catch (e) {} }
-function renderCryptoNews() {
-  if (!cryptoNewsState) loadCryptoNews();
-  ["bull", "bear"].forEach(side => {
-    const el = document.getElementById(side === "bull" ? "bullNewsList" : "bearNewsList");
-    if (!el) return;
-    const arr = cryptoNewsState[side] || [];
-    el.innerHTML = arr.length ? arr.map(it => `<div class="news-item"><div class="news-meta"><span><span class="badge">${it.coins}</span> · ${it.date || "未標註"}</span><button class="news-del" onclick="removeCryptoNews('${side}','${it.id}')">刪除</button></div><div style="color:#e2e8f0;">${it.title}</div></div>`).join("") : `<div class="cell-sub" style="margin-top:8px;">目前無項目</div>`;
-  });
-}
-function addCryptoNews() {
-  const side = document.getElementById("newsSide").value;
-  const coins = document.getElementById("newsCoins").value;
-  const date = document.getElementById("newsDate").value.trim();
-  const title = document.getElementById("newsTitle").value.trim();
-  if (!title) return;
-  if (!cryptoNewsState) loadCryptoNews();
-  cryptoNewsState[side].unshift({ id: String(Date.now()), coins, date: date || "自訂", title });
-  saveCryptoNews();
-  document.getElementById("newsTitle").value = "";
-  renderCryptoNews();
-}
-function removeCryptoNews(side, id) {
-  cryptoNewsState[side] = cryptoNewsState[side].filter(x => x.id !== id);
-  saveCryptoNews();
-  renderCryptoNews();
-}
-function resetCryptoNews() {
-  cryptoNewsState = JSON.parse(JSON.stringify(DEFAULT_CRYPTO_NEWS));
-  saveCryptoNews();
-  renderCryptoNews();
-}
-
-function renderAll() {
-  renderActionBanner();
-  renderTickers();
-  renderTabContent();
-  renderCryptoNews();
-}
-
-window.addEventListener("resize", () => { if (activeTab === "QUOTE") drawAllCryptoCharts(); });
 renderTopNav("CRYPTO");
-loadCryptoCache();
-loadCryptoNews();
-renderAll();
-refreshCryptoData(true); // F5 進入／重整就自動更新幣安行情、K線與資金費率
+loadCryptoPrices(false);
 </script>
 </body>
 </html>
