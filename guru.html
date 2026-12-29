@@ -94,6 +94,30 @@
   .outlook-box.bull { border-left: 4px solid #f87171; }
   .outlook-box.base { border-left: 4px solid #fbbf24; }
   .outlook-box.bear { border-left: 4px solid #4ade80; }
+
+  /* 🏛️ 橋水基金 / 達里歐 動態監控卡片 */
+  .dalio-card {
+    border-top: 4px solid #38bdf8;
+    border-color: rgba(56, 189, 248, 0.55);
+    margin-bottom: 16px;
+  }
+  .dalio-summary {
+    background: #1e293b; border-left: 4px solid #38bdf8; border-radius: 6px;
+    padding: 10px 12px; margin-bottom: 12px; font-size: 0.86rem;
+    color: #e2e8f0; line-height: 1.65;
+  }
+  .dalio-badges {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;
+  }
+  .dalio-alert {
+    background: linear-gradient(135deg, #0c4a6e 0%, #1e3a8a 100%);
+    border: 1px solid #38bdf8; border-radius: 10px; padding: 10px 12px;
+    margin-bottom: 12px; color: #f0f9ff;
+  }
+  .dalio-news-item {
+    padding: 7px 0; border-bottom: 1px dashed #334155; font-size: 0.85rem; line-height: 1.45;
+  }
+  .dalio-news-item:last-child { border-bottom: none; }
 </style>
 </head>
 <body>
@@ -120,6 +144,24 @@
     <div id="macroOutlookArea"></div>
   </div>
 
+  <!-- 🏛️ 橋水基金 / 達里歐 動態監控區塊 -->
+  <div class="card dalio-card" id="dalioMonitorCard">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+      <h2 style="margin:0; border:none; padding:0;">🏛️ 橋水基金 / 達里歐 (Bridgewater / Ray Dalio)</h2>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span id="dalioUpdatedHint" style="font-size:0.76rem; color:#94a3b8;"></span>
+        <button id="dalioRefreshBtn" class="btn" style="padding:5px 11px; font-size:0.78rem; background:#0284c7; color:#fff;" onclick="fetchBridgewaterDynamic(true)">
+          🔄 重抓最新動態
+        </button>
+      </div>
+    </div>
+    <div id="dalioAlertArea"></div>
+    <div id="dalioSummaryArea" class="dalio-summary"></div>
+    <div id="dalioBadgesArea" class="dalio-badges"></div>
+    <div style="font-weight:700; color:#e2e8f0; font-size:0.88rem; margin-bottom:4px;">📰 橋水／達里歐 最新動態（繁體中文即時新聞）</div>
+    <div id="dalioNewsArea"><div class="cell-sub">⏳ 正在讀取最新動態...</div></div>
+  </div>
+
   <!-- 🏆 名人持倉清單（靜態整理，零 API 消耗） -->
   <div id="guruArea"></div>
 </div>
@@ -142,6 +184,25 @@ const MACRO_TIMEFRAMES = [
   { key: "3y", label: "3年" },
   { key: "5y", label: "5年" }
 ];
+
+// 橋水 2026 Q3 13F 核心變動基準
+const BRIDGEWATER_13F_BASE = [
+  { sym: "NVDA", action: "減碼 -30.5%", note: "第一大重倉 (3.36%)" },
+  { sym: "AVGO", action: "微減 -0.2%",  note: "第二大重倉" },
+  { sym: "LRCX", action: "加碼 +13.0%", note: "半導體設備" },
+  { sym: "AMAT", action: "加碼 +93.3%", note: "大舉加碼" },
+  { sym: "MU",   action: "加碼 +103.2%", note: "記憶體" },
+  { sym: "QCOM", action: "加碼 +440.5%", note: "顯著加碼" },
+  { sym: "APP",  action: "加碼 +365.9%", note: "AI 軟體" },
+  { sym: "SPY",  action: "減碼 -36%",    note: "大盤 ETF 減倉" },
+  { sym: "IVV",  action: "減碼 -50%",    note: "大盤 ETF 減倉" },
+  { sym: "MSFT", action: "減碼 -68.9%",  note: "科技巨頭減倉" },
+  { sym: "GOOGL", action: "減碼 -65.5%", note: "科技巨頭減倉" },
+  { sym: "OXY / D / FTNT", action: "新建倉", note: "能源/公用事業/資安" }
+];
+
+const DALIO_SNAPSHOT_KEY = "dalio_main_news_snapshot_v1";
+let dalioMainState = { news: [], alerts: [], updatedAt: "", loading: false };
 
 const GURUS = [
   { name: "八大官股行庫（台股國家隊護盤）", level: "78% 股票 / 22% 現金", picks: "2330 台積電、0050、00919、兆豐金", note: "外資大賣超時逆勢低接護盤，大盤反彈時逢高調節。" },
@@ -168,7 +229,6 @@ function loadMacroCache() {
 async function loadMacroIndicators(force = false) {
   if (isMacroLoading) return;
 
-  // 只讀快取、絕不自動發送請求；有按「⚡ 更新國際指標」才抓資料
   if (!force) {
     loadMacroCache();
     renderMacroPanel();
@@ -203,6 +263,111 @@ async function loadMacroIndicators(force = false) {
   isMacroLoading = false;
   if (btn) { btn.disabled = false; btn.innerText = "⚡ 更新國際指標"; }
   renderMacroPanel();
+}
+
+/* 🏛️ 橋水基金 / 達里歐 動態讀取與異動提醒 */
+function ackDalioAlerts() {
+  try {
+    localStorage.setItem(DALIO_SNAPSHOT_KEY, JSON.stringify({
+      news: dalioMainState.news,
+      savedAt: Date.now()
+    }));
+  } catch (e) {}
+  dalioMainState.alerts = [];
+  renderDalioCard();
+}
+
+function renderDalioCard() {
+  const hintEl  = document.getElementById("dalioUpdatedHint");
+  const alertEl = document.getElementById("dalioAlertArea");
+  const sumEl   = document.getElementById("dalioSummaryArea");
+  const badgeEl = document.getElementById("dalioBadgesArea");
+  const newsEl  = document.getElementById("dalioNewsArea");
+  if (!alertEl || !sumEl || !badgeEl || !newsEl) return;
+
+  if (hintEl) hintEl.innerText = dalioMainState.updatedAt ? `更新：${dalioMainState.updatedAt}` : "";
+
+  alertEl.innerHTML = dalioMainState.alerts.length
+    ? `<div class="dalio-alert">
+         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-weight:800; margin-bottom:4px;">
+           <span>🔔 偵測到橋水／達里歐新動態（${dalioMainState.alerts.length} 則）</span>
+           <button class="btn" style="padding:3px 9px; font-size:0.75rem; background:#0284c7; color:#fff;" onclick="ackDalioAlerts()">✅ 標記已讀</button>
+         </div>
+         <ul style="margin:0; padding-left:18px; font-size:0.83rem; line-height:1.55;">
+           ${dalioMainState.alerts.map(a => `<li>${a}</li>`).join("")}
+         </ul>
+       </div>`
+    : "";
+
+  const lead = dalioMainState.news.length ? `「${dalioMainState.news[0].title}」` : "目前暫無新標題";
+  sumEl.innerHTML = `
+    <div><strong>【13F 倉位基準】</strong>2026 Q3 申報總市值約 <strong>$230 億</strong>；減碼大盤 ETF（SPY/IVV/VOO）與大型科技（NVDA/MSFT/GOOGL），轉向加碼半導體設備與記憶體（AMAT/MU/QCOM/LRCX）。</div>
+    <div style="margin-top:4px;"><strong>【宏觀觀點】</strong>示警美國債務危機與地緣風險，建議配置黃金與少量比特幣作為對沖。</div>
+    <div style="margin-top:4px;"><strong>【最新動態焦點】</strong>${lead}</div>
+  `;
+
+  badgeEl.innerHTML = BRIDGEWATER_13F_BASE.map(b =>
+    `<span class="badge" style="background:#1e293b; border:1px solid #475569; padding:5px 9px;">
+       <strong style="color:#38bdf8;">${b.sym}</strong> ${b.action}
+       <span style="color:#94a3b8; font-size:0.72rem;">(${b.note})</span>
+     </span>`
+  ).join("");
+
+  newsEl.innerHTML = dalioMainState.loading
+    ? `<div class="cell-sub">⏳ 正在讀取橋水／達里歐最新中文新聞...</div>`
+    : (dalioMainState.news.length
+        ? dalioMainState.news.map(n =>
+            `<div class="dalio-news-item">
+               <a href="${n.link}" target="_blank" rel="noopener noreferrer" style="color:#7dd3fc; text-decoration:none;">${n.title}</a>
+               <span style="color:#64748b; font-size:0.75rem; margin-left:6px;">${n.date}</span>
+             </div>`
+          ).join("")
+        : `<div class="cell-sub">目前無最新中文新聞標題，可稍後點擊「🔄 重抓最新動態」。</div>`);
+}
+
+async function fetchBridgewaterDynamic(force = false) {
+  if (dalioMainState.loading) return;
+  if (!force && dalioMainState.updatedAt) return;
+
+  dalioMainState.loading = true;
+  const btn = document.getElementById("dalioRefreshBtn");
+  if (btn) { btn.disabled = true; btn.innerText = "⏳ 讀取中..."; }
+  renderDalioCard();
+
+  let news = [];
+  try {
+    const q = '(橋水基金 OR 達里歐 OR "Ray Dalio") (持倉 OR 13F OR 比特幣 OR 黃金 OR 債務)';
+    const rssUrl = "https://news.google.com/rss/search?q=" + encodeURIComponent(q) + "&hl=zh-TW&gl=TW&ceid=TW:zh-Hant";
+    const r = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`);
+    if (r.ok) {
+      const d = await r.json();
+      news = (d.items || []).slice(0, 6).map(it => ({
+        title: it.title,
+        link: it.link,
+        date: (it.pubDate || "").slice(0, 16)
+      }));
+    }
+  } catch (e) {}
+
+  let alerts = [];
+  try {
+    const prev = JSON.parse(localStorage.getItem(DALIO_SNAPSHOT_KEY) || "null");
+    if (prev && Array.isArray(prev.news)) {
+      const prevTitles = new Set(prev.news.map(n => n.title));
+      alerts = news.filter(n => n.title && !prevTitles.has(n.title)).map(n => `新動態：${n.title}`);
+    } else if (news.length > 0) {
+      localStorage.setItem(DALIO_SNAPSHOT_KEY, JSON.stringify({ news, savedAt: Date.now() }));
+    }
+  } catch (e) {}
+
+  dalioMainState = {
+    news,
+    alerts,
+    updatedAt: new Date().toLocaleTimeString("zh-TW", { hour12: false }),
+    loading: false
+  };
+  if (btn) { btn.disabled = false; btn.innerText = "🔄 重抓最新動態"; }
+  renderDalioCard();
 }
 
 function renderCycleEvents() {
@@ -417,6 +582,7 @@ document.getElementById("guruArea").innerHTML = GURUS.map(g => `
 
 renderTopNav("GURU");
 loadMacroIndicators(false);
+fetchBridgewaterDynamic(false);
 </script>
 </body>
 </html>
