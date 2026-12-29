@@ -37,6 +37,11 @@
     background: #0f172a; border: 1px solid #f59e0b; border-radius: 10px;
     padding: 13px; margin: 12px 0;
   }
+  .whale-summary-zh {
+    background: #1e293b; border-left: 4px solid #fbbf24; border-radius: 6px;
+    padding: 10px 12px; margin-bottom: 12px; font-size: 0.86rem;
+    color: #e2e8f0; line-height: 1.65;
+  }
   .whale-badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   .whale-news-item {
     padding: 7px 0; border-bottom: 1px dashed #334155; font-size: 0.85rem; line-height: 1.45;
@@ -53,7 +58,7 @@
     display: flex; justify-content: space-between; align-items: center;
     flex-wrap: wrap; gap: 8px; font-weight: 800; margin-bottom: 6px;
   }
-  .alert-list { margin: 0; padding-left: 18px; font-size: 0.84rem; line-height: 1.55; }
+  .alert-list { margin: 0; padding-left: 18px; font-size: 0.84rem; line-height: 1.6; }
   .badge-changed {
     border-color: #fb923c !important;
     background: rgba(251, 146, 60, 0.22) !important;
@@ -92,7 +97,7 @@ const TRACKED_COINS = [
 const WHALE_POSITIONS = [
   { holder: "Strategy (原 MicroStrategy)", asset: "BTC", stance: "長期重倉加碼", note: "以公司債／募資持續累積比特幣，屬於極高信念型持倉。" },
   { holder: "貝萊德 BlackRock (IBIT / ETHA)", asset: "BTC / ETH", stance: "現貨 ETF 機構託管", note: "反映退休金、家族辦公室與合規資金的淨流入／流出節奏。" },
-  { holder: "Arthur Hayes (BitMEX 共同創辦人)", asset: "EETH / HYPE / UNI / VVV / ENA", stance: "波段反彈＋流動性佈局", note: "動態鏈上持倉與最新預測見上方即時區塊；長線關注聯準會擴表與 AI 泡沫風險。" },
+  { holder: "Arthur Hayes (BitMEX 共同創辦人)", asset: "EETH / HYPE / UNI / VVV / ENA", stance: "波段反彈＋流動性佈局", note: "【持倉與異動】自動追蹤公開鏈上地址與中文即時新聞，見上方動態摘要。【核心觀點】長線關注聯準會擴表與 AI 投資週期風險。" },
   { holder: "以太坊基金會與大型質押池", asset: "ETH", stance: "鎖倉／生態配置", note: "觀察驗證者排隊與 L2 手續費動能，作為網路價值參考。" },
   { holder: "Solana 生態財庫與創投基金", asset: "SOL", stance: "高波動成長配置", note: "解鎖時程與鏈上 DEX 交易量會放大漲跌幅度，適合設區間紀律。" }
 ];
@@ -114,6 +119,7 @@ let hayesLiveState = {
   news: [],
   alerts: [],
   changedSymbols: new Set(),
+  summaryZh: "",
   updatedAt: "",
   loading: false,
   soundEnabled: false
@@ -193,6 +199,34 @@ function sendDesktopAlert(title, body) {
   }
 }
 
+function fmtAmt(n) {
+  return n >= 1000 ? Math.round(n).toLocaleString() : n.toFixed(2);
+}
+
+function buildChineseNarrative(holdings, alerts, news) {
+  if (!holdings.length) {
+    return "【持倉摘要】目前暫未讀取到公開鏈上持倉資料，請稍後點擊右上角「重抓」。";
+  }
+  const totalUsd = holdings.reduce((acc, h) => acc + h.usd, 0);
+  const top3 = holdings.slice(0, 3)
+    .map(h => `${h.sym}（約 ${fmtAmt(h.amt)} 顆／$${Math.round(h.usd).toLocaleString()}）`)
+    .join("、");
+
+  const changeText = alerts.length
+    ? `本次比對上期快照共偵測到 <strong>${alerts.length} 項異動</strong>：${alerts.join("；")}。`
+    : "本次比對上期快照，主要公開錢包持倉與最新新聞標題暫無顯著變動。";
+
+  const newsLead = news.length
+    ? `【最新中文訊息】焦點標題為：「${news[0].title}」。`
+    : "【最新中文訊息】目前暫無新的中文新聞標題。";
+
+  return `
+    <div><strong>【即時持倉摘要】</strong>目前追蹤的 3 個公開地址合計估值約 <strong>$${Math.round(totalUsd).toLocaleString()}</strong>，前三大持倉為 ${top3}。</div>
+    <div style="margin-top:4px;"><strong>【持倉變更動態】</strong>${changeText}</div>
+    <div style="margin-top:4px;">${newsLead}</div>
+  `;
+}
+
 function detectHayesChanges(newHoldings, newNews) {
   let prev = null;
   try { prev = JSON.parse(localStorage.getItem(HAYES_SNAPSHOT_KEY) || "null"); } catch (e) {}
@@ -206,13 +240,14 @@ function detectHayesChanges(newHoldings, newNews) {
   newHoldings.forEach(h => {
     const old = prevMap.get(h.sym);
     if (!old) {
-      alerts.push(`🆕 新增持倉 ${h.sym}（約 $${Math.round(h.usd).toLocaleString()}）`);
+      alerts.push(`新增持倉 ${h.sym}（約 ${fmtAmt(h.amt)} 顆，價值 $${Math.round(h.usd).toLocaleString()}）`);
       changedSymbols.add(h.sym);
     } else if (old.amt > 0) {
       const diffPct = ((h.amt - old.amt) / old.amt) * 100;
       if (Math.abs(diffPct) >= CHANGE_THRESHOLD_PCT) {
-        const dir = diffPct > 0 ? "增加" : "減少";
-        alerts.push(`📊 ${h.sym} 數量${dir} ${diffPct > 0 ? "+" : ""}${diffPct.toFixed(1)}%`);
+        const dir = diffPct > 0 ? "加碼增加" : "減碼減少";
+        const diffAmt = h.amt - old.amt;
+        alerts.push(`${h.sym} ${dir} ${diffAmt > 0 ? "+" : ""}${fmtAmt(diffAmt)} 顆（${diffPct > 0 ? "+" : ""}${diffPct.toFixed(1)}%）`);
         changedSymbols.add(h.sym);
       }
     }
@@ -220,7 +255,7 @@ function detectHayesChanges(newHoldings, newNews) {
 
   prev.holdings.forEach(old => {
     if (!nextMap.has(old.sym)) {
-      alerts.push(`📤 移出/清倉 ${old.sym}`);
+      alerts.push(`移出／清倉 ${old.sym}（原持有約 ${fmtAmt(old.amt)} 顆）`);
       changedSymbols.add(old.sym);
     }
   });
@@ -228,7 +263,7 @@ function detectHayesChanges(newHoldings, newNews) {
   const prevTitles = new Set((prev.news || []).map(n => n.title));
   (newNews || []).forEach(n => {
     if (n.title && !prevTitles.has(n.title)) {
-      alerts.push(`📰 新預測/動態：${n.title}`);
+      alerts.push(`新中文預測／動態：${n.title}`);
     }
   });
 
@@ -245,6 +280,7 @@ function ackHayesAlerts() {
   } catch (e) {}
   hayesLiveState.alerts = [];
   hayesLiveState.changedSymbols = new Set();
+  hayesLiveState.summaryZh = buildChineseNarrative(hayesLiveState.holdings, [], hayesLiveState.news);
   renderTabContent();
 }
 
@@ -262,6 +298,7 @@ async function fetchArthurHayesDynamic(force = false) {
   hayesLiveState.loading = true;
   if (activeTab === "WHALES") renderTabContent();
 
+  // A. 動態聚合 3 個公開錢包即時 ERC-20 持倉（Ethplorer 免費公開 key）
   const tokenMap = new Map();
   await Promise.all(ARTHUR_WALLETS.map(async addr => {
     try {
@@ -284,9 +321,11 @@ async function fetchArthurHayesDynamic(force = false) {
 
   const holdings = Array.from(tokenMap.values()).sort((a, b) => b.usd - a.usd).slice(0, 10);
 
+  // B. 動態抓取 Arthur Hayes 最新「繁體中文」預測與動態新聞
   let news = [];
   try {
-    const rssUrl = "https://news.google.com/rss/search?q=" + encodeURIComponent('"Arthur Hayes" crypto OR bitcoin OR prediction') + "&hl=en-US&gl=US&ceid=US:en";
+    const q = '"Arthur Hayes" (比特幣 OR 預測 OR 持倉 OR 加密貨幣 OR 山寨幣)';
+    const rssUrl = "https://news.google.com/rss/search?q=" + encodeURIComponent(q) + "&hl=zh-TW&gl=TW&ceid=TW:zh-Hant";
     const nRes = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`);
     if (nRes.ok) {
       const nData = await nRes.json();
@@ -303,10 +342,10 @@ async function fetchArthurHayesDynamic(force = false) {
   hayesLiveState.news = news;
   hayesLiveState.alerts = diff.alerts;
   hayesLiveState.changedSymbols = diff.changedSymbols;
+  hayesLiveState.summaryZh = buildChineseNarrative(holdings, diff.alerts, news);
   hayesLiveState.updatedAt = new Date().toLocaleTimeString("zh-TW", { hour12: false });
   hayesLiveState.loading = false;
 
-  // 首次無基準時建立快照；有異動時保留提示等使用者按已讀
   let hasPrev = false;
   try { hasPrev = !!localStorage.getItem(HAYES_SNAPSHOT_KEY); } catch (e) {}
   if (!hasPrev && holdings.length > 0) {
@@ -377,14 +416,18 @@ function renderTabContent() {
         </div>`
       : "";
 
+    const summaryHtml = hayesLiveState.summaryZh
+      ? `<div class="whale-summary-zh">${hayesLiveState.summaryZh}</div>`
+      : "";
+
     const hayesHoldingsHtml = hayesLiveState.loading
-      ? `<span style="color:#94a3b8;">⏳ 正在動態讀取鏈上錢包與最新新聞...</span>`
+      ? `<span style="color:#94a3b8;">⏳ 正在動態讀取鏈上錢包與最新中文新聞...</span>`
       : (hayesLiveState.holdings.length
           ? hayesLiveState.holdings.map(h => {
               const isChg = hayesLiveState.changedSymbols.has(h.sym);
               return `<span class="badge ${isChg ? "badge-changed" : ""}" style="background:#1e293b; border:1px solid #475569; padding:5px 9px;">
                 <strong style="color:#fbbf24;">${h.sym}</strong>
-                ${h.amt >= 1000 ? Math.round(h.amt).toLocaleString() : h.amt.toFixed(2)}
+                ${fmtAmt(h.amt)}
                 （約 $${Math.round(h.usd).toLocaleString()}）
                 ${isChg ? `<span class="diff-tag">異動</span>` : ""}
               </span>`;
@@ -398,7 +441,7 @@ function renderTabContent() {
             <span style="color:#64748b; font-size:0.75rem; margin-left:6px;">${n.date}</span>
           </div>`
         ).join("")
-      : `<div class="cell-sub">目前無最新新聞標題</div>`;
+      : `<div class="cell-sub">目前無最新中文新聞標題</div>`;
 
     area.innerHTML = `
       <div class="card">
@@ -416,9 +459,10 @@ function renderTabContent() {
 
         <div class="whale-live-box">
           ${alertHtml}
+          ${summaryHtml}
           <div style="font-weight:800; color:#fbbf24; margin-bottom:8px;">⚡ Arthur Hayes 即時鏈上主要持倉（自動聚合 3 個公開地址）</div>
           <div class="whale-badge-row">${hayesHoldingsHtml}</div>
-          <div style="font-weight:700; color:#e2e8f0; font-size:0.88rem; margin:10px 0 4px 0;">📰 最新市場預測與動態（即時新聞）</div>
+          <div style="font-weight:700; color:#e2e8f0; font-size:0.88rem; margin:10px 0 4px 0;">📰 最新市場預測與動態（繁體中文即時新聞）</div>
           ${hayesNewsHtml}
         </div>
 
