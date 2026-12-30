@@ -21,8 +21,6 @@
   .sub-tab-btn:hover { color: #f8fafc; background: rgba(255,255,255,0.06); }
   .sub-tab-btn.active { background: #d97706; color: #fff; }
 
-  <!-- 🚨 全域 Arthur Hayes 異動提示（任何分頁刷新皆可見） -->
-<div id="globalHayesAlert"></div>
   /* 🎯 綜合操作建議卡 */
   .action-banner {
     background: linear-gradient(135deg, #17253b 0%, #0f172a 100%);
@@ -87,6 +85,50 @@
   }
   .disclaimer { font-size: 0.76rem; color: #94a3b8; margin-top: 8px; line-height: 1.5; }
 
+  /* 📊 新增：ETF 資金流 & 大戶即時買賣監控樣式 */
+  .flow-kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 10px; margin-bottom: 12px;
+  }
+  .flow-kpi {
+    background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px;
+  }
+  .flow-kpi .label { font-size: 0.78rem; color: #94a3b8; }
+  .flow-kpi .val { font-size: 1.25rem; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .flow-kpi .sub { font-size: 0.74rem; color: #cbd5e1; margin-top: 3px; }
+  .flow-bar-wrap {
+    height: 10px; background: #1e293b; border-radius: 999px; overflow: hidden;
+    display: flex; margin: 8px 0 4px 0; border: 1px solid #334155;
+  }
+  .flow-bar-buy { background: #22c55e; height: 100%; transition: width 0.3s; }
+  .flow-bar-sell { background: #ef4444; height: 100%; transition: width 0.3s; }
+  .flow-form {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    background: #0f172a; border: 1px dashed #334155; border-radius: 10px;
+    padding: 10px 12px; margin: 12px 0;
+  }
+  .flow-form input, .flow-form select {
+    background: #1e293b; color: #f8fafc; border: 1px solid #475569;
+    border-radius: 6px; padding: 6px 8px; font-size: 0.82rem;
+  }
+  .tape-list {
+    max-height: 220px; overflow-y: auto; background: #0f172a;
+    border: 1px solid #263349; border-radius: 8px; padding: 6px 10px; font-size: 0.8rem;
+  }
+  .tape-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 4px 0; border-bottom: 1px dashed #1e293b; font-variant-numeric: tabular-nums;
+  }
+  .tape-row:last-child { border-bottom: none; }
+  .signal-box {
+    background: linear-gradient(135deg, #162235 0%, #0f172a 100%);
+    border: 1px solid #475569; border-left: 5px solid #fbbf24;
+    border-radius: 10px; padding: 12px 14px; margin-bottom: 12px;
+    font-size: 0.86rem; line-height: 1.6;
+  }
+  .signal-box.bull { border-left-color: #4ade80; }
+  .signal-box.bear { border-left-color: #f87171; }
+
   /* 📰 確定消息面因素 */
   .news-panel { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px; margin-top: 14px; }
   .news-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid #334155; padding-bottom: 8px; margin-bottom: 10px; }
@@ -100,7 +142,7 @@
   .news-del { background: transparent; border: 1px solid #475569; color: #cbd5e1; border-radius: 5px; padding: 1px 6px; font-size: 0.72rem; cursor: pointer; }
   .news-del:hover { border-color: #f87171; color: #f87171; }
 
-  /* ⚡ Arthur Hayes 動態鏈上持倉與異動提示（新增） */
+  /* ⚡ Arthur Hayes 動態鏈上持倉與異動提示 */
   .whale-live-box {
     background: #0f172a; border: 1px solid #f59e0b; border-radius: 10px;
     padding: 13px; margin: 12px 0;
@@ -137,9 +179,13 @@
 <div class="container">
   <div id="topNavContainer"></div>
 
+  <!-- 🚨 全域 Arthur Hayes 異動提示（修正：移出 <style>，放在這裡任何分頁刷新皆可見） -->
+  <div id="globalHayesAlert"></div>
+
   <div class="crypto-top-bar">
     <div class="sub-tabs" id="subTabs">
       <button class="sub-tab-btn active" data-tab="QUOTE" onclick="switchTab('QUOTE')">📈 即時行情</button>
+      <button class="sub-tab-btn" data-tab="FLOW" onclick="switchTab('FLOW')">📊 ETF與大戶監控</button>
       <button class="sub-tab-btn" data-tab="FORECAST" onclick="switchTab('FORECAST')">🔮 未來價格預測</button>
       <button class="sub-tab-btn" data-tab="WHALES" onclick="switchTab('WHALES')">🐋 名人倉位</button>
       <button class="sub-tab-btn" data-tab="GRID" onclick="switchTab('GRID')">⚖️ 高拋低吸</button>
@@ -188,6 +234,7 @@
 <script>
 const CRYPTO_CACHE_KEY = "crypto_hub_cache_v2";
 const CRYPTO_NEWS_KEY = "crypto_catalysts_v1";
+const ETF_FLOW_KEY = "crypto_etf_flows_v1";
 
 const COINS = [
   { key: "BTC", pair: "BTCUSDT", name: "比特幣 Bitcoin",  color: "#f59e0b", cls: "btc", bullMult: 1.28, bullWindow: "2027 Q3 ～ 2028 Q1（減半週期參考）" },
@@ -216,7 +263,16 @@ const DEFAULT_CRYPTO_NEWS = {
   ]
 };
 
-/* ⚡ Arthur Hayes 動態追蹤設定（新增） */
+/* 📊 預設範例：ETF 每日淨流入／流出（單位：百萬美元 M），供你隨時更新覆蓋 */
+const DEFAULT_ETF_FLOWS = [
+  { date: "2026-12-23", asset: "BTC", issuer: "Total", netM: 112.4, note: "範例資料（請依 Farside/CoinGlass 更新）" },
+  { date: "2026-12-24", asset: "BTC", issuer: "Total", netM: -64.8, note: "範例資料" },
+  { date: "2026-12-26", asset: "BTC", issuer: "Total", netM: 185.2, note: "範例資料" },
+  { date: "2026-12-29", asset: "BTC", issuer: "Total", netM: 94.5,  note: "範例資料" },
+  { date: "2026-12-29", asset: "ETH", issuer: "Total", netM: 28.6,  note: "範例資料" }
+];
+
+/* ⚡ Arthur Hayes 動態追蹤設定 */
 const ARTHUR_WALLETS = [
   "0x6cd66DbdFe289ab83d7311B668ADA83A12447e21",
   "0x534a0076fb7c2b1f83fa21497429ad7ad3bd7587",
@@ -227,9 +283,18 @@ const CHANGE_THRESHOLD_PCT = 3;
 
 let cryptoState = { coins: {}, updatedAt: "" };
 let cryptoNewsState = null;
+let etfFlowsState = null;
 let activeTab = "QUOTE";
 let chartDays = 90;
 let isCryptoLoading = false;
+
+/* 📊 即時大戶買賣狀態 */
+let flowCoin = "BTCUSDT";
+let whaleMinUsd = 50000;
+let whaleTapeState = {
+  buyUsd: 0, sellUsd: 0, buyCnt: 0, sellCnt: 0,
+  trades: [], updatedAt: "", loading: false
+};
 
 let hayesLiveState = {
   holdings: [],
@@ -329,6 +394,97 @@ async function refreshCryptoData(force = true) {
   isCryptoLoading = false;
   if (btn) { btn.disabled = false; btn.innerText = "⚡ 立即重抓幣安"; }
   renderAll();
+}
+
+/* 📊 新增：ETF 資金流本地紀錄與統計 */
+function loadEtfFlows() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ETF_FLOW_KEY) || "null");
+    if (Array.isArray(raw)) { etfFlowsState = raw; return; }
+  } catch (e) {}
+  etfFlowsState = JSON.parse(JSON.stringify(DEFAULT_ETF_FLOWS));
+}
+function saveEtfFlows() {
+  try { localStorage.setItem(ETF_FLOW_KEY, JSON.stringify(etfFlowsState)); } catch (e) {}
+}
+function addEtfFlow() {
+  const date = document.getElementById("etfDate").value || new Date().toISOString().slice(0, 10);
+  const asset = document.getElementById("etfAsset").value;
+  const issuer = document.getElementById("etfIssuer").value;
+  const netM = Number(document.getElementById("etfNetM").value);
+  const note = document.getElementById("etfNote").value.trim();
+  if (isNaN(netM)) return;
+  if (!etfFlowsState) loadEtfFlows();
+  etfFlowsState.unshift({ date, asset, issuer, netM, note });
+  etfFlowsState.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  saveEtfFlows();
+  renderTabContent();
+}
+function removeEtfFlow(idx) {
+  if (!etfFlowsState) return;
+  etfFlowsState.splice(idx, 1);
+  saveEtfFlows();
+  renderTabContent();
+}
+function resetEtfFlows() {
+  etfFlowsState = JSON.parse(JSON.stringify(DEFAULT_ETF_FLOWS));
+  saveEtfFlows();
+  renderTabContent();
+}
+
+function calcEtfStats(asset) {
+  if (!etfFlowsState) loadEtfFlows();
+  const rows = etfFlowsState.filter(r => r.asset === asset).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  const latest = rows[0] ? rows[0].netM : 0;
+  const sum5 = rows.slice(0, 5).reduce((s, r) => s + Number(r.netM || 0), 0);
+  let streak = 0, streakDir = 0;
+  for (const r of rows) {
+    const dir = r.netM > 0 ? 1 : (r.netM < 0 ? -1 : 0);
+    if (streak === 0) { streakDir = dir; if (dir !== 0) streak = 1; }
+    else if (dir === streakDir) streak++;
+    else break;
+  }
+  return { rows, latest, sum5, streak, streakDir };
+}
+
+/* 📊 新增：幣安即時大戶主動買賣監控 (aggTrades) */
+async function fetchWhaleTape() {
+  if (whaleTapeState.loading) return;
+  whaleTapeState.loading = true;
+  if (activeTab === "FLOW") renderTabContent();
+
+  try {
+    const res = await fetch(`https://api.binance.com/api/v3/aggTrades?symbol=${flowCoin}&limit=1000`, { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      let buyUsd = 0, sellUsd = 0, buyCnt = 0, sellCnt = 0;
+      const big = [];
+      data.forEach(t => {
+        const p = Number(t.p), q = Number(t.q), usd = p * q;
+        if (usd >= whaleMinUsd) {
+          // m === true 代表買方是掛單方 (Maker)，即主動賣單砸盤 (Taker Sell)
+          const isSell = !!t.m;
+          if (isSell) { sellUsd += usd; sellCnt++; }
+          else { buyUsd += usd; buyCnt++; }
+          big.push({
+            price: p, qty: q, usd, isSell,
+            time: new Date(t.T).toLocaleTimeString("zh-TW", { hour12: false })
+          });
+        }
+      });
+      whaleTapeState = {
+        buyUsd, sellUsd, buyCnt, sellCnt,
+        trades: big.reverse().slice(0, 40),
+        updatedAt: new Date().toLocaleTimeString("zh-TW", { hour12: false }),
+        loading: false
+      };
+    } else {
+      whaleTapeState.loading = false;
+    }
+  } catch (e) {
+    whaleTapeState.loading = false;
+  }
+  if (activeTab === "FLOW") renderTabContent();
 }
 
 /* ⚡ Arthur Hayes 動態讀取與異動偵測函式 */
@@ -434,6 +590,7 @@ function ackHayesAlerts() {
   hayesLiveState.alerts = [];
   hayesLiveState.changedSymbols = new Set();
   hayesLiveState.summaryZh = buildChineseNarrative(hayesLiveState.holdings, [], hayesLiveState.news);
+  renderGlobalHayesAlert();
   if (activeTab === "WHALES") renderTabContent();
 }
 
@@ -509,6 +666,7 @@ async function fetchArthurHayesDynamic(force = false) {
     sendDesktopAlert("Arthur Hayes 持倉／預測異動", diff.alerts[0]);
   }
 
+  renderGlobalHayesAlert();
   if (activeTab === "WHALES") renderTabContent();
 }
 
@@ -578,6 +736,9 @@ function renderActionBanner() {
 function switchTab(tab) {
   activeTab = tab;
   document.querySelectorAll(".sub-tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  if (tab === "FLOW" && !whaleTapeState.updatedAt && !whaleTapeState.loading) {
+    fetchWhaleTape();
+  }
   renderTabContent();
 }
 
@@ -665,6 +826,7 @@ function calcTightRange(d, days, maxDown, maxUp) {
 
 function renderTabContent() {
   const area = document.getElementById("tabContent");
+
   if (activeTab === "QUOTE") {
     area.innerHTML = `
       <div class="card">
@@ -682,6 +844,152 @@ function renderTabContent() {
         </div>
       </div>`;
     drawAllCryptoCharts();
+    return;
+  }
+
+  /* 📊 新增：ETF 資金流 & 幣安即時大戶買賣監控分頁 */
+  if (activeTab === "FLOW") {
+    if (!etfFlowsState) loadEtfFlows();
+    const btcS = calcEtfStats("BTC");
+    const ethS = calcEtfStats("ETH");
+    const totalWhale = whaleTapeState.buyUsd + whaleTapeState.sellUsd;
+    const buyPct = totalWhale > 0 ? Math.round((whaleTapeState.buyUsd / totalWhale) * 100) : 50;
+    const sellPct = 100 - buyPct;
+    const netWhale = whaleTapeState.buyUsd - whaleTapeState.sellUsd;
+    const btcFunding = cryptoState.coins.BTC?.fundingPct;
+
+    let sigCls = "", sigTitle = "🟡 中性觀察：資金面與大戶多空拉鋸";
+    let sigDesc = "目前指標未出現明顯共振，維持原有箱體／定投節奏，不急著加槓桿。";
+    if (btcS.sum5 > 0 && netWhale > 0 && (btcFunding == null || btcFunding < 0.03)) {
+      sigCls = "bull";
+      sigTitle = "🟢 偏多共振：ETF 淨流入＋大戶主動承接";
+      sigDesc = "近 5 筆 ETF 紀錄偏淨流入，且幣安即時大單主動買盤佔優、資金費率未過熱，籌碼結構較健康。";
+    } else if (btcS.sum5 < 0 && netWhale < 0) {
+      sigCls = "bear";
+      sigTitle = "🔴 偏空警戒：ETF 淨流出＋大戶主動賣出";
+      sigDesc = "機構端與即時大單同步偏流出，短線反彈容易遇到解套賣壓，建議降低槓桿或等落底訊號。";
+    }
+
+    const fmtM = v => `${v > 0 ? "+" : ""}${v.toFixed(1)}M`;
+    const colorM = v => v > 0 ? "#4ade80" : (v < 0 ? "#f87171" : "#cbd5e1");
+    const streakTxt = s => s.streak === 0 ? "無連續" : `連續 ${s.streak} 筆${s.streakDir > 0 ? "淨流入" : "淨流出"}`;
+
+    area.innerHTML = `
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+          <h2 style="margin:0; border:none; padding:0;">📊 現貨 ETF 資金流 ＆ 幣安大戶即時買賣</h2>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <a class="btn" style="padding:5px 10px; font-size:0.78rem; background:#334155; text-decoration:none; color:#f8fafc;" href="https://www.coinglass.com/bitcoin-etf" target="_blank" rel="noopener noreferrer">↗ CoinGlass ETF</a>
+            <a class="btn" style="padding:5px 10px; font-size:0.78rem; background:#334155; text-decoration:none; color:#f8fafc;" href="https://farside.co.uk/btc/" target="_blank" rel="noopener noreferrer">↗ Farside BTC</a>
+            <button class="btn btn-amber" style="padding:5px 10px; font-size:0.78rem;" onclick="fetchWhaleTape()">⚡ 重抓即時大戶成交 ${whaleTapeState.updatedAt ? `(${whaleTapeState.updatedAt})` : ""}</button>
+          </div>
+        </div>
+
+        <div class="signal-box ${sigCls}">
+          <div style="font-weight:800; font-size:0.95rem; margin-bottom:3px;">${sigTitle}</div>
+          <div style="color:#cbd5e1;">${sigDesc}</div>
+        </div>
+
+        <div class="flow-kpi-grid">
+          <div class="flow-kpi">
+            <div class="label">BTC ETF 最新單日淨流</div>
+            <div class="val" style="color:${colorM(btcS.latest)};">${fmtM(btcS.latest)}</div>
+            <div class="sub">${streakTxt(btcS)}</div>
+          </div>
+          <div class="flow-kpi">
+            <div class="label">BTC ETF 近 5 筆累計</div>
+            <div class="val" style="color:${colorM(btcS.sum5)};">${fmtM(btcS.sum5)}</div>
+            <div class="sub">單位：百萬美元 (M)</div>
+          </div>
+          <div class="flow-kpi">
+            <div class="label">ETH ETF 最新單日淨流</div>
+            <div class="val" style="color:${colorM(ethS.latest)};">${fmtM(ethS.latest)}</div>
+            <div class="sub">近 5 筆：${fmtM(ethS.sum5)}</div>
+          </div>
+          <div class="flow-kpi">
+            <div class="label">幣安即時大單淨額 (${flowCoin.replace("USDT","")})</div>
+            <div class="val" style="color:${colorM(netWhale)};">${netWhale >= 0 ? "+" : ""}$${Math.round(netWhale).toLocaleString()}</div>
+            <div class="sub">買 ${whaleTapeState.buyCnt} 筆 vs 賣 ${whaleTapeState.sellCnt} 筆</div>
+          </div>
+        </div>
+
+        <div style="background:#0f172a; border:1px solid #263349; border-radius:10px; padding:12px; margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <strong style="color:#fbbf24; font-size:0.92rem;">🐋 幣安即時大戶主動買賣盤（最近 1,000 筆逐筆成交）</strong>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-size:0.8rem;">
+              <select style="background:#1e293b; color:#f8fafc; border:1px solid #475569; border-radius:6px; padding:4px 6px;" onchange="flowCoin=this.value; fetchWhaleTape();">
+                <option value="BTCUSDT" ${flowCoin==="BTCUSDT"?"selected":""}>BTCUSDT</option>
+                <option value="ETHUSDT" ${flowCoin==="ETHUSDT"?"selected":""}>ETHUSDT</option>
+                <option value="SOLUSDT" ${flowCoin==="SOLUSDT"?"selected":""}>SOLUSDT</option>
+              </select>
+              <select style="background:#1e293b; color:#f8fafc; border:1px solid #475569; border-radius:6px; padding:4px 6px;" onchange="whaleMinUsd=Number(this.value); fetchWhaleTape();">
+                <option value="20000" ${whaleMinUsd===20000?"selected":""}>門檻 ≥ $20K</option>
+                <option value="50000" ${whaleMinUsd===50000?"selected":""}>門檻 ≥ $50K</option>
+                <option value="100000" ${whaleMinUsd===100000?"selected":""}>門檻 ≥ $100K</option>
+                <option value="250000" ${whaleMinUsd===250000?"selected":""}>門檻 ≥ $250K</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flow-bar-wrap">
+            <div class="flow-bar-buy" style="width:${buyPct}%;"></div>
+            <div class="flow-bar-sell" style="width:${sellPct}%;"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:0.78rem; margin-bottom:8px;">
+            <span class="green-text">主動買進：$${Math.round(whaleTapeState.buyUsd).toLocaleString()} (${buyPct}%)</span>
+            <span class="red-text">主動賣出：$${Math.round(whaleTapeState.sellUsd).toLocaleString()} (${sellPct}%)</span>
+          </div>
+
+          <div class="tape-list">
+            ${whaleTapeState.loading
+              ? `<div style="color:#94a3b8; padding:10px 0;">⏳ 正在抓取幣安最新逐筆成交...</div>`
+              : (whaleTapeState.trades.length
+                  ? whaleTapeState.trades.map(t => `
+                      <div class="tape-row">
+                        <span style="color:#94a3b8; width:72px;">${t.time}</span>
+                        <span class="${t.isSell ? "red-text" : "green-text"}" style="font-weight:700; width:78px;">${t.isSell ? "🔴 大單賣出" : "🟢 大單買進"}</span>
+                        <span style="color:#f8fafc;">${fmtUsd(t.price)}</span>
+                        <span style="color:#cbd5e1;">${t.qty.toFixed(3)} ${flowCoin.replace("USDT","")}</span>
+                        <span style="color:${t.isSell ? "#fca5a5" : "#86efac"}; font-weight:700;">$${Math.round(t.usd).toLocaleString()}</span>
+                      </div>`).join("")
+                  : `<div style="color:#94a3b8; padding:10px 0;">這 1,000 筆內無超過門檻的大單，可調低門檻或點擊重抓。</div>`)}
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <strong style="color:#e2e8f0; font-size:0.92rem;">🏦 每日現貨 ETF 淨流入／流出紀錄（手動快速登記，存在本地）</strong>
+          <button class="btn" style="padding:3px 9px; font-size:0.75rem; background:#334155;" onclick="resetEtfFlows()">↺ 還原範例</button>
+        </div>
+        <div class="flow-form">
+          <input type="date" id="etfDate" value="${new Date().toISOString().slice(0,10)}">
+          <select id="etfAsset"><option value="BTC">BTC</option><option value="ETH">ETH</option></select>
+          <select id="etfIssuer">
+            <option value="Total">全體合計</option>
+            <option value="IBIT">BlackRock (IBIT)</option>
+            <option value="FBTC">Fidelity (FBTC)</option>
+            <option value="GBTC">Grayscale (GBTC)</option>
+            <option value="ETHA">BlackRock (ETHA)</option>
+          </select>
+          <input type="number" step="0.1" id="etfNetM" placeholder="淨流 (M美元, 負=流出)" style="width:170px;">
+          <input type="text" id="etfNote" placeholder="備註（選填）" style="flex:1; min-width:140px;">
+          <button class="btn btn-green" onclick="addEtfFlow()">＋ 記錄</button>
+        </div>
+        <table>
+          <thead><tr><th>日期</th><th>幣種</th><th>發行商</th><th class="num-col">淨流入/流出 (M USD)</th><th>備註</th><th></th></tr></thead>
+          <tbody>
+            ${etfFlowsState.map((r, i) => `
+              <tr>
+                <td>${r.date}</td>
+                <td><span class="badge">${r.asset}</span></td>
+                <td>${r.issuer}</td>
+                <td class="num-col" style="color:${colorM(r.netM)}; font-weight:700;">${fmtM(Number(r.netM))}</td>
+                <td class="cell-sub">${r.note || "-"}</td>
+                <td style="text-align:right;"><button class="news-del" onclick="removeEtfFlow(${i})">刪除</button></td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+        <div class="disclaimer">※ 免費公開前端無法直連 CoinGlass 付費 ETF API，故 ETF 數據採「每日收盤後手動輸入＋快捷連結」；大戶主動買賣則直連幣安公開 API。兩者皆屬輔助濾網，建議搭配 90 日位階與資金費率判讀。</div>
+      </div>`;
     return;
   }
 
@@ -849,15 +1157,7 @@ function resetCryptoNews() {
   renderCryptoNews();
 }
 
-function renderAll() {
-  renderGlobalHayesAlert();
-  renderActionBanner();
-  renderTickers();
-  renderTabContent();
-  renderCryptoNews();  
-}
-
-  function renderGlobalHayesAlert() {
+function renderGlobalHayesAlert() {
   const el = document.getElementById("globalHayesAlert");
   if (!el) return;
   if (!hayesLiveState.alerts.length) {
@@ -870,7 +1170,7 @@ function renderAll() {
         <span>🚨 Arthur Hayes 倉位／預測有異動（${hayesLiveState.alerts.length} 項）</span>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button class="btn" style="padding:4px 10px; font-size:0.76rem; background:#334155; color:#fff;" onclick="switchTab('WHALES')">🐋 前往查看明細</button>
-          <button class="btn" style="padding:4px 10px; font-size:0.76rem; background:#ea580c; color:#fff;" onclick="ackHayesAlerts(); renderGlobalHayesAlert();">✅ 標記已讀</button>
+          <button class="btn" style="padding:4px 10px; font-size:0.76rem; background:#ea580c; color:#fff;" onclick="ackHayesAlerts()">✅ 標記已讀</button>
         </div>
       </div>
       <ul class="alert-list">${hayesLiveState.alerts.map(a => `<li>${a}</li>`).join("")}</ul>
@@ -878,13 +1178,22 @@ function renderAll() {
   `;
 }
 
+function renderAll() {
+  renderGlobalHayesAlert();
+  renderActionBanner();
+  renderTickers();
+  renderTabContent();
+  renderCryptoNews();
+}
+
 window.addEventListener("resize", () => { if (activeTab === "QUOTE") drawAllCryptoCharts(); });
 renderTopNav("CRYPTO");
 loadCryptoCache();
 loadCryptoNews();
+loadEtfFlows();
 renderAll();
-refreshCryptoData(true); // F5 進入／重整就自動更新幣安行情、K線與資金費率
-fetchArthurHayesDynamic(true); // F5 刷新網頁立刻背景抓取並比對異動
+refreshCryptoData(true);
+fetchArthurHayesDynamic(true);
 </script>
 </body>
 </html>
