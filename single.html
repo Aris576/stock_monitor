@@ -135,7 +135,7 @@
   <!-- ⭐ 我的最愛專區 -->
   <div class="fav-panel">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-      <strong style="color:#fbbf24;">⭐ 我的最愛專區（點擊直接觀看深度診斷）</strong>
+      <strong style="color:#fbbf24;">⭐ 我的最愛專區（點擊直接重抓最新診斷）</strong>
       <span id="dirStatusHint" style="font-size:0.78rem; color:#94a3b8;">正在載入全台股代號庫...</span>
     </div>
     <div id="favChips" class="fav-chips"></div>
@@ -153,7 +153,7 @@
         <div id="nameSuggestions" class="suggest-dropdown"></div>
       </div>
     </div>
-    <button class="btn btn-purple" onclick="runDiag('', '', '', false)">🔍 查詢</button>
+    <button class="btn btn-purple" onclick="runDiag('', '', '', true)">🔍 查詢</button>
     <button class="btn" style="background:#334155;" onclick="runDiag('', '', '', true)">🔄 強制重抓</button>
   </div>
 
@@ -161,8 +161,8 @@
 </div>
 
 <script>
-const SINGLE_CACHE_TTL = 30 * 60 * 1000; // 30 分鐘快取：切換秒開
-const INTEL_CACHE_TTL  = 15 * 60 * 1000; // 15 分鐘新聞／法人／營收快取
+const SINGLE_CACHE_TTL = 30 * 60 * 1000;
+const INTEL_CACHE_TTL  = 15 * 60 * 1000;
 
 let currentStock = null;
 let searchDir = [...BUILTIN_SEARCH_DIR];
@@ -179,6 +179,15 @@ const suggestState = {
   code: { items: [], idx: -1, composing: false },
   name: { items: [], idx: -1, composing: false }
 };
+
+function isReloadNavigation() {
+  try {
+    const navEntries = performance.getEntriesByType?.("navigation");
+    if (navEntries && navEntries.length > 0 && navEntries[0].type === "reload") return true;
+    if (performance.navigation && performance.navigation.type === 1) return true;
+  } catch (e) {}
+  return false;
+}
 
 function bindSearchField(kind, inputEl, sugEl) {
   const st = suggestState[kind];
@@ -202,7 +211,7 @@ function bindSearchField(kind, inputEl, sugEl) {
       e.preventDefault();
       if (st.idx >= 0 && st.items[st.idx]) { const hit = st.items[st.idx]; pickSuggested(hit.symbol, hit.name); }
       else if (st.items.length === 1) { pickSuggested(st.items[0].symbol, st.items[0].name); }
-      else { hideAllSuggests(); runDiag("", "", kind, false); }
+      else { hideAllSuggests(); runDiag("", "", kind, true); }
     } else if (e.key === "Escape") { hideAllSuggests(); }
   });
 }
@@ -249,7 +258,7 @@ function triggerDualSearch(kind) {
   if (!matches.length) {
     sugEl.innerHTML = kind === "code"
       ? `<div class="suggest-item" onmousedown="pickSuggested('${q}','')"><div><span class="suggest-code">${q}</span><span class="suggest-name">直接查詢此代號</span></div><span class="suggest-tag">Enter 查詢</span></div>`
-      : `<div class="suggest-item" onmousedown="hideAllSuggests();runDiag('','','name',false);"><div><span class="suggest-name">找不到「${raw}」相關股名</span></div><span class="suggest-tag">請換關鍵字</span></div>`;
+      : `<div class="suggest-item" onmousedown="hideAllSuggests();runDiag('','','name',true);"><div><span class="suggest-name">找不到「${raw}」相關股名</span></div><span class="suggest-tag">請換關鍵字</span></div>`;
     sugEl.style.display = "block";
     return;
   }
@@ -273,7 +282,7 @@ function pickSuggested(symbol, name) {
   codeInputEl.value = symbol.replace(/\.TWO?$/, "");
   nameInputEl.value = name || "";
   hideAllSuggests();
-  runDiag(name, symbol, "", false);
+  runDiag(name, symbol, "", true);
 }
 
 document.addEventListener("click", (e) => {
@@ -292,7 +301,7 @@ function renderFavBar() {
   const favs = getFavorites();
   const curSym = currentStock?.symbol || "";
   document.getElementById("favChips").innerHTML = favs.map(f => `
-    <div class="fav-chip ${curSym === f.symbol ? "active" : ""}" onclick="loadSymbol('${f.symbol}','${f.name}')">
+    <div class="fav-chip ${curSym === f.symbol ? "active" : ""}" onclick="loadSymbol('${f.symbol}','${f.name}', true)">
       <strong style="color:#fbbf24;">★ ${f.symbol.replace(/\.TWO?$/, "")}</strong>
       <span>${f.name}</span>
       <span style="color:#94a3b8; font-size:0.78rem;" onclick="event.stopPropagation();toggleFavoriteStock('${f.symbol}','${f.name}');renderFavBar();renderDiag();">✕</span>
@@ -300,10 +309,10 @@ function renderFavBar() {
   `).join("");
 }
 
-async function loadSymbol(sym, presetName) {
+async function loadSymbol(sym, presetName, forceRefresh = true, reasonLabel = "") {
   codeInputEl.value = sym.replace(/\.TWO?$/, "");
   nameInputEl.value = presetName || "";
-  await runDiag(presetName, sym, "", false);
+  await runDiag(presetName, sym, "", forceRefresh, reasonLabel);
 }
 
 function withTimeout(promise, ms = 2200) {
@@ -492,7 +501,7 @@ async function fetchTwLatestRevenue(bare) {
   return { label: `${last.revenue_year}/${String(last.revenue_month).padStart(2, "0")}`, revBillion, yoy };
 }
 
-async function runDiag(presetName = "", explicitSymbol = "", preferKind = "", forceRefresh = false) {
+async function runDiag(presetName = "", explicitSymbol = "", preferKind = "", forceRefresh = true, reasonLabel = "") {
   let raw = (explicitSymbol || "").trim().toUpperCase();
   if (!raw) {
     const codeVal = codeInputEl.value.trim().toUpperCase();
@@ -520,10 +529,10 @@ async function runDiag(presetName = "", explicitSymbol = "", preferKind = "", fo
   const isTw = raw.endsWith(".TW") || raw.endsWith(".TWO");
   const bare = raw.replace(/\.TWO?$/, "");
 
-  // 1. 命中 30 分鐘快取直接秒開（除非點強制重抓）
   let cachedObj = null;
   try { cachedObj = JSON.parse(localStorage.getItem(cacheKey) || "null"); } catch (e) {}
 
+  // 1. 只有 forceRefresh=false 且快取未過期時才略過抓取；切換最愛、點查詢、F5 都會直接重抓
   if (!forceRefresh && cachedObj && cachedObj.data?.series && (Date.now() - cachedObj.ts < SINGLE_CACHE_TTL)) {
     currentStock = { ...cachedObj.data, cacheLabel: `快取 ${new Date(cachedObj.ts).toLocaleTimeString("zh-TW", { hour12: false })}` };
     codeInputEl.value = bare;
@@ -533,9 +542,11 @@ async function runDiag(presetName = "", explicitSymbol = "", preferKind = "", fo
     return;
   }
 
-  // 若有舊快取先秒開，背景再更新
-  if (cachedObj?.data?.series && !forceRefresh) {
-    currentStock = { ...cachedObj.data, cacheLabel: "背景更新中..." };
+  // 若有舊快取先秒開，同時背景立即重抓最新數據
+  if (cachedObj?.data?.series) {
+    currentStock = { ...cachedObj.data, cacheLabel: `⏳ ${reasonLabel || "自動重抓"}中...` };
+    codeInputEl.value = bare;
+    nameInputEl.value = currentStock.name;
     renderFavBar();
     renderDiag();
   } else {
@@ -550,7 +561,12 @@ async function runDiag(presetName = "", explicitSymbol = "", preferKind = "", fo
 
   if (mySeq !== diagSeq) return;
   if (!series) {
-    document.getElementById("diagResult").innerHTML = `<div class="card">⚠️ 找不到代號 <strong>${raw}</strong>，請確認代號或點「🔄 強制重抓」。</div>`;
+    if (!cachedObj?.data?.series) {
+      document.getElementById("diagResult").innerHTML = `<div class="card">⚠️ 找不到代號 <strong>${raw}</strong>，請確認代號或點「🔄 強制重抓」。</div>`;
+    } else {
+      currentStock.cacheLabel = "⚠️ 本次重抓逾時（暫顯示舊快取）";
+      renderDiag();
+    }
     return;
   }
 
@@ -560,14 +576,14 @@ async function runDiag(presetName = "", explicitSymbol = "", preferKind = "", fo
   codeInputEl.value = bare;
   nameInputEl.value = name;
 
-  const prevIntelFresh = !forceRefresh && cachedObj?.intelTs && (Date.now() - cachedObj.intelTs < INTEL_CACHE_TTL);
+  const prefixLabel = reasonLabel || "即時";
   currentStock = {
     symbol: raw, name, isTw, series,
     peRaw: peRaw || cachedObj?.data?.peRaw || null,
-    intel: prevIntelFresh ? cachedObj.data.intel : { items: [], bull: 0, bear: 0, flat: 0, net: 0, overallLabel: "⏳ 訊息同步中...", overallCls: "sent-flat" },
-    inst: prevIntelFresh ? cachedObj.data.inst : (cachedObj?.data?.inst || null),
-    rev:  prevIntelFresh ? cachedObj.data.rev  : (cachedObj?.data?.rev  || null),
-    cacheLabel: `即時 ${new Date().toLocaleTimeString("zh-TW", { hour12: false })}`
+    intel: { items: [], bull: 0, bear: 0, flat: 0, net: 0, overallLabel: "⏳ 訊息同步中...", overallCls: "sent-flat" },
+    inst: cachedObj?.data?.inst || null,
+    rev:  cachedObj?.data?.rev  || null,
+    cacheLabel: `${prefixLabel} ${new Date().toLocaleTimeString("zh-TW", { hour12: false })}`
   };
   renderFavBar();
   renderDiag();
@@ -576,35 +592,33 @@ async function runDiag(presetName = "", explicitSymbol = "", preferKind = "", fo
     try {
       localStorage.setItem(cacheKey, JSON.stringify({
         ts: Date.now(),
-        intelTs: intelTsOverride || cachedObj?.intelTs || 0,
+        intelTs: intelTsOverride || Date.now(),
         data: currentStock
       }));
     } catch (e) {}
   };
   saveBaseCache();
 
-  // 3. 慢 API 不阻塞首屏；15 分鐘內已抓過就跳過
-  if (!prevIntelFresh) {
-    const tasks = [fetchStockNewsIntel(bare, name, isTw).then(intel => {
+  // 3. 慢 API（新聞、法人、營收）一併背景重抓
+  const tasks = [fetchStockNewsIntel(bare, name, isTw).then(intel => {
+    if (mySeq !== diagSeq || !currentStock || currentStock.symbol !== raw) return;
+    currentStock.intel = intel;
+  })];
+  if (isTw) {
+    tasks.push(fetchTwInstFlow(bare).then(inst => {
       if (mySeq !== diagSeq || !currentStock || currentStock.symbol !== raw) return;
-      currentStock.intel = intel;
-    })];
-    if (isTw) {
-      tasks.push(fetchTwInstFlow(bare).then(inst => {
-        if (mySeq !== diagSeq || !currentStock || currentStock.symbol !== raw) return;
-        if (inst) currentStock.inst = inst;
-      }));
-      tasks.push(fetchTwLatestRevenue(bare).then(rev => {
-        if (mySeq !== diagSeq || !currentStock || currentStock.symbol !== raw) return;
-        if (rev) currentStock.rev = rev;
-      }));
-    }
-    Promise.allSettled(tasks).then(() => {
+      if (inst) currentStock.inst = inst;
+    }));
+    tasks.push(fetchTwLatestRevenue(bare).then(rev => {
       if (mySeq !== diagSeq || !currentStock || currentStock.symbol !== raw) return;
-      renderDiag();
-      saveBaseCache(Date.now());
-    });
+      if (rev) currentStock.rev = rev;
+    }));
   }
+  Promise.allSettled(tasks).then(() => {
+    if (mySeq !== diagSeq || !currentStock || currentStock.symbol !== raw) return;
+    renderDiag();
+    saveBaseCache(Date.now());
+  });
 }
 
 function calcBox(highs, lows, curr, days) {
@@ -753,7 +767,8 @@ getSmartSearchDirectory().then(list => {
 const params = new URLSearchParams(location.search);
 const initSym = params.get("s") || (getFavorites()[0]?.symbol || "6282.TW");
 const initName = params.get("n") || "";
-loadSymbol(initSym, initName);
+const isF5 = isReloadNavigation();
+loadSymbol(initSym, initName, true, isF5 ? "F5 重抓" : "即時");
 </script>
 </body>
 </html>
