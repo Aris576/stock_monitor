@@ -101,6 +101,27 @@
     padding: 12px 14px; margin-top: 12px; font-size: 0.86rem; line-height: 1.65;
   }
 
+  /* ⚡ 正二 / 反一 戰術指標判讀卡片（新增） */
+  .lev-tactic-card {
+    background: linear-gradient(135deg, #171f33 0%, #0f172a 100%);
+    border: 1px solid rgba(168, 85, 247, 0.5);
+    border-radius: 12px; padding: 14px; margin-bottom: 14px;
+  }
+  .lev-tactic-card h2 {
+    font-size: 1.02rem; margin: 0 0 10px 0; color: #c084fc;
+    border-bottom: 1px solid #334155; padding-bottom: 8px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+  }
+  .lev-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+  .lev-box { background: #162032; border: 1px solid #334155; border-radius: 9px; padding: 12px; font-size: 0.85rem; line-height: 1.6; }
+  .lev-box.pos2 { border-left: 4px solid #38bdf8; }
+  .lev-box.inv1 { border-left: 4px solid #f59e0b; }
+  .lev-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.76rem; font-weight: 800; margin-bottom: 6px; }
+  .lev-go   { background: rgba(74, 222, 128, 0.18); color: #4ade80; border: 1px solid #4ade80; }
+  .lev-warn { background: rgba(251, 191, 36, 0.18); color: #fbbf24; border: 1px solid #fbbf24; }
+  .lev-stop { background: rgba(248, 113, 113, 0.18); color: #f87171; border: 1px solid #f87171; }
+  .lev-wait { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid #64748b; }
+
   /* 訊號分類篩選列與群組標題 */
   .sig-filter-bar { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
   .sig-filter-btn {
@@ -584,6 +605,68 @@ function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
   };
 }
 
+/* ⚡ 新增：20% 專區延伸 — 0050 正二 (00631L) / 反一 (00632R) 戰術指標判讀 */
+function buildLevTacticHtml(c, m) {
+  if (m !== "TW") return "";
+  const macroScore = twMacroState?.score ?? 39;
+
+  // 正二 (00631L) 判斷邏輯
+  let p2Cls = "lev-wait", p2Tag = "⏳ 觀望（維持 0050 原型）", p2Desc = "";
+  if (c.right80Active || (c.sop && c.sop.standardSetupOk)) {
+    p2Cls = "lev-go";
+    p2Tag = "🔥 適合評估切入正二（右側轉強）";
+    p2Desc = `急跌後已出現止跌確認訊號（站穩 5MA 或破底翻），可將 20% 急跌預備金中的 <strong>30%～50%</strong> 改用正二放大反彈斜率，反彈回前高 <strong>${c.sellHigh}</strong> 或季線正乖離過熱時分批換回 0050。`;
+  } else if (c.left20Active || macroScore <= 22) {
+    p2Cls = "lev-warn";
+    p2Tag = "🟡 低檔觀察區（等待右側訊號）";
+    p2Desc = `目前處於超跌或景氣低檔（燈號 ${macroScore} 分 / 回檔 ${c.ddPct}%），先用原型 0050 左側試單即可；等連續 2 日站穩 5MA（${c.ma5}）再評估正二，避免接刀吃雙倍波動。`;
+  } else if (c.bias60 >= 10 || macroScore >= 38) {
+    p2Cls = "lev-stop";
+    p2Tag = "🔴 嚴禁追高正二（高檔過熱）";
+    p2Desc = `目前季線正乖離 <strong>${c.bias60 > 0 ? "+" : ""}${c.bias60}%</strong>、景氣燈號 <strong>${macroScore} 分</strong>，處於高熱風險區；此時追高正二一旦遇利空將承受雙倍跌幅，建議續抱原型或逢高鎖利。`;
+  } else {
+    p2Desc = `大盤尚未出現明確 -15% 急跌或藍燈築底訊號（目前回檔 ${c.ddPct}%、季線乖離 ${c.bias60}%），震盪盤抱正二易有耗損，維持 0050 核心與 20% 現金待命即可。`;
+  }
+
+  // 反一 (00632R) 判斷邏輯
+  let i1Cls = "lev-wait", i1Tag = "⚪ 無須避險（留現金更省成本）", i1Desc = "";
+  if (c.ddPct <= -12 || c.rsi <= 30) {
+    i1Cls = "lev-stop";
+    i1Tag = "🔴 不建議追空買反一（已急跌超賣）";
+    i1Desc = `波段已回檔 <strong>${c.ddPct}%</strong>、RSI 來到 <strong>${c.rsi}</strong>，隨時可能出現急彈；此時買反一極易被雙巴嘎空。`;
+  } else if ((c.pos240 >= 80 && c.curr < c.ma60) || c.bias60 >= 12) {
+    i1Cls = "lev-warn";
+    i1Tag = "🟠 可評估短線避險（高檔過熱／轉弱）";
+    i1Desc = `目前年度水位 <strong>${c.pos240}%</strong>、季線乖離 <strong>+${c.bias60}%</strong>；若不想賣掉核心 0050 且預期未來 1～4 週有重大利空，可小比例（核心市值 <strong>10%～20%</strong>）短打反一鎖利，<strong>切勿長抱</strong>。`;
+  } else {
+    i1Desc = `反一具轉倉與內扣耗損，常態震盪期不建議持有；若想防禦風險，直接「減碼 30% 波段池、守住 20% 現金預備金」會比買反一更划算。`;
+  }
+
+  return `
+    <div class="lev-tactic-card">
+      <h2>
+        <span>⚡ 20% 專區延伸｜0050 正二 (00631L) ／ 反一 (00632R) 戰術指標判讀</span>
+        <span class="badge">連動景氣燈號 (${macroScore}分) ＋ 大盤位階</span>
+      </h2>
+      <div class="lev-grid">
+        <div class="lev-box pos2">
+          <div style="font-weight:800; color:#38bdf8; margin-bottom:4px;">📈 台灣50正2（00631L）— 波段加速器</div>
+          <div><span class="lev-pill ${p2Cls}">${p2Tag}</span></div>
+          <div style="color:#cbd5e1;">${p2Desc}</div>
+        </div>
+        <div class="lev-box inv1">
+          <div style="font-weight:800; color:#fbbf24; margin-bottom:4px;">🛡️ 台灣50反1（00632R）— 短線保險單</div>
+          <div><span class="lev-pill ${i1Cls}">${i1Tag}</span></div>
+          <div style="color:#cbd5e1;">${i1Desc}</div>
+        </div>
+      </div>
+      <div style="font-size:0.74rem; color:#94a3b8; margin-top:8px;">
+        ※ 提醒：槓桿與反向 ETF 為「單日報酬」設計，僅供短期波段或避險使用，不適合替代核心 0050 長期定期定額。
+      </div>
+    </div>
+  `;
+}
+
 async function runStrategy(force = false) {
   if (isLoading || !activeMarket) return;
   const m = activeMarket;
@@ -725,7 +808,7 @@ function renderCurrentMode() {
     noteEl.innerHTML = `<div class="strategy-note"><span>📌 <strong>策略 2｜120日半年箱體（中長線大波段）：</strong>拉長至 6 個月觀察大級別箱體（振幅 18~45%+），適合抓大波段起漲與中長線區間來回操作。</span>${closeBtn}</div>`;
     renderBoxMode(data.box120, "120日半年箱體", pfx, m);
   } else {
-    noteEl.innerHTML = `<div class="strategy-note"><span>📌 <strong>策略 3｜大盤急跌落底偵測（第三水庫 20% 預備金）：</strong>結合「20% 左側試單 / 80% 右側主力單」與《買在跌不下去的地方》三問 SOP（位置、慣性、標準圖打擊區）。</span>${closeBtn}</div>`;
+    noteEl.innerHTML = `<div class="strategy-note"><span>📌 <strong>策略 3｜大盤急跌落底偵測（第三水庫 20% 預備金）：</strong>結合「20% 左側試單 / 80% 右側主力單」、《買在跌不下去的地方》三問 SOP，以及「0050 正二 / 反一」戰術指標判讀。</span>${closeBtn}</div>`;
     renderCrashMode(data.crash, pfx, m);
   }
 }
@@ -806,6 +889,7 @@ function renderCrashMode(c, pfx, m) {
       </tbody></table>
       <div class="sop-entry-strip ${s.standardSetupOk ? "" : "wait"}">${s.sopSummary}</div>
     </div>
+    ${buildLevTacticHtml(c, m)}
     <div class="card"><h2>🎯 第三水庫核心 ETF 買賣區間</h2><table><thead><tr><th>ETF</th><th class="num-col">現價</th><th class="num-col">🟢 左側 20%</th><th class="num-col">🟡 右側 80%</th><th class="num-col">🟠 賣出區間</th><th>操作</th></tr></thead><tbody>${etfRows}</tbody></table></div>`;
   document.getElementById("strategyPricesArea").innerHTML = "";
 }
