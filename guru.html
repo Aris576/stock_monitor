@@ -301,7 +301,7 @@ const BRIDGEWATER_13F_BASE = [
 const DALIO_SNAPSHOT_KEY = "dalio_main_news_snapshot_v1";
 let dalioMainState = { news: [], alerts: [], updatedAt: "", loading: false };
 
-/* 🟡 幣安風格名人資料結構（含資產比例、風險等級、操作明細） */
+/* 🟡 幣安跟單風格：完整名人與機構名單（已加入華爾街與加密代表人物） */
 const GURUS = [
   {
     id: "buffett",
@@ -336,11 +336,107 @@ const GURUS = [
     riskLevel: "★★★★☆ 高彈性",
     styleTag: "總經對沖",
     updated: "公開訪談",
-    summary: "示警 2027 年面臨較不利的資金供需環境（科技 IPO 吸金、財政赤字與通膨變數），偏好以黃金與比特幣對沖，並伺機做空高估值美股。",
+    summary: "示警 2027 年面臨較不利的資金供需環境，偏好以黃金與比特幣對沖，並伺機防禦高估值美股。",
     positions: [
-      { sym: "GLD",  name: "黃金 ETF", action: "偏多對沖", actCls: "act-add",   detail: "對沖法幣貶值與地緣政治升溫" },
-      { sym: "SPY",  name: "美股大盤", action: "計畫放空", actCls: "act-short", detail: "留意 2027 流動性收緊時的反轉空點" },
-      { sym: "BTC",  name: "比特幣", action: "通膨對沖", actCls: "act-hold",  detail: "與黃金並列抗赤字資產（不連至個股診斷）", noLink: true }
+      { sym: "GLD", name: "黃金 ETF", action: "偏多對沖", actCls: "act-add",   detail: "對沖法幣貶值與地緣政治升溫" },
+      { sym: "SPY", name: "美股大盤", action: "計畫放空", actCls: "act-short", detail: "留意流動性收緊時的反轉空點" },
+      { sym: "BTC", name: "比特幣", action: "通膨對沖", actCls: "act-hold",  detail: "與黃金並列抗赤字資產", noLink: true }
+    ]
+  },
+  {
+    id: "cathie_wood",
+    avatar: "🚀",
+    name: "凱西·伍德 (木頭姐)",
+    org: "ARK Invest 方舟投資",
+    category: "GROWTH",
+    stanceLabel: "🟢 偏多進攻",
+    stanceCls: "st-bull",
+    stockPct: 95,
+    cashPct: 5,
+    riskLevel: "★★★★★ 極高波動",
+    styleTag: "顛覆式創新",
+    updated: "每日揭露",
+    summary: "高度集中於 AI、自動駕駛、機器人與加密生態等高成長標的，多頭爆發力極強但空頭回撤極深。",
+    positions: [
+      { sym: "TSLA", name: "特斯拉", action: "核心重倉", actCls: "act-hold", detail: "押注 Robotaxi 與 AI 機器人長期落地" },
+      { sym: "PLTR", name: "帕蘭泰爾", action: "波段調節", actCls: "act-trim", detail: "AI 軟體龍頭，大漲後常逢高鎖利再平衡" },
+      { sym: "COIN", name: "Coinbase", action: "加密指標", actCls: "act-add", detail: "與比特幣週期高度聯動的合規交易所代表" }
+    ]
+  },
+  {
+    id: "michael_burry",
+    avatar: "🐻",
+    name: "邁克爾·貝瑞",
+    org: "Scion Asset Management",
+    category: "DEFENSE",
+    stanceLabel: "🔴 逆勢價值",
+    stanceCls: "st-bear",
+    stockPct: 55,
+    cashPct: 45,
+    riskLevel: "★★★★☆ 逆向高波動",
+    styleTag: "大賣空價值",
+    updated: "季度 13F",
+    summary: "電影《大賣空》原型，擅長在市場極度狂熱時警示估值泡沫，偏好低估值、被市場冷落的冷門價值股。",
+    positions: [
+      { sym: "NVDA", name: "輝達", action: "泡沫警戒", actCls: "act-short", detail: "常透過選擇權對沖高估值科技股回檔風險" },
+      { sym: "BABA", name: "阿里巴巴", action: "逆勢佈局", actCls: "act-hold", detail: "典型低本益比與高現金流的逆向標的" }
+    ]
+  },
+  {
+    id: "bill_ackman",
+    avatar: "🦁",
+    name: "比爾·艾克曼",
+    org: "Pershing Square 潘興廣場",
+    category: "GROWTH",
+    stanceLabel: "🟢 集中長抱",
+    stanceCls: "st-bull",
+    stockPct: 90,
+    cashPct: 10,
+    riskLevel: "★★★☆☆ 中高集中",
+    styleTag: "護城河精選",
+    updated: "季度 13F",
+    summary: "採極度集中持股策略（通常僅 8～12 檔），只挑選具備強大定價權、自由現金流極佳的大型龍頭。",
+    positions: [
+      { sym: "GOOGL", name: "谷歌 Alphabet", action: "核心長抱", actCls: "act-hold", detail: "搜尋與雲端 AI 雙引擎，估值相對科技同業穩健" },
+      { sym: "MSFT",  name: "微軟", action: "生態龍頭", actCls: "act-hold", detail: "企業軟體護城河極深" }
+    ]
+  },
+  {
+    id: "cz",
+    avatar: "🔶",
+    name: "CZ 趙長鵬",
+    org: "Binance 幣安創辦人",
+    category: "CRYPTO",
+    stanceLabel: "🪙 加密領袖",
+    stanceCls: "st-bull",
+    stockPct: 90,
+    cashPct: 10,
+    riskLevel: "★★★★★ 加密高波動",
+    styleTag: "Web3 基礎設施",
+    updated: "公開資訊",
+    summary: "全球最大加密貨幣交易所創辦人，資產核心高度集中於比特幣與 BNB 生態，主張長期持有（HODL）穿越牛熊。",
+    positions: [
+      { sym: "BNB", name: "幣安幣", action: "生態核心", actCls: "act-hold", detail: "交易所與 BNB Chain 生態支柱", noLink: true },
+      { sym: "BTC", name: "比特幣", action: "長期持有", actCls: "act-hold", detail: "加密市場總體價值儲存核心", noLink: true }
+    ]
+  },
+  {
+    id: "brian_armstrong",
+    avatar: "🔵",
+    name: "布萊恩·阿姆斯特朗",
+    org: "Coinbase CEO",
+    category: "CRYPTO",
+    stanceLabel: "🪙 合規指標",
+    stanceCls: "st-neu",
+    stockPct: 80,
+    cashPct: 20,
+    riskLevel: "★★★★★ 加密高波動",
+    styleTag: "合規加密",
+    updated: "公開財報",
+    summary: "美國合規加密交易所龍頭執行長，個人資產與 Coinbase 股價及機構合規採用進度高度綁定。",
+    positions: [
+      { sym: "COIN", name: "Coinbase", action: "經營核心", actCls: "act-hold", detail: "美股合規加密資產交易量風向球" },
+      { sym: "BTC",  name: "比特幣", action: "機構採用", actCls: "act-add",  detail: "多數美國現貨 ETF 託管於 Coinbase", noLink: true }
     ]
   },
   {
@@ -365,7 +461,7 @@ const GURUS = [
   },
   {
     id: "tw_trust",
-    avatar: "🚀",
+    avatar: "📊",
     name: "台股投信主力",
     org: "年底／季底作帳資金",
     category: "TW",
@@ -405,8 +501,10 @@ const GURUS = [
 ];
 
 const GURU_FILTERS = [
-  { key: "ALL",     label: "全部" },
+  { key: "ALL",     label: "全部 (10)" },
   { key: "DEFENSE", label: "🛡️ 偏空防禦" },
+  { key: "GROWTH",  label: "📈 成長進攻" },
+  { key: "CRYPTO",  label: "🪙 加密領袖" },
   { key: "TW",      label: "🇹🇼 台股法人" }
 ];
 
