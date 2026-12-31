@@ -605,12 +605,18 @@ function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
   };
 }
 
-/* ⚡ 新增：20% 專區延伸 — 0050 正二 (00631L) / 反一 (00632R) 戰術指標判讀 */
+/* ⚡ 20% 專區延伸 — 0050 正二 (00631L) / 反一 (00632R) 戰術指標＋建議進出價 */
 function buildLevTacticHtml(c, m) {
   if (m !== "TW") return "";
   const macroScore = twMacroState?.score ?? 39;
 
-  // 正二 (00631L) 判斷邏輯
+  // 取得 0050 參考價（用來輔助顯示原型對照）
+  const etf0050 = (c.etfTargets || []).find(e => e.symbol === "0050.TW");
+  const p0050Left  = etf0050 ? etf0050.leftZone : "未取得";
+  const p0050Right = etf0050 ? etf0050.rightZone : "未取得";
+  const p0050Sell  = etf0050 ? etf0050.sellZone : "未取得";
+
+  // 正二 (00631L) 判斷邏輯與進出價位
   let p2Cls = "lev-wait", p2Tag = "⏳ 觀望（維持 0050 原型）", p2Desc = "";
   if (c.right80Active || (c.sop && c.sop.standardSetupOk)) {
     p2Cls = "lev-go";
@@ -628,7 +634,7 @@ function buildLevTacticHtml(c, m) {
     p2Desc = `大盤尚未出現明確 -15% 急跌或藍燈築底訊號（目前回檔 ${c.ddPct}%、季線乖離 ${c.bias60}%），震盪盤抱正二易有耗損，維持 0050 核心與 20% 現金待命即可。`;
   }
 
-  // 反一 (00632R) 判斷邏輯
+  // 反一 (00632R) 判斷邏輯與進出價位
   let i1Cls = "lev-wait", i1Tag = "⚪ 無須避險（留現金更省成本）", i1Desc = "";
   if (c.ddPct <= -12 || c.rsi <= 30) {
     i1Cls = "lev-stop";
@@ -652,16 +658,28 @@ function buildLevTacticHtml(c, m) {
         <div class="lev-box pos2">
           <div style="font-weight:800; color:#38bdf8; margin-bottom:4px;">📈 台灣50正2（00631L）— 波段加速器</div>
           <div><span class="lev-pill ${p2Cls}">${p2Tag}</span></div>
-          <div style="color:#cbd5e1;">${p2Desc}</div>
+          <div style="color:#cbd5e1; margin-bottom:8px;">${p2Desc}</div>
+          <div style="background:#0f172a; border:1px solid #263349; border-radius:7px; padding:8px 10px; font-size:0.81rem; line-height:1.55;">
+            <div>🟢 <strong>建議進場（對照大盤）：</strong>回檔 ≤ -15%（<strong>${c.left20Price}</strong> 以下）且站穩 5MA（<strong>${c.right80Zone}</strong>）</div>
+            <div style="color:#94a3b8; font-size:0.75rem; margin-left:18px;">└ 同步參考 0050：左側 ${p0050Left} ／ 右側 ${p0050Right}</div>
+            <div style="margin-top:3px;">🟡 <strong>建議出場（鎖利換回 0050）：</strong>大盤反彈至 <strong>${c.sellMid}</strong> 出半，前高 <strong>${c.sellHigh} ～ ${c.hi120}</strong> 或過熱 <strong>${c.sellHot}</strong> 全數調節（0050 參考賣區：${p0050Sell}）</div>
+            <div style="margin-top:3px; color:#f87171;">🚨 <strong>硬停損／防守線：</strong>大盤跌破三問 SOP 防守價 <strong>${c.sop.defensePrice}</strong> 離場</div>
+          </div>
         </div>
+
         <div class="lev-box inv1">
           <div style="font-weight:800; color:#fbbf24; margin-bottom:4px;">🛡️ 台灣50反1（00632R）— 短線保險單</div>
           <div><span class="lev-pill ${i1Cls}">${i1Tag}</span></div>
-          <div style="color:#cbd5e1;">${i1Desc}</div>
+          <div style="color:#cbd5e1; margin-bottom:8px;">${i1Desc}</div>
+          <div style="background:#0f172a; border:1px solid #263349; border-radius:7px; padding:8px 10px; font-size:0.81rem; line-height:1.55;">
+            <div>🟠 <strong>建議進場（短線避險）：</strong>大盤過熱區 <strong>${c.sellHot}</strong> 以上，或高檔跌破季線 <strong>${c.ma60}</strong> 且站不回</div>
+            <div style="margin-top:3px;">🟢 <strong>建議出場（獲利了結）：</strong>大盤急跌至 <strong>${c.left20Price}</strong> 附近或 14日 RSI ≤ 30 立即出場</div>
+            <div style="margin-top:3px; color:#f87171;">🚨 <strong>硬停損／防守線：</strong>大盤重新站回季線 <strong>${c.ma60}</strong> 或突破前高 <strong>${c.hi120}</strong> 即刻停損</div>
+          </div>
         </div>
       </div>
       <div style="font-size:0.74rem; color:#94a3b8; margin-top:8px;">
-        ※ 提醒：槓桿與反向 ETF 為「單日報酬」設計，僅供短期波段或避險使用，不適合替代核心 0050 長期定期定額。
+        ※ 提醒：槓桿與反向 ETF 為「單日報酬」設計，進出點位統一以「台灣加權指數」與「0050」位階為基準，避免正二／反一淨值波動耗損導致價位失真。
       </div>
     </div>
   `;
