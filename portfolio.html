@@ -171,7 +171,7 @@
       <div class="sync-btn-group">
         <button class="btn" style="padding:6px 11px; font-size:0.8rem; background:#0891b2;" onclick="openExportModal()">📤 匯出持倉</button>
         <button class="btn btn-amber" style="padding:6px 11px; font-size:0.8rem;" onclick="openImportModal()">📥 匯入持倉</button>
-        <button id="refreshPfBtn" class="btn btn-green" style="padding:6px 12px; font-size:0.82rem;" onclick="refreshPortfolioQuotes(true)">⚡ 更新現價與預估股利</button>
+        <button id="refreshPfBtn" class="btn btn-green" style="padding:6px 12px; font-size:0.82rem;" onclick="refreshPortfolioQuotes(true, true)">⚡ 更新現價與預估股利</button>
       </div>
     </div>
 
@@ -266,6 +266,8 @@
 
 <script>
 const PF_KEY = "user_portfolio_state_v1";
+const PF_AUTO_SYNC_KEY = "user_portfolio_last_auto_sync_v1";
+const AUTO_SYNC_COOLDOWN_MS = 10 * 1000;
 const BUCKETS = [
   { key: "50", targetPct: 50, title: "🏛️ 50% 長期定投區", desc: "核心市值型 ETF 與長抱績優股", cls: "bucket-50" },
   { key: "30", targetPct: 30, title: "🌊 30% 波段操作區", desc: "60/120 日箱體低吸高拋", cls: "bucket-30" },
@@ -540,7 +542,7 @@ function parseAndApplyImport(jsonText) {
   expandedHoldingId = null;
   saveState(); closeImportModal(); renderAll();
   alert("匯入成功！正在為你同步最新現價...");
-  refreshPortfolioQuotes(false);
+  refreshPortfolioQuotes(false, true);
 }
 
 function handleImportFile(event) {
@@ -631,13 +633,25 @@ async function fetchTwAnnualDividend(bareCode) {
   } catch (e) { return 0; }
 }
 
-async function refreshPortfolioQuotes(recordSnap = true) {
+async function refreshPortfolioQuotes(recordSnap = true, forceManual = false) {
   if (isRefreshing) return;
   const syms = [...new Set(pfState.holdings.map(h => h.symbol))];
   if (!syms.length) { renderAll(); return; }
+
+  if (!forceManual) {
+    try {
+      const lastSync = Number(sessionStorage.getItem(PF_AUTO_SYNC_KEY) || 0);
+      if (Date.now() - lastSync < AUTO_SYNC_COOLDOWN_MS && Object.keys(pfState.quotes).length > 0) {
+        renderAll();
+        return;
+      }
+      sessionStorage.setItem(PF_AUTO_SYNC_KEY, String(Date.now()));
+    } catch (e) {}
+  }
+
   isRefreshing = true;
   const btn = document.getElementById("refreshPfBtn");
-  btn.disabled = true; btn.innerText = "⏳ 更新中...";
+  btn.disabled = true; btn.innerText = "⏳ 自動更新中...";
   for (let i = 0; i < syms.length; i += 4) {
     const batch = syms.slice(i, i + 4);
     await Promise.all(batch.map(async (sym) => {
@@ -673,7 +687,7 @@ function addHolding() {
   pfState.holdings.push({ id: "h_" + Date.now() + "_" + Math.floor(Math.random() * 999), bucket, symbol, name, shares, buyPrice, buyDate, manualDiv });
   pickedSymbolFull = ""; inSymbolEl.value = ""; inNameEl.value = "";
   document.getElementById("inShares").value = ""; document.getElementById("inPrice").value = ""; document.getElementById("inDiv").value = "";
-  hidePfSuggests(); recordSnapshot(); saveState(); renderAll(); refreshPortfolioQuotes(false);
+  hidePfSuggests(); recordSnapshot(); saveState(); renderAll(); refreshPortfolioQuotes(false, true);
 }
 
 function openSellModal(id, suggestedPrice = null) {
@@ -813,7 +827,7 @@ function renderKpis() {
   const uCls = t.unrealizedPnl >= 0 ? "red-text" : "green-text";
   const rCls = pfState.realizedPnl >= 0 ? "red-text" : "green-text";
   const allCls = totalPnl >= 0 ? "red-text" : "green-text";
-  document.getElementById("pfUpdatedHint").innerText = pfState.updatedAt ? `上次更新：${pfState.updatedAt}（F5不重抓）` : "尚未更新現價";
+  document.getElementById("pfUpdatedHint").innerText = pfState.updatedAt ? `上次更新：${pfState.updatedAt}（F5／切換自動更新）` : "正在自動更新現價...";
   document.getElementById("kpiGrid").innerHTML = `
     <div class="kpi-box total"><div class="kpi-label">目前總市值（財產總和）</div><div class="kpi-val">${fmtMoney(t.totalMarketVal)}</div><div class="kpi-sub">總投入成本：${fmtMoney(t.totalCost)}</div></div>
     <div class="kpi-box"><div class="kpi-label">未實現損益（帳面）</div><div class="kpi-val ${uCls}">${t.unrealizedPnl >= 0 ? "+" : ""}${fmtMoney(t.unrealizedPnl)}</div><div class="kpi-sub ${uCls}">${t.unrealizedPct >= 0 ? "+" : ""}${t.unrealizedPct}%</div></div>
@@ -865,6 +879,14 @@ function renderBuckets() {
 function renderAll() { renderSellAlertBanner(); renderKpis(); drawAssetCurve(); renderBuckets(); }
 
 window.addEventListener("resize", drawAssetCurve);
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) {
+    loadState();
+    renderAll();
+    refreshPortfolioQuotes(true, false);
+  }
+});
+
 renderTopNav("PORTFOLIO");
 loadState();
 renderAll();
@@ -873,6 +895,7 @@ getSmartSearchDirectory().then(list => {
   const hint = document.getElementById("pfDirHint");
   if (hint) hint.innerText = `已載入 ${list.length} 檔上市櫃與美股代號`;
 });
+refreshPortfolioQuotes(true, false);
 </script>
 </body>
 </html>
