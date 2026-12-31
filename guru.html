@@ -118,6 +118,98 @@
     padding: 7px 0; border-bottom: 1px dashed #334155; font-size: 0.85rem; line-height: 1.45;
   }
   .dalio-news-item:last-child { border-bottom: none; }
+
+  /* 🟡 新增：幣安跟單風格（Binance Copy Trading Style）名人儀表板 */
+  .guru-toolbar {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    margin: 18px 0 12px 0;
+  }
+  .guru-filter-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+  .guru-filter-btn {
+    background: #1e293b; color: #94a3b8; border: 1px solid #334155;
+    padding: 6px 13px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
+    cursor: pointer; transition: 0.15s;
+  }
+  .guru-filter-btn:hover { color: #f8fafc; border-color: #f59e0b; }
+  .guru-filter-btn.active { background: #d97706; color: #fff; border-color: #f59e0b; }
+
+  .guru-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 14px;
+  }
+  .trader-card {
+    background: linear-gradient(180deg, #162032 0%, #0f172a 100%);
+    border: 1px solid #334155; border-radius: 14px; padding: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+    transition: border-color 0.2s, transform 0.15s;
+  }
+  .trader-card:hover { border-color: rgba(251, 191, 36, 0.55); }
+  .trader-head {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+  }
+  .trader-profile { display: flex; align-items: center; gap: 10px; }
+  .trader-avatar {
+    width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 1.25rem; font-weight: 800; background: #1e293b; border: 2px solid #f59e0b; flex-shrink: 0;
+  }
+  .trader-name { font-size: 0.98rem; font-weight: 800; color: #f8fafc; line-height: 1.3; }
+  .trader-sub { font-size: 0.74rem; color: #94a3b8; margin-top: 2px; }
+  .stance-pill {
+    font-size: 0.74rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  .st-bull { background: rgba(74,222,128,0.16); color: #4ade80; border: 1px solid rgba(74,222,128,0.45); }
+  .st-bear { background: rgba(248,113,113,0.16); color: #f87171; border: 1px solid rgba(248,113,113,0.45); }
+  .st-neu  { background: rgba(251,191,36,0.16); color: #fbbf24; border: 1px solid rgba(251,191,36,0.45); }
+
+  .trader-kpi-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    background: #131c2e; border: 1px solid #263349; border-radius: 10px; padding: 9px 10px;
+  }
+  .t-kpi-lbl { font-size: 0.7rem; color: #94a3b8; }
+  .t-kpi-val { font-size: 0.92rem; font-weight: 800; color: #f8fafc; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  .alloc-bar-wrap { margin-top: 2px; }
+  .alloc-bar {
+    display: flex; height: 8px; border-radius: 999px; overflow: hidden;
+    background: #1e293b; border: 1px solid #334155;
+  }
+  .alloc-stock { background: linear-gradient(90deg, #38bdf8, #0284c7); height: 100%; }
+  .alloc-cash  { background: linear-gradient(90deg, #fbbf24, #d97706); height: 100%; }
+  .alloc-legend {
+    display: flex; justify-content: space-between; font-size: 0.73rem; color: #94a3b8; margin-top: 4px;
+  }
+
+  .trader-note { font-size: 0.82rem; color: #cbd5e1; line-height: 1.5; }
+
+  .trader-toggle-btn {
+    width: 100%; background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+    border-radius: 8px; padding: 7px 10px; font-size: 0.8rem; font-weight: 700;
+    cursor: pointer; transition: 0.15s; display: flex; justify-content: space-between; align-items: center;
+  }
+  .trader-toggle-btn:hover { background: #263349; border-color: #38bdf8; }
+
+  .trader-detail-panel {
+    display: none; background: #0b1120; border: 1px solid #28374d;
+    border-radius: 10px; padding: 10px; margin-top: 2px;
+  }
+  .trader-detail-panel.open { display: block; }
+  .pos-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 7px 0; border-bottom: 1px dashed #1e293b; font-size: 0.81rem;
+  }
+  .pos-row:last-child { border-bottom: none; }
+  .pos-sym-link {
+    color: #7dd3fc; font-weight: 800; text-decoration: none;
+  }
+  .pos-sym-link:hover { text-decoration: underline; }
+  .act-tag {
+    font-size: 0.7rem; font-weight: 800; padding: 2px 7px; border-radius: 5px; white-space: nowrap;
+  }
+  .act-add  { background: rgba(74,222,128,0.18); color: #4ade80; }
+  .act-new  { background: rgba(56,189,248,0.18); color: #38bdf8; }
+  .act-trim { background: rgba(248,113,113,0.18); color: #f87171; }
+  .act-hold { background: rgba(251,191,36,0.16); color: #fbbf24; }
+  .act-short{ background: rgba(168,85,247,0.22); color: #c084fc; }
 </style>
 </head>
 <body>
@@ -162,13 +254,19 @@
     <div id="dalioNewsArea"><div class="cell-sub">⏳ 正在讀取最新動態...</div></div>
   </div>
 
-  <!-- 🏆 名人持倉清單（靜態整理，零 API 消耗） -->
-  <div id="guruArea"></div>
+  <!-- 🟡 幣安跟單風格：名人持倉與操作明細 -->
+  <div class="guru-toolbar">
+    <div>
+      <strong style="font-size:1.12rem; color:#fbbf24;">🏆 名人與法人持倉總覽（跟單詳情視圖）</strong>
+      <div style="font-size:0.76rem; color:#94a3b8; margin-top:2px;">點擊卡片展開持倉明細與加減碼操作；點擊標的代號可直接跳轉個股診斷。</div>
+    </div>
+    <div class="guru-filter-bar" id="guruFilterBar"></div>
+  </div>
+  <div id="guruArea" class="guru-grid"></div>
 </div>
 
 <script>
 const MACRO_CACHE_KEY = "guru_macro_indicators_v3";
-// 改用穩定可抓的美股代理 ETF（直接走鉅亨網 USS:xxx:STOCK）
 const MACRO_SPECS = [
   { key: "BOND", sym: "IEF",  name: "美國 7-10年公債 (IEF)", unit: "$", desc: "跌=殖利率升 / 漲=回落" },
   { key: "USD",  sym: "UUP",  name: "美元指數 ETF (UUP)",    unit: "$", desc: "全球流動性方向" },
@@ -185,33 +283,135 @@ const MACRO_TIMEFRAMES = [
   { key: "5y", label: "5年" }
 ];
 
-// 橋水 2026 Q3 13F 核心變動基準
 const BRIDGEWATER_13F_BASE = [
-  { sym: "NVDA", action: "減碼 -30.5%", note: "第一大重倉 (3.36%)" },
-  { sym: "AVGO", action: "微減 -0.2%",  note: "第二大重倉" },
-  { sym: "LRCX", action: "加碼 +13.0%", note: "半導體設備" },
-  { sym: "AMAT", action: "加碼 +93.3%", note: "大舉加碼" },
-  { sym: "MU",   action: "加碼 +103.2%", note: "記憶體" },
-  { sym: "QCOM", action: "加碼 +440.5%", note: "顯著加碼" },
-  { sym: "APP",  action: "加碼 +365.9%", note: "AI 軟體" },
-  { sym: "SPY",  action: "減碼 -36%",    note: "大盤 ETF 減倉" },
-  { sym: "IVV",  action: "減碼 -50%",    note: "大盤 ETF 減倉" },
-  { sym: "MSFT", action: "減碼 -68.9%",  note: "科技巨頭減倉" },
-  { sym: "GOOGL", action: "減碼 -65.5%", note: "科技巨頭減倉" },
-  { sym: "OXY / D / FTNT", action: "新建倉", note: "能源/公用事業/資安" }
+  { sym: "NVDA", action: "減碼 -30.5%", note: "第一大重倉 (3.36%)", cls: "act-trim" },
+  { sym: "AVGO", action: "微減 -0.2%",  note: "第二大重倉", cls: "act-trim" },
+  { sym: "LRCX", action: "加碼 +13.0%", note: "半導體設備", cls: "act-add" },
+  { sym: "AMAT", action: "加碼 +93.3%", note: "大舉加碼", cls: "act-add" },
+  { sym: "MU",   action: "加碼 +103.2%", note: "記憶體", cls: "act-add" },
+  { sym: "QCOM", action: "加碼 +440.5%", note: "顯著加碼", cls: "act-add" },
+  { sym: "APP",  action: "加碼 +365.9%", note: "AI 軟體", cls: "act-add" },
+  { sym: "SPY",  action: "減碼 -36%",    note: "大盤 ETF 減倉", cls: "act-trim" },
+  { sym: "IVV",  action: "減碼 -50%",    note: "大盤 ETF 減倉", cls: "act-trim" },
+  { sym: "MSFT", action: "減碼 -68.9%",  note: "科技巨頭減倉", cls: "act-trim" },
+  { sym: "GOOGL", action: "減碼 -65.5%", note: "科技巨頭減倉", cls: "act-trim" },
+  { sym: "OXY / D / FTNT", action: "新建倉", note: "能源/公用事業/資安", cls: "act-new" }
 ];
 
 const DALIO_SNAPSHOT_KEY = "dalio_main_news_snapshot_v1";
 let dalioMainState = { news: [], alerts: [], updatedAt: "", loading: false };
 
+/* 🟡 幣安風格名人資料結構（含資產比例、風險等級、操作明細） */
 const GURUS = [
-  { name: "保羅·都鐸·瓊斯 (Paul Tudor Jones / Tudor Investment)", level: "偏空防禦（2027 計畫放空美股）", picks: "黃金、比特幣 (通膨對沖)、美股空單／防禦配置", note: "曾精準放空 1987 年黑色星期一股災。2026 年 10 月警告 2027 年面臨 2002 年以來最不利的資金供需環境（科技巨頭 IPO 狂潮吸金、美國財政赤字失控、地緣衝突推升油價），直言計畫在 2027 全年放空美股。" },
-  { name: "八大官股行庫（台股國家隊護盤）", level: "78% 股票 / 22% 現金", picks: "2330 台積電、0050、00919、兆豐金", note: "外資大賣超時逆勢低接護盤，大盤反彈時逢高調節。" },
-  { name: "台股投信年底作帳主力", level: "88% 股票 / 12% 現金", picks: "3037 欣興、2308 台達電、2891 中信金、2885 元大金", note: "鎖定 AI 上游載板與高殖利率金控進行作帳。" },
-  { name: "全球央行購金聯盟 (WGC)", level: "82% 配置 / 連25月增持", picks: "實體黃金儲備、GLD 黃金 ETF", note: "趁金價回檔持續吸納，為黃金提供長線底部支撐。" },
-  { name: "華倫·巴菲特 (波克夏)", level: "46% 股票 / 54% 現金", picks: "AAPL 蘋果、AXP 美國運通、OXY 西方石油", note: "維持高現金防禦水位，完全呼應第三水庫預備金紀律。" }
+  {
+    id: "buffett",
+    avatar: "🧙",
+    name: "華倫·巴菲特",
+    org: "Berkshire Hathaway 波克夏",
+    category: "DEFENSE",
+    stanceLabel: "🛡️ 高現金防禦",
+    stanceCls: "st-neu",
+    stockPct: 46,
+    cashPct: 54,
+    riskLevel: "★★☆☆☆ 低波動",
+    styleTag: "價值投資",
+    updated: "季度 13F",
+    summary: "維持極高現金與美國短債水位，不急著追高估值偏貴的科技股，完全呼應你的第三水庫預備金紀律。",
+    positions: [
+      { sym: "AAPL", name: "蘋果", action: "續抱 / 控倉", actCls: "act-hold", detail: "仍為核心重倉之一，但先前已大幅獲利了結鎖利" },
+      { sym: "AXP",  name: "美國運通", action: "長抱核心", actCls: "act-hold", detail: "高護城河金融消費龍頭，現金流穩定" },
+      { sym: "OXY",  name: "西方石油", action: "逢低加碼", actCls: "act-add",  detail: "能源通膨對沖與長期現金流佈局" }
+    ]
+  },
+  {
+    id: "ptj",
+    avatar: "🦅",
+    name: "保羅·都鐸·瓊斯",
+    org: "Tudor Investment",
+    category: "DEFENSE",
+    stanceLabel: "🔴 偏空防禦",
+    stanceCls: "st-bear",
+    stockPct: 30,
+    cashPct: 70,
+    riskLevel: "★★★★☆ 高彈性",
+    styleTag: "總經對沖",
+    updated: "公開訪談",
+    summary: "示警 2027 年面臨較不利的資金供需環境（科技 IPO 吸金、財政赤字與通膨變數），偏好以黃金與比特幣對沖，並伺機做空高估值美股。",
+    positions: [
+      { sym: "GLD",  name: "黃金 ETF", action: "偏多對沖", actCls: "act-add",   detail: "對沖法幣貶值與地緣政治升溫" },
+      { sym: "SPY",  name: "美股大盤", action: "計畫放空", actCls: "act-short", detail: "留意 2027 流動性收緊時的反轉空點" },
+      { sym: "BTC",  name: "比特幣", action: "通膨對沖", actCls: "act-hold",  detail: "與黃金並列抗赤字資產（不連至個股診斷）", noLink: true }
+    ]
+  },
+  {
+    id: "tw_gov",
+    avatar: "🏛️",
+    name: "八大官股行庫",
+    org: "台股國家隊護盤指標",
+    category: "TW",
+    stanceLabel: "⚖️ 逆勢低接",
+    stanceCls: "st-neu",
+    stockPct: 78,
+    cashPct: 22,
+    riskLevel: "★★☆☆☆ 穩健",
+    styleTag: "台股護盤",
+    updated: "每日盤後",
+    summary: "典型「外資大賣超時進場低接、大盤反彈時逢高調節」的紀律買盤，是觀察台股短線底部支撐的重要指標。",
+    positions: [
+      { sym: "2330.TW",  name: "台積電", action: "急跌低接", actCls: "act-add",  detail: "權值指標，外資大賣時主要護盤標的" },
+      { sym: "0050.TW",  name: "元大台灣50", action: "分批買超", actCls: "act-add",  detail: "與大盤同步穩盤的核心 ETF" },
+      { sym: "00919.TW", name: "群益台灣精選高息", action: "區間續抱", actCls: "act-hold", detail: "高殖利率防禦型資金避風港" }
+    ]
+  },
+  {
+    id: "tw_trust",
+    avatar: "🚀",
+    name: "台股投信主力",
+    org: "年底／季底作帳資金",
+    category: "TW",
+    stanceLabel: "🟢 偏多進攻",
+    stanceCls: "st-bull",
+    stockPct: 88,
+    cashPct: 12,
+    riskLevel: "★★★★☆ 中高波動",
+    styleTag: "台股作帳",
+    updated: "季底觀察",
+    summary: "鎖定 AI 上游載板、電源與高殖利率金控進行績效作帳，順風時動能強，但需留意結帳賣壓。",
+    positions: [
+      { sym: "3037.TW", name: "欣興", action: "波段加碼", actCls: "act-add",  detail: "AI 載板與高階製程供應鏈" },
+      { sym: "2308.TW", name: "台達電", action: "續抱偏多", actCls: "act-hold", detail: "AI 伺服器電源管理龍頭" },
+      { sym: "2891.TW", name: "中信金", action: "防禦配置", actCls: "act-hold", detail: "高殖利率金控穩住淨值" },
+      { sym: "2885.TW", name: "元大金", action: "續抱", actCls: "act-hold", detail: "受惠台股成交量能" }
+    ]
+  },
+  {
+    id: "wgc",
+    avatar: "🥇",
+    name: "全球央行購金聯盟",
+    org: "World Gold Council (WGC)",
+    category: "DEFENSE",
+    stanceLabel: "🟢 持續增持",
+    stanceCls: "st-bull",
+    stockPct: 82,
+    cashPct: 18,
+    riskLevel: "★☆☆☆☆ 極低波動",
+    styleTag: "央行儲備",
+    updated: "月度統計",
+    summary: "趁金價回檔持續吸納實體黃金儲備，為黃金中長線提供厚實的底部支撐。",
+    positions: [
+      { sym: "GLD", name: "黃金 ETF", action: "持續加碼", actCls: "act-add", detail: "去美元化與外匯儲備多元化配置" }
+    ]
+  }
 ];
 
+const GURU_FILTERS = [
+  { key: "ALL",     label: "全部" },
+  { key: "DEFENSE", label: "🛡️ 偏空防禦" },
+  { key: "TW",      label: "🇹🇼 台股法人" }
+];
+
+let activeGuruFilter = "ALL";
+let expandedGuruIds = new Set(["buffett"]);
 let macroState = { data: {}, updatedAt: "" };
 let activeMacroTf = "1m";
 let isMacroLoading = false;
@@ -229,13 +429,11 @@ function loadMacroCache() {
 
 async function loadMacroIndicators(force = false) {
   if (isMacroLoading) return;
-
   if (!force) {
     loadMacroCache();
     renderMacroPanel();
     return;
   }
-
   isMacroLoading = true;
   const btn = document.getElementById("macroRefreshBtn");
   if (btn) { btn.disabled = true; btn.innerText = "⏳ 更新中..."; }
@@ -244,12 +442,7 @@ async function loadMacroIndicators(force = false) {
   await Promise.all(MACRO_SPECS.map(async (sp) => {
     const s = await fetchStockHistoryAndQuote(sp.sym);
     if (s && s.curr > 0) {
-      macroState.data[sp.key] = {
-        price: s.curr,
-        diff: s.diff,
-        pct: s.pct,
-        src: "CNYES ETF"
-      };
+      macroState.data[sp.key] = { price: s.curr, diff: s.diff, pct: s.pct, src: "CNYES ETF" };
       okCount++;
     }
   }));
@@ -260,19 +453,14 @@ async function loadMacroIndicators(force = false) {
   } else {
     alert("目前無法連線取得代理 ETF 報價，請稍後再試或檢查網路。");
   }
-
   isMacroLoading = false;
   if (btn) { btn.disabled = false; btn.innerText = "⚡ 更新國際指標"; }
   renderMacroPanel();
 }
 
-/* 🏛️ 橋水基金 / 達里歐 動態讀取與異動提醒 */
 function ackDalioAlerts() {
   try {
-    localStorage.setItem(DALIO_SNAPSHOT_KEY, JSON.stringify({
-      news: dalioMainState.news,
-      savedAt: Date.now()
-    }));
+    localStorage.setItem(DALIO_SNAPSHOT_KEY, JSON.stringify({ news: dalioMainState.news, savedAt: Date.now() }));
   } catch (e) {}
   dalioMainState.alerts = [];
   renderDalioCard();
@@ -287,7 +475,6 @@ function renderDalioCard() {
   if (!alertEl || !sumEl || !badgeEl || !newsEl) return;
 
   if (hintEl) hintEl.innerText = dalioMainState.updatedAt ? `更新：${dalioMainState.updatedAt}` : "";
-
   alertEl.innerHTML = dalioMainState.alerts.length
     ? `<div class="dalio-alert">
          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-weight:800; margin-bottom:4px;">
@@ -304,13 +491,13 @@ function renderDalioCard() {
   sumEl.innerHTML = `
     <div><strong>【13F 倉位基準】</strong>2026 Q3 申報總市值約 <strong>$230 億</strong>；減碼大盤 ETF（SPY/IVV/VOO）與大型科技（NVDA/MSFT/GOOGL），轉向加碼半導體設備與記憶體（AMAT/MU/QCOM/LRCX）。</div>
     <div style="margin-top:4px;"><strong>【宏觀觀點】</strong>示警美國債務危機與地緣風險，建議配置黃金與少量比特幣作為對沖。</div>
-    <div style="margin-top:4px;"><strong>【最新動態焦點】</strong>${lead}</div>
-  `;
+    <div style="margin-top:4px;"><strong>【最新動態焦點】</strong>${lead}</div>`;
 
   badgeEl.innerHTML = BRIDGEWATER_13F_BASE.map(b =>
-    `<span class="badge" style="background:#1e293b; border:1px solid #475569; padding:5px 9px;">
-       <strong style="color:#38bdf8;">${b.sym}</strong> ${b.action}
-       <span style="color:#94a3b8; font-size:0.72rem;">(${b.note})</span>
+    `<span class="badge" style="background:#1e293b; border:1px solid #475569; padding:5px 9px; display:inline-flex; align-items:center; gap:5px;">
+       <strong style="color:#38bdf8;">${b.sym}</strong>
+       <span class="act-tag ${b.cls}">${b.action}</span>
+       <span style="color:#94a3b8; font-size:0.72rem;">${b.note}</span>
      </span>`
   ).join("");
 
@@ -329,7 +516,6 @@ function renderDalioCard() {
 async function fetchBridgewaterDynamic(force = false) {
   if (dalioMainState.loading) return;
   if (!force && dalioMainState.updatedAt) return;
-
   dalioMainState.loading = true;
   const btn = document.getElementById("dalioRefreshBtn");
   if (btn) { btn.disabled = true; btn.innerText = "⏳ 讀取中..."; }
@@ -342,11 +528,7 @@ async function fetchBridgewaterDynamic(force = false) {
     const r = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`);
     if (r.ok) {
       const d = await r.json();
-      news = (d.items || []).slice(0, 6).map(it => ({
-        title: it.title,
-        link: it.link,
-        date: (it.pubDate || "").slice(0, 16)
-      }));
+      news = (d.items || []).slice(0, 6).map(it => ({ title: it.title, link: it.link, date: (it.pubDate || "").slice(0, 16) }));
     }
   } catch (e) {}
 
@@ -361,23 +543,15 @@ async function fetchBridgewaterDynamic(force = false) {
     }
   } catch (e) {}
 
-  dalioMainState = {
-    news,
-    alerts,
-    updatedAt: new Date().toLocaleTimeString("zh-TW", { hour12: false }),
-    loading: false
-  };
+  dalioMainState = { news, alerts, updatedAt: new Date().toLocaleTimeString("zh-TW", { hour12: false }), loading: false };
   if (btn) { btn.disabled = false; btn.innerText = "🔄 重抓最新動態"; }
   renderDalioCard();
 }
 
 function renderCycleEvents() {
   const now = new Date();
-  const y = now.getFullYear();
-  const m = now.getMonth() + 1;
-  const isMidtermYear = (y % 4 === 2);
-  const isPostMidtermYear = (y % 4 === 3);
-
+  const y = now.getFullYear(), m = now.getMonth() + 1;
+  const isMidtermYear = (y % 4 === 2), isPostMidtermYear = (y % 4 === 3);
   const events = [
     {
       title: "🇺🇸 美國期中選舉週期（選前震盪、選後傾向反彈）",
@@ -385,34 +559,27 @@ function renderCycleEvents() {
       bias: "tag-vol",
       biasText: isMidtermYear ? "⚠️ 期中選舉年" : (isPostMidtermYear ? "📈 選後隔年" : "週期參考"),
       isNow: (isMidtermYear && m >= 5) || (isPostMidtermYear && m <= 4),
-      desc: "歷史統計上，期中選舉「前」通常因政策不確定性而波動較大、較易修正；選「後」不確定性消除，美股在歷史上反而是相對較常出現修復反彈的區間（仍需搭配利率與獲利環境）。"
+      desc: "歷史統計上，期中選舉前通常波動較大、選後不確定性消除後較常出現修復反彈。"
     },
     {
       title: "🎄 年底作帳與聖誕行情（11～12 月）",
       window: "每年 11 月中 ～ 12 月底",
-      bias: "tag-up",
-      biasText: "歷史偏多機率高",
-      isNow: (m === 11 || m === 12),
-      desc: "機構年底績效作帳與假期消費旺季，歷史平均表現通常較佳，但若遇高估值或殖利率急升，仍可能出現獲利了結賣壓。"
+      bias: "tag-up", biasText: "歷史偏多機率高", isNow: (m === 11 || m === 12),
+      desc: "機構年底績效作帳與假期消費旺季，歷史平均表現通常較佳，但仍須留意高估值獲利了結。"
     },
     {
       title: "📉 五月賣股魔咒（Sell in May）與 Q3 震盪",
       window: "每年 5 月 ～ 9 月",
-      bias: "tag-dn",
-      biasText: "歷史波動偏高",
-      isNow: (m >= 5 && m <= 9),
-      desc: "統計上 5～9 月平均報酬通常較弱於 11～4 月，且 8～9 月常伴隨法說淡季或除權息後的整理，適合保留較多現金彈性。"
+      bias: "tag-dn", biasText: "歷史波動偏高", isNow: (m >= 5 && m <= 9),
+      desc: "統計上 5～9 月平均報酬通常較弱於 11～4 月，適合保留較多現金彈性。"
     },
     {
       title: "📊 季報財報季與 FOMC 利率會議窗口",
       window: "每年 1、4、7、10 月中下旬",
-      bias: "tag-vol",
-      biasText: "易跳空變盤",
-      isNow: [1, 4, 7, 10].includes(m),
-      desc: "財報與利率決策公布期，個股容易跳空大漲大跌，建議在窗口前避免過度追高或放大槓桿，等方向確認再動作。"
+      bias: "tag-vol", biasText: "易跳空變盤", isNow: [1, 4, 7, 10].includes(m),
+      desc: "財報與利率決策公布期，個股容易跳空大漲大跌，建議避免在窗口前過度追高或放大槓桿。"
     }
   ];
-
   const el = document.getElementById("cycleEventBox");
   if (!el) return;
   el.innerHTML = `
@@ -423,167 +590,151 @@ function renderCycleEvents() {
     <div class="cycle-grid">
       ${events.map(ev => `
         <div class="cycle-item ${ev.isNow ? "active-now" : ""}">
-          <div>
-            ${ev.isNow ? `<span class="cycle-tag tag-now">📌 當前窗口</span>` : ""}
-            <span class="cycle-tag ${ev.bias}">${ev.biasText}</span>
-          </div>
+          <div>${ev.isNow ? `<span class="cycle-tag tag-now">📌 當前窗口</span>` : ""}<span class="cycle-tag ${ev.bias}">${ev.biasText}</span></div>
           <div style="font-weight:700; color:#f8fafc; margin-bottom:2px;">${ev.title}</div>
           <div style="font-size:0.74rem; color:#94a3b8; margin-bottom:4px;">常見時段：${ev.window}</div>
           <div style="color:#cbd5e1; line-height:1.45;">${ev.desc}</div>
-        </div>
-      `).join("")}
-    </div>
-  `;
+        </div>`).join("")}
+    </div>`;
 }
 
 function evaluateMacroStance() {
-  const bond = macroState.data.BOND;
-  const usd  = macroState.data.USD;
-  const vix  = macroState.data.VIX;
-  const gold = macroState.data.GOLD;
-
-  let riskScore = 0;
-  const reasons = [];
+  const bond = macroState.data.BOND, usd = macroState.data.USD, vix = macroState.data.VIX, gold = macroState.data.GOLD;
+  let riskScore = 0; const reasons = [];
   if (vix) {
-    if (vix.pct >= 4) { riskScore += 2; reasons.push(`VIXY 單日急升（+${vix.pct}%），波動恐慌升溫`); }
-    else if (vix.pct >= 1.5) { riskScore += 1; reasons.push(`VIXY 轉強（+${vix.pct}%），留意短線震盪`); }
-    else if (vix.pct <= -2) { riskScore -= 1; reasons.push(`VIXY 回落（${vix.pct}%），恐慌情緒降溫`); }
+    if (vix.pct >= 4) { riskScore += 2; reasons.push(`VIXY 急升（+${vix.pct}%）`); }
+    else if (vix.pct >= 1.5) { riskScore += 1; reasons.push(`VIXY 轉強（+${vix.pct}%）`); }
+    else if (vix.pct <= -2) { riskScore -= 1; reasons.push(`VIXY 回落（${vix.pct}%）`); }
   }
   if (bond) {
-    if (bond.pct <= -0.8) { riskScore += 1; reasons.push(`公債價格走弱（IEF ${bond.pct}%），代表殖利率偏升壓縮估值`); }
-    else if (bond.pct >= 0.6) { riskScore -= 1; reasons.push(`公債價格走強（IEF +${bond.pct}%），利率壓力緩解`); }
+    if (bond.pct <= -0.8) { riskScore += 1; reasons.push(`公債走弱（IEF ${bond.pct}%）`); }
+    else if (bond.pct >= 0.6) { riskScore -= 1; reasons.push(`公債走強（IEF +${bond.pct}%）`); }
   }
   if (usd) {
-    if (usd.pct >= 0.6) { riskScore += 1; reasons.push(`美元走強（UUP +${usd.pct}%），留意非美資金外流`); }
-    else if (usd.pct <= -0.5) { riskScore -= 1; reasons.push(`美元轉弱（UUP ${usd.pct}%），資金環境較寬鬆`); }
+    if (usd.pct >= 0.6) { riskScore += 1; reasons.push(`美元走強（UUP +${usd.pct}%）`); }
+    else if (usd.pct <= -0.5) { riskScore -= 1; reasons.push(`美元轉弱（UUP ${usd.pct}%）`); }
   }
-  if (gold && gold.pct >= 1.5) reasons.push(`黃金轉強（GLD +${gold.pct}%），避險情緒升溫`);
+  if (gold && gold.pct >= 1.5) reasons.push(`黃金避險轉強（GLD +${gold.pct}%）`);
 
-  if (riskScore >= 2) {
-    return {
-      key: "brake", cls: "brake", pillCls: "sig-brake",
-      label: "🔴 踩煞車（偏防守）",
-      summary: "建議降低追高與槓桿，50% 核心照紀律續抱，30% 波段嚴守停損，20% 急跌預備金保留現金等待宣洩。",
-      reasons: reasons.length ? reasons.join("；") : "多項總經指標偏向高波動／緊縮環境。"
-    };
-  }
-  if (riskScore <= -1) {
-    return {
-      key: "gas", cls: "gas", pillCls: "sig-gas",
-      label: "🟢 踩油門（偏順風）",
-      summary: "大環境相對友善，50% 核心維持佈局，30% 波段可於箱底／突破點積極操作，但仍維持紀律不重押。",
-      reasons: reasons.length ? reasons.join("；") : "波動度與利率環境皆偏向寬鬆。"
-    };
-  }
-  return {
-    key: "cruise", cls: "cruise", pillCls: "sig-cruise",
-    label: "🟡 維持巡航（中性）",
-    summary: "維持標準三水庫配置（50% 定投 / 30% 箱體高拋低吸 / 20% 預備金待命），看個股位階與財報挑選。",
-    reasons: reasons.length ? reasons.join("；") : "指標多空交錯，屬於常態震盪環境。"
-  };
+  if (riskScore >= 2) return { key: "brake", cls: "brake", pillCls: "sig-brake", label: "🔴 踩煞車（偏防守）", summary: "建議降低追高與槓桿，50% 核心續抱，30% 波段嚴守停損，20% 預備金保留現金。", reasons: reasons.join("；") || "多項總經指標偏緊縮。" };
+  if (riskScore <= -1) return { key: "gas", cls: "gas", pillCls: "sig-gas", label: "🟢 踩油門（偏順風）", summary: "大環境相對友善，50% 核心維持佈局，30% 波段可於箱底積極操作。", reasons: reasons.join("；") || "波動與利率環境偏寬鬆。" };
+  return { key: "cruise", cls: "cruise", pillCls: "sig-cruise", label: "🟡 維持巡航（中性）", summary: "維持標準三水庫配置（50% 定投 / 30% 箱體 / 20% 預備金），看個股位階挑選。", reasons: reasons.join("；") || "指標多空交錯，常態震盪。" };
 }
 
 function getMacroOutlooks(stanceKey) {
-  const isBrake = stanceKey === "brake";
-  const isGas = stanceKey === "gas";
+  const isBrake = stanceKey === "brake", isGas = stanceKey === "gas";
   return {
-    "1m": {
-      bull: isBrake ? "若恐慌指數見頂回落且公債止跌，容易出現跌深技術反彈。" : "資金動能延續，有利權值股與強勢題材維持多頭輪動。",
-      base: "受數據公布與法人換手影響，整體偏向區間反覆震盪、選股不選市。",
-      bear: isGas ? "若突發通膨數據偏熱壓低公債，短線可能拉回測試月線。" : "高波動與美元偏強易壓抑追價意願，留意跌破前低後的洗盤風險。"
-    },
-    "3m": {
-      bull: "財報季展望優於預期搭配利率趨穩，有機會推動評價修復與波段突破。",
-      base: "維持季箱體節奏，適合 30% 波段資金於支撐低吸、壓力高拋。",
-      bear: "若連續一季面臨緊縮或獲利下修，中小型與高估值標的修正壓力較大。"
-    },
-    "6m": {
-      bull: "基本面成長確認、流動性改善，大盤有望挑戰前高或上移波動中軸。",
-      base: "景氣溫和成長但估值偏高，指數傾向高檔寬幅盤整消化獲利。",
-      bear: "若總經數據轉弱引發衰退疑慮，可能回測半年線／年線支撐，考驗現金水位。"
-    },
-    "1y": {
-      bull: "利率循環走向正常化、企業獲利穩健擴張，長線資金（50% 核心）具複利優勢。",
-      base: "報酬率傾向回歸企業盈餘增速，高檔震盪期配息與分散配置更顯重要。",
-      bear: "若遭遇系統性回檔（≥15%），反而是 20% 急跌預備金分批左側／右側承接的窗口。"
-    },
-    "3y": {
-      bull: "AI 與自動化等長線生產力循環兌現，大型龍頭與市值 ETF 具備長線趨勢支撐。",
-      base: "經歷 1～2 次中期修正後震盪向上，紀律定期定額與再平衡勝率通常較高。",
-      bear: "若長期通膨與高利率居高不下，高負債與無獲利成長股將持續面臨估值壓縮。"
-    },
-    "5y": {
-      bull: "全球資本支出與科技創新持續推進，長期持有寬基指數（如 0050、SPY）通常能跨過景氣循環。",
-      base: "整體年化報酬回歸歷史均值區間，股利再投入與資產配置是主要貢獻來源。",
-      bear: "地緣政治與財政赤字等結構性變數，建議長期保留防禦資產或現金彈性以應對極端風險。"
-    }
+    "1m": { bull: isBrake ? "若恐慌見頂回落，易有跌深技術反彈。" : "資金動能延續，有利權值股輪動。", base: "區間反覆震盪、選股不選市。", bear: isGas ? "若通膨數據偏熱，短線可能拉回測月線。" : "高波動壓抑追價，留意跌破前低洗盤。" },
+    "3m": { bull: "財報展望優於預期搭配利率趨穩。", base: "季箱體節奏，適合 30% 高拋低吸。", bear: "連續一季面臨緊縮或獲利下修。" },
+    "6m": { bull: "基本面成長確認、流動性改善。", base: "景氣溫和成長，高檔寬幅盤整。", bear: "若總經轉弱引發衰退疑慮，考驗現金水位。" },
+    "1y": { bull: "利率正常化、企業獲利穩健擴張。", base: "報酬回歸盈餘增速，分散配置更重要。", bear: "若系統性回檔（≥15%），換 20% 預備金登場。" },
+    "3y": { bull: "AI 與自動化生產力循環持續兌現。", base: "經歷中期修正後震盪向上。", bear: "高利率居高不下壓縮高估值標的。" },
+    "5y": { bull: "全球資本支出與科技創新長期推進。", base: "年化報酬回歸歷史均值區間。", bear: "建議長期保留防禦資產與現金彈性。" }
   };
 }
 
-function setMacroTf(key) {
-  activeMacroTf = key;
-  renderMacroPanel();
-}
+function setMacroTf(key) { activeMacroTf = key; renderMacroPanel(); }
 
 function renderMacroPanel() {
   const hint = document.getElementById("macroUpdatedHint");
-  if (hint) hint.innerText = macroState.updatedAt ? `快取：${macroState.updatedAt}（不自動重抓）` : "尚未更新，請點右側更新";
-
+  if (hint) hint.innerText = macroState.updatedAt ? `快取：${macroState.updatedAt}` : "尚未更新，請點右側更新";
   document.getElementById("macroCardsGrid").innerHTML = MACRO_SPECS.map(sp => {
     const q = macroState.data[sp.key];
     const chgCls = q ? (q.pct >= 0 ? "red-text" : "green-text") : "";
     const sgn = q && q.diff > 0 ? "+" : "";
-    return `
-      <div class="macro-card">
-        <div class="macro-name">${sp.name}（${sp.desc}）</div>
-        <div class="macro-val">${q ? sp.unit + q.price : "-"}</div>
-        <div class="macro-chg ${chgCls}">${q ? sgn + q.diff + " (" + sgn + q.pct + "%)" : "尚未更新 / 暫無資料"}</div>
-        ${q && q.src ? `<div class="macro-src">來源：${q.src}</div>` : ""}
-      </div>
-    `;
+    return `<div class="macro-card"><div class="macro-name">${sp.name}（${sp.desc}）</div><div class="macro-val">${q ? sp.unit + q.price : "-"}</div><div class="macro-chg ${chgCls}">${q ? sgn + q.diff + " (" + sgn + q.pct + "%)" : "尚未更新"}</div>${q?.src ? `<div class="macro-src">來源：${q.src}</div>` : ""}</div>`;
   }).join("");
 
   const stance = evaluateMacroStance();
-  document.getElementById("macroSignalBanner").innerHTML = `
-    <div class="signal-banner ${stance.cls}">
-      <div>
-        <div style="font-weight:800; color:#f8fafc; margin-bottom:3px;">倉位節奏建議：${stance.summary}</div>
-        <div style="font-size:0.78rem; color:#cbd5e1;">判讀依據：${stance.reasons}</div>
-      </div>
-      <span class="signal-pill-lg ${stance.pillCls}">${stance.label}</span>
-    </div>
-  `;
-
+  document.getElementById("macroSignalBanner").innerHTML = `<div class="signal-banner ${stance.cls}"><div><div style="font-weight:800; color:#f8fafc; margin-bottom:3px;">倉位節奏建議：${stance.summary}</div><div style="font-size:0.78rem; color:#cbd5e1;">判讀依據：${stance.reasons}</div></div><span class="signal-pill-lg ${stance.pillCls}">${stance.label}</span></div>`;
   renderCycleEvents();
-
-  document.getElementById("macroTfTabs").innerHTML = MACRO_TIMEFRAMES.map(tf =>
-    `<button class="macro-tf-btn ${activeMacroTf === tf.key ? "active" : ""}" onclick="setMacroTf('${tf.key}')">${tf.label}</button>`
-  ).join("");
-
+  document.getElementById("macroTfTabs").innerHTML = MACRO_TIMEFRAMES.map(tf => `<button class="macro-tf-btn ${activeMacroTf === tf.key ? "active" : ""}" onclick="setMacroTf('${tf.key}')">${tf.label}</button>`).join("");
   const outlooks = getMacroOutlooks(stance.key)[activeMacroTf];
-  document.getElementById("macroOutlookArea").innerHTML = `
-    <div class="macro-outlook-grid">
-      <div class="outlook-box bull"><strong style="color:#f87171;">📈 偏多情境</strong><div style="margin-top:4px; color:#e2e8f0;">${outlooks.bull}</div></div>
-      <div class="outlook-box base"><strong style="color:#fbbf24;">↔️ 基準區間</strong><div style="margin-top:4px; color:#e2e8f0;">${outlooks.base}</div></div>
-      <div class="outlook-box bear"><strong style="color:#4ade80;">📉 防守風險</strong><div style="margin-top:4px; color:#e2e8f0;">${outlooks.bear}</div></div>
-    </div>
-    <div style="font-size:0.74rem; color:#94a3b8; margin-top:8px;">
-      ※ 註：改用 IEF、UUP、VIXY、GLD 等美股高流動性 ETF 作為國際總經代理指標，確保瀏覽器端穩定連線。以上情境推演僅為機率傾向參考，實際進出仍請搭配個股箱體與財報。
-    </div>
-  `;
+  document.getElementById("macroOutlookArea").innerHTML = `<div class="macro-outlook-grid"><div class="outlook-box bull"><strong style="color:#f87171;">📈 偏多情境</strong><div style="margin-top:4px; color:#e2e8f0;">${outlooks.bull}</div></div><div class="outlook-box base"><strong style="color:#fbbf24;">↔️ 基準區間</strong><div style="margin-top:4px; color:#e2e8f0;">${outlooks.base}</div></div><div class="outlook-box bear"><strong style="color:#4ade80;">📉 防守風險</strong><div style="margin-top:4px; color:#e2e8f0;">${outlooks.bear}</div></div></div>`;
 }
 
-document.getElementById("guruArea").innerHTML = GURUS.map(g => `
-  <div class="card">
-    <h2>🏆 ${g.name}</h2>
-    <div><strong>配置水位：</strong><span class="gold-text">${g.level}</span> ｜ <strong>核心重倉：</strong>${g.picks}</div>
-    <div style="margin-top:8px; color:#cbd5e1; font-size:0.88rem;">💡 ${g.note}</div>
-  </div>
-`).join("");
+/* 🟡 幣安風格名人卡片渲染 */
+function setGuruFilter(key) {
+  activeGuruFilter = key;
+  renderGurus();
+}
+
+function toggleGuruDetail(id) {
+  if (expandedGuruIds.has(id)) expandedGuruIds.delete(id);
+  else expandedGuruIds.add(id);
+  renderGurus();
+}
+
+function renderGurus() {
+  document.getElementById("guruFilterBar").innerHTML = GURU_FILTERS.map(f =>
+    `<button class="guru-filter-btn ${activeGuruFilter === f.key ? "active" : ""}" onclick="setGuruFilter('${f.key}')">${f.label}</button>`
+  ).join("");
+
+  const list = GURUS.filter(g => activeGuruFilter === "ALL" || g.category === activeGuruFilter);
+  document.getElementById("guruArea").innerHTML = list.map(g => {
+    const isOpen = expandedGuruIds.has(g.id);
+    const posRows = g.positions.map(p => {
+      const symHtml = p.noLink
+        ? `<span style="color:#fbbf24; font-weight:800;">${p.sym}</span>`
+        : `<a class="pos-sym-link" href="single.html?s=${encodeURIComponent(p.sym)}&n=${encodeURIComponent(p.name)}">${p.sym}</a>`;
+      return `
+        <div class="pos-row">
+          <div style="min-width:0; flex:1;">
+            <div>${symHtml} <span style="color:#f8fafc; font-weight:600;">${p.name}</span></div>
+            <div style="color:#94a3b8; font-size:0.74rem; margin-top:2px;">${p.detail}</div>
+          </div>
+          <span class="act-tag ${p.actCls}">${p.action}</span>
+        </div>`;
+    }).join("");
+
+    return `
+      <div class="trader-card">
+        <div class="trader-head">
+          <div class="trader-profile">
+            <div class="trader-avatar">${g.avatar}</div>
+            <div>
+              <div class="trader-name">${g.name}</div>
+              <div class="trader-sub">${g.org} · ${g.updated}</div>
+            </div>
+          </div>
+          <span class="stance-pill ${g.stanceCls}">${g.stanceLabel}</span>
+        </div>
+
+        <div class="trader-kpi-row">
+          <div><div class="t-kpi-lbl">投資風格</div><div class="t-kpi-val" style="color:#fbbf24;">${g.styleTag}</div></div>
+          <div><div class="t-kpi-lbl">風險 / 波動</div><div class="t-kpi-val" style="font-size:0.8rem;">${g.riskLevel}</div></div>
+          <div><div class="t-kpi-lbl">公開標的數</div><div class="t-kpi-val">${g.positions.length} 檔</div></div>
+        </div>
+
+        <div class="alloc-bar-wrap">
+          <div class="alloc-bar">
+            <div class="alloc-stock" style="width:${g.stockPct}%;"></div>
+            <div class="alloc-cash" style="width:${g.cashPct}%;"></div>
+          </div>
+          <div class="alloc-legend">
+            <span style="color:#7dd3fc;">● 股票/資產配置 ${g.stockPct}%</span>
+            <span style="color:#fbbf24;">● 現金/防禦 ${g.cashPct}%</span>
+          </div>
+        </div>
+
+        <div class="trader-note">${g.summary}</div>
+
+        <button class="trader-toggle-btn" onclick="toggleGuruDetail('${g.id}')">
+          <span>📋 查看詳細持倉與操作 (${g.positions.length})</span>
+          <span>${isOpen ? "收合 ▲" : "展開 ▼"}</span>
+        </button>
+
+        <div class="trader-detail-panel ${isOpen ? "open" : ""}">
+          ${posRows}
+        </div>
+      </div>`;
+  }).join("");
+}
 
 renderTopNav("GURU");
 loadMacroIndicators(false);
 fetchBridgewaterDynamic(false);
+renderGurus();
 </script>
 </body>
 </html>
