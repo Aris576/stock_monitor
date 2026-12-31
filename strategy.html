@@ -18,7 +18,53 @@
   .dip-stage-box.active-right { border-color: #fbbf24; box-shadow: 0 0 0 1px #fbbf24; }
   .verdict-box { background: #0f172a; padding: 12px 14px; border-left: 4px solid #38bdf8; border-radius: 8px; font-size: 0.92rem; line-height: 1.7; margin-bottom: 10px; }
 
-  /* ⏳ 仿頂部導覽列「即時行情／龍頭股」風格的市場與策略分頁切換列 */
+  /* 🌡️ 台股景氣對策信號（景氣燈號）溫度計卡片 */
+  .macro-panel {
+    background: #1e293b; border: 1px solid rgba(251, 191, 36, 0.45);
+    border-radius: 12px; padding: 14px; margin-bottom: 14px;
+  }
+  .macro-head {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
+  }
+  .macro-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 12px; border-radius: 999px; font-size: 0.84rem; font-weight: 800;
+  }
+  .light-blue { background: rgba(56,189,248,0.18); color: #38bdf8; border: 1px solid #38bdf8; }
+  .light-yellow-blue { background: rgba(45,212,191,0.18); color: #2dd4bf; border: 1px solid #2dd4bf; }
+  .light-green { background: rgba(74,222,128,0.18); color: #4ade80; border: 1px solid #4ade80; }
+  .light-yellow-red { background: rgba(251,146,60,0.2); color: #fb923c; border: 1px solid #fb923c; }
+  .light-red { background: rgba(248,113,113,0.2); color: #f87171; border: 1px solid #f87171; }
+  .macro-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px; margin-top: 8px;
+  }
+  .macro-box {
+    background: #0f172a; border: 1px solid #334155; border-radius: 8px;
+    padding: 10px 12px; font-size: 0.85rem; line-height: 1.65; color: #e2e8f0;
+  }
+  .macro-box.meaning { border-left: 3px solid #38bdf8; }
+  .macro-box.action { border-left: 3px solid #fbbf24; }
+  .macro-edit-form {
+    display: none; flex-wrap: wrap; gap: 8px; align-items: center;
+    background: #0f172a; border: 1px dashed #475569; border-radius: 8px;
+    padding: 10px 12px; margin-top: 10px; font-size: 0.82rem;
+  }
+  .macro-edit-form.open { display: flex; }
+  .macro-edit-form input, .macro-edit-form select {
+    background: #1e293b; color: #f8fafc; border: 1px solid #475569;
+    border-radius: 6px; padding: 5px 8px; font-size: 0.82rem;
+  }
+  .macro-scale {
+    display: flex; gap: 4px; margin: 8px 0 4px 0; font-size: 0.72rem; text-align: center;
+  }
+  .macro-scale-seg {
+    flex: 1; padding: 3px 2px; border-radius: 4px; opacity: 0.35; font-weight: 700;
+  }
+  .macro-scale-seg.active { opacity: 1; box-shadow: 0 0 0 1px #fff; }
+
+  /* ⏳ 市場與策略分頁切換列 */
   .mkt-nav-tabs,
   .mode-nav-tabs {
     display: flex; gap: 6px; background: #1e293b; padding: 5px;
@@ -49,7 +95,7 @@
   .sop-entry-strip { background: #0f172a; border-left: 4px solid #4ade80; padding: 10px 13px; border-radius: 7px; margin-top: 10px; font-size: 0.88rem; line-height: 1.6; }
   .sop-entry-strip.wait { border-left-color: #fbbf24; }
 
-  /* 📤 建議賣出區間卡片（新增） */
+  /* 📤 建議賣出區間卡片 */
   .sell-zone-box {
     background: #0f172a; border: 1px solid #f59e0b; border-radius: 10px;
     padding: 12px 14px; margin-top: 12px; font-size: 0.86rem; line-height: 1.65;
@@ -88,6 +134,9 @@
   </div>
 
   <div id="marketLevelArea"></div>
+
+  <!-- 🌡️ 台股景氣對策信號（景氣燈號）溫度計（僅台股市場顯示） -->
+  <div id="twMacroArea"></div>
 
   <!-- 策略標題分頁列（點了才展開、再點一次收合） -->
   <div class="mode-nav-wrap" id="modeNavWrap">
@@ -131,14 +180,187 @@ const SIGNAL_GROUPS = [
   { key: "wait",    label: "⏳ 箱體震盪中",     desc: "未達明確買賣點，建議預掛區間等待", cls: "sig-group-wait", match: s => s.includes("震盪") }
 ];
 
+/* 🌡️ 國發會景氣對策信號本地儲存與預設值（2026-11 最新公布數據：39分、連12紅） */
+const TW_MACRO_KEY = "tw_ndc_cycle_v1";
+const F5_LAST_RUN_KEY = "strategy_f5_last_run_v1";
+const F5_COOLDOWN_MS = 10 * 1000;
+const DEFAULT_TW_MACRO = {
+  month: "2026-11",
+  score: 39,
+  delta: -1,
+  streak: 12,
+  m1bNote: "M1B 由綠燈轉黃藍燈（外資賣超、資金活水降溫）",
+  leadTrend: "連續下滑"
+};
+
+let twMacroState = null;
+let isMacroEditOpen = false;
 let marketStore = { TW: null, US: null };
 let isLoading = false;
 let activeSignalFilter = "ALL";
-let activeMarket = "TW"; // 預設直接顯示台股市場
-let activeMode = null;   // 預設 null：點了策略才展開
+let activeMarket = "TW";
+let activeMode = null;
 
 function round1(n) { return Math.round(n * 10) / 10; }
 function round2(n) { return Math.round(n * 100) / 100; }
+
+function isReloadNavigation() {
+  try {
+    const navEntries = performance.getEntriesByType?.("navigation");
+    if (navEntries && navEntries.length > 0 && navEntries[0].type === "reload") return true;
+    if (performance.navigation && performance.navigation.type === 1) return true;
+  } catch (e) {}
+  return false;
+}
+
+function loadTwMacro() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(TW_MACRO_KEY) || "null");
+    if (raw && typeof raw.score === "number") { twMacroState = raw; return; }
+  } catch (e) {}
+  twMacroState = { ...DEFAULT_TW_MACRO };
+}
+
+function getMacroMeta(score) {
+  if (score <= 16) {
+    return {
+      key: "blue", label: "🔵 藍燈（景氣低迷）", cls: "light-blue",
+      meaning: "代表經濟與訂單明顯降溫、市場情緒極度悲觀，屬於週期的「谷底去庫存」階段。",
+      coreAct: "<strong>續扣不中斷</strong>，每月 8/2（0050/00919）照常買進，累積便宜單位數。",
+      waveAct: "波動收斂時可分批低吸，但嚴守停損與不開槓桿。",
+      emgAct: "<strong>積極準備分批進場！</strong>若同時觸發大盤 -15%～-20% 急跌，優先動用 20% 預備金抄底 0050。"
+    };
+  }
+  if (score <= 22) {
+    return {
+      key: "yellow-blue", label: "🩵 黃藍燈（景氣轉向／復甦初段）", cls: "light-yellow-blue",
+      meaning: "代表景氣可能正在築底回溫，或從熱絡開始轉弱（需搭配「分數增減方向」判斷）。",
+      coreAct: "維持 <strong>8/2 定期定額</strong>，長期勝率通常偏佳。",
+      waveAct: "箱底買區可以較積極執行，箱頂依舊分批調節。",
+      emgAct: "若分數往上（復甦），可適度低接；若分數往下，保留現金等藍燈或急跌訊號。"
+    };
+  }
+  if (score <= 31) {
+    return {
+      key: "green", label: "🟢 綠燈（景氣穩定）", cls: "light-green",
+      meaning: "代表景氣處於健康穩定的擴張軌道，沒有過熱也沒有衰退恐慌，是最舒服的常態區間。",
+      coreAct: "維持 <strong>8/2 標準定投</strong>，讓核心資產安穩複利。",
+      waveAct: "<strong>最適合跑 30% 箱體波段</strong>，照上下緣紀律高拋低吸即可。",
+      emgAct: "20% 急跌預備金繼續領息待命，只有突發性大盤急殺才動用。"
+    };
+  }
+  if (score <= 37) {
+    return {
+      key: "yellow-red", label: "🟠 黃紅燈（景氣轉熱）", cls: "light-yellow-red",
+      meaning: "代表經濟活動熱絡、股市往往已在相對高位，開始需要留意估值偏貴與「利多出盡」。",
+      coreAct: "<strong>核心（0050）照常扣款不猜高點</strong>，但避免額外單筆追高。",
+      waveAct: "到箱頂／中軸賣區要<strong>果斷獲利了結</strong>，不戀戰。",
+      emgAct: "嚴守 20% 預備金現金水位，<strong>絕對不開槓桿</strong>。"
+    };
+  }
+  return {
+    key: "red", label: "🔴 紅燈（景氣過熱）", cls: "light-red",
+    meaning: "代表景氣來到極度熱絡區，歷史上常能維持數月甚至一年以上，但「分數轉折往下」或「領先指標降溫」時，市場對利空的波動敏感度會顯著放大。",
+    coreAct: "<strong>不必清倉 0050</strong>（避免賣飛主升段），維持紀律定投但<strong>嚴禁大筆追高或開槓桿</strong>。",
+    waveAct: "<strong>獲利了結更果斷</strong>，30% 箱體池碰到箱頂先落袋 70%～80%，把價差轉回核心或現金。",
+    emgAct: "<strong>死守 20% 急跌預備金！</strong>紅燈期正是「儲備子彈、等高檔修正」的階段，不要提早打光。"
+  };
+}
+
+function toggleMacroEdit() {
+  isMacroEditOpen = !isMacroEditOpen;
+  renderTwMacroPanel();
+}
+
+function saveTwMacro() {
+  const month = document.getElementById("macroMonth").value.trim() || twMacroState.month;
+  const score = Math.max(9, Math.min(45, Number(document.getElementById("macroScore").value) || 39));
+  const delta = Number(document.getElementById("macroDelta").value) || 0;
+  const streak = Math.max(1, Number(document.getElementById("macroStreak").value) || 1);
+  const leadTrend = document.getElementById("macroLeadTrend").value;
+  const m1bNote = document.getElementById("macroM1bNote").value.trim();
+  twMacroState = { month, score, delta, streak, leadTrend, m1bNote };
+  try { localStorage.setItem(TW_MACRO_KEY, JSON.stringify(twMacroState)); } catch (e) {}
+  isMacroEditOpen = false;
+  renderTwMacroPanel();
+}
+
+function resetTwMacro() {
+  twMacroState = { ...DEFAULT_TW_MACRO };
+  try { localStorage.setItem(TW_MACRO_KEY, JSON.stringify(twMacroState)); } catch (e) {}
+  isMacroEditOpen = false;
+  renderTwMacroPanel();
+}
+
+function renderTwMacroPanel() {
+  const el = document.getElementById("twMacroArea");
+  if (!el) return;
+  if (activeMarket !== "TW") { el.innerHTML = ""; return; }
+  if (!twMacroState) loadTwMacro();
+  const s = twMacroState;
+  const meta = getMacroMeta(s.score);
+  const deltaTxt = s.delta > 0 ? `+${s.delta} 分` : (s.delta < 0 ? `${s.delta} 分` : "持平");
+  const deltaColor = s.delta > 0 ? "#4ade80" : (s.delta < 0 ? "#f87171" : "#cbd5e1");
+
+  el.innerHTML = `
+    <div class="macro-panel">
+      <div class="macro-head">
+        <div>
+          <strong style="color:#fbbf24; font-size:0.98rem;">🌡️ 台股景氣對策信號（週期溫度計）</strong>
+          <span style="font-size:0.76rem; color:#94a3b8; margin-left:8px;">資料月份：${s.month} ｜ F5 重新整理會自動同步行情</span>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <span class="macro-pill ${meta.cls}">${meta.label} · ${s.score} 分（<span style="color:${deltaColor};">${deltaTxt}</span>｜連 ${s.streak} 個月）</span>
+          <button class="btn" style="padding:4px 10px; font-size:0.76rem; background:#334155;" onclick="toggleMacroEdit()">${isMacroEditOpen ? "取消" : "✏️ 更新本月燈號"}</button>
+        </div>
+      </div>
+
+      <div class="macro-scale">
+        <div class="macro-scale-seg ${meta.key === "blue" ? "active" : ""}" style="background:#0284c7; color:#fff;">藍燈 9-16</div>
+        <div class="macro-scale-seg ${meta.key === "yellow-blue" ? "active" : ""}" style="background:#0d9488; color:#fff;">黃藍 17-22</div>
+        <div class="macro-scale-seg ${meta.key === "green" ? "active" : ""}" style="background:#16a34a; color:#fff;">綠燈 23-31</div>
+        <div class="macro-scale-seg ${meta.key === "yellow-red" ? "active" : ""}" style="background:#ea580c; color:#fff;">黃紅 32-37</div>
+        <div class="macro-scale-seg ${meta.key === "red" ? "active" : ""}" style="background:#dc2626; color:#fff;">紅燈 38-45</div>
+      </div>
+
+      <div class="macro-grid">
+        <div class="macro-box meaning">
+          <div style="font-weight:800; color:#38bdf8; margin-bottom:4px;">📖 這個燈號代表什麼含意？</div>
+          <div>${meta.meaning}</div>
+          <div style="margin-top:6px; font-size:0.8rem; color:#cbd5e1;">
+            • <strong>領先指標狀態：</strong>${s.leadTrend || "持平"}<br>
+            • <strong>資金面備註 (M1B)：</strong>${s.m1bNote || "無特別變化"}
+          </div>
+          <div style="margin-top:4px; font-size:0.74rem; color:#94a3b8;">※ 燈號落後約 1 個月且內含股價指標，適合當「倉位溫度計」而非短線買賣按鈕。</div>
+        </div>
+
+        <div class="macro-box action">
+          <div style="font-weight:800; color:#fbbf24; margin-bottom:4px;">🎯 對應你的三水庫操作建議</div>
+          <div>• <strong>第一水庫（50% 核心定投）：</strong>${meta.coreAct}</div>
+          <div style="margin-top:3px;">• <strong>第二水庫（30% 箱體波段）：</strong>${meta.waveAct}</div>
+          <div style="margin-top:3px;">• <strong>第三水庫（20% 急跌預備）：</strong>${meta.emgAct}</div>
+        </div>
+      </div>
+
+      <div class="macro-edit-form ${isMacroEditOpen ? "open" : ""}">
+        <label>月份 <input type="text" id="macroMonth" value="${s.month}" style="width:82px;"></label>
+        <label>分數 (9-45) <input type="number" id="macroScore" min="9" max="45" value="${s.score}" style="width:65px;"></label>
+        <label>較上月 <input type="number" id="macroDelta" value="${s.delta}" style="width:60px;"></label>
+        <label>連幾個月 <input type="number" id="macroStreak" min="1" value="${s.streak}" style="width:55px;"></label>
+        <label>領先指標
+          <select id="macroLeadTrend">
+            <option value="上升" ${s.leadTrend === "上升" ? "selected" : ""}>上升</option>
+            <option value="高檔鈍化" ${s.leadTrend === "高檔鈍化" ? "selected" : ""}>高檔鈍化</option>
+            <option value="連續下滑" ${s.leadTrend === "連續下滑" ? "selected" : ""}>連續下滑</option>
+          </select>
+        </label>
+        <input type="text" id="macroM1bNote" value="${s.m1bNote}" placeholder="M1B 或當月備註" style="flex:1; min-width:180px;">
+        <button class="btn btn-green" style="padding:5px 10px; font-size:0.8rem;" onclick="saveTwMacro()">💾 儲存</button>
+        <button class="btn" style="padding:5px 10px; font-size:0.8rem; background:#334155;" onclick="resetTwMacro()">↺ 還原預設</button>
+      </div>
+    </div>
+  `;
+}
 
 function getSigClass(sig) {
   if (sig.includes("低吸")) return "sig-buy";
@@ -149,21 +371,12 @@ function getSigClass(sig) {
 
 function toggleMarket(mkt) {
   if (isLoading) return;
-  if (activeMarket === mkt) {
-    activeMarket = null;
-    activeMode = null;
-  } else {
-    activeMarket = mkt;
-    activeMode = null;
-    activeSignalFilter = "ALL";
-  }
+  if (activeMarket === mkt) { activeMarket = null; activeMode = null; }
+  else { activeMarket = mkt; activeMode = null; activeSignalFilter = "ALL"; }
   updateMarketTabsUI();
   updateModeTabsUI();
-  if (activeMarket) {
-    runStrategy(false);
-  } else {
-    renderCurrentMode();
-  }
+  if (activeMarket) runStrategy(false);
+  else renderCurrentMode();
 }
 
 function updateMarketTabsUI() {
@@ -190,10 +403,7 @@ function updateModeTabsUI() {
   });
 }
 
-function setSignalFilter(key) {
-  activeSignalFilter = key;
-  renderCurrentMode();
-}
+function setSignalFilter(key) { activeSignalFilter = key; renderCurrentMode(); }
 
 function fetchStockWithTimeout(symbol, ms = 8000) {
   return Promise.race([
@@ -210,7 +420,6 @@ function calcPeriodPct(curr, closes, days) {
 
 function buildBoxGroup(records, boxDays, isUS) {
   const strict = [], others = [], allRows = [];
-
   for (const r of records) {
     const { symbol, name, curr, diff, pct, closes, highs, lows } = r;
     const days = Math.min(boxDays, closes.length);
@@ -238,11 +447,8 @@ function buildBoxGroup(records, boxDays, isUS) {
     const amp   = round1(((bHigh - bLow) / bLow) * 100);
     const posPct = bHigh > bLow ? round1(((curr - bLow) / (bHigh - bLow)) * 100) : 50;
 
-    const buy1 = round2(bLow * 1.02);
-    const buy2 = round2(bLow * 1.008);
-    const sellMid = round2(bMid);
-    const sellTop = round2(bHigh * 0.985);
-    const stop = round2(bLow * 0.95);
+    const buy1 = round2(bLow * 1.02), buy2 = round2(bLow * 1.008);
+    const sellMid = round2(bMid), sellTop = round2(bHigh * 0.985), stop = round2(bLow * 0.95);
 
     let sig = "⏳ 箱體震盪中";
     if (curr <= stop) sig = "🚨 破底停損";
@@ -259,44 +465,29 @@ function buildBoxGroup(records, boxDays, isUS) {
 
     const item = {
       symbol, name, price: curr, diff, pct,
-      pct7: calcPeriodPct(curr, closes, 7),
-      pct30: calcPeriodPct(curr, closes, 30),
-      pct120: calcPeriodPct(curr, closes, 120),
-      box: `${round1(bLow)} ~ ${round1(bHigh)}`,
-      amp, posPct,
-      buyZone: `${buy2} ~ ${buy1}`,
-      sellZone: `${sellMid} ~ ${sellTop}`,
-      stopLoss: stop,
-      signal: sig,
-      score,
-      status: "觀察中"
+      pct7: calcPeriodPct(curr, closes, 7), pct30: calcPeriodPct(curr, closes, 30), pct120: calcPeriodPct(curr, closes, 120),
+      box: `${round1(bLow)} ~ ${round1(bHigh)}`, amp, posPct,
+      buyZone: `${buy2} ~ ${buy1}`, sellZone: `${sellMid} ~ ${sellTop}`, stopLoss: stop, signal: sig, score, status: "觀察中"
     };
-
     if (curr >= maTrend * 0.96) {
       if (strictCond) { item.status = "★ 高標準組"; strict.push(item); }
       else others.push(item);
     }
     allRows.push(item);
   }
-
   others.sort((a, b) => a.score - b.score);
   const relaxed = others.slice(0, 6);
   const relSet = new Set(relaxed.map(x => x.symbol));
   allRows.forEach(r => { if (relSet.has(r.symbol)) r.status = "☆ 放寬優選"; });
-
   return { strict, relaxed, allRows };
 }
 
 function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
   const { symbol, name, curr, diff, pct, opens, closes, highs, lows } = idxRec;
-  const subH120 = highs.slice(-120), subL120 = lows.slice(-120);
-  const hi120 = Math.max(...subH120), lo120 = Math.min(...subL120);
+  const hi120 = Math.max(...highs.slice(-120)), lo120 = Math.min(...lows.slice(-120));
   const pos120 = hi120 > lo120 ? round1(((curr - lo120) / (hi120 - lo120)) * 100) : 50;
-
-  const subH240 = highs.slice(-240), subL240 = lows.slice(-240);
-  const hi240 = Math.max(...subH240), lo240 = Math.min(...subL240);
+  const hi240 = Math.max(...highs.slice(-240)), lo240 = Math.min(...lows.slice(-240));
   const pos240 = hi240 > lo240 ? round1(((curr - lo240) / (hi240 - lo240)) * 100) : 50;
-
   const ddPct = round2(((curr - hi120) / hi120) * 100);
   const ma5 = round2(closes.slice(-5).reduce((a, b) => a + b, 0) / 5);
   const ma5Prev = round2(closes.slice(-6, -1).reduce((a, b) => a + b, 0) / 5);
@@ -306,62 +497,43 @@ function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
   const longLen = isUS ? 200 : 240;
   const maLong = round2(closes.slice(-longLen).reduce((a, b) => a + b, 0) / Math.min(closes.length, longLen));
 
-  // 📤 建議賣出區間計算（新增）
-  const sellMid  = round1((hi120 + lo120) / 2);
-  const sellHigh = round1(hi120 * 0.96);
-  const sellHot  = round1(ma60 * 1.12);
-  let sellStatus = "未達賣出區";
-  let sellHint = "持續觀察或續抱核心部位";
-  if (curr >= sellHot || bias60 >= 12) {
-    sellStatus = "🔴 過熱警戒（建議分批鎖利）";
-    sellHint = `季線正乖離 +${bias60}%，適合減碼波段／急跌預備金部位`;
-  } else if (curr >= sellHigh) {
-    sellStatus = "🟠 前高壓力區（建議高拋）";
-    sellHint = `接近半年高點 ${round1(hi120)}，急跌承接部位可分批獲利了結`;
-  } else if (ddPct >= -6 && curr >= sellMid) {
-    sellStatus = "🟡 反彈中軸以上（留意調節）";
-    sellHint = `距高點僅 ${ddPct}%，若為急跌承接部位可先鎖利一半`;
-  }
+  const sellMid = round1((hi120 + lo120) / 2), sellHigh = round1(hi120 * 0.96), sellHot = round1(ma60 * 1.12);
+  let sellStatus = "未達賣出區", sellHint = "持續觀察或續抱核心部位";
+  if (curr >= sellHot || bias60 >= 12) { sellStatus = "🔴 過熱警戒（建議分批鎖利）"; sellHint = `季線正乖離 +${bias60}%，適合減碼波段／急跌預備金部位`; }
+  else if (curr >= sellHigh) { sellStatus = "🟠 前高壓力區（建議高拋）"; sellHint = `接近半年高點 ${round1(hi120)}，急跌承接部位可分批獲利了結`; }
+  else if (ddPct >= -6 && curr >= sellMid) { sellStatus = "🟡 反彈中軸以上（留意調節）"; sellHint = `距高點僅 ${ddPct}%，若為急跌承接部位可先鎖利一半`; }
 
   let gains = 0, losses = 0;
   for (let i = Math.max(1, closes.length - 14); i < closes.length; i++) {
     const d = closes[i] - closes[i - 1];
-    if (d > 0) gains += d / 14;
-    else losses += (-d) / 14;
+    if (d > 0) gains += d / 14; else losses += (-d) / 14;
   }
   const rsi = losses > 0 ? round1(100 - (100 / (1 + gains / losses))) : 100;
-
   const left20Price = round1(hi120 * 0.85);
   const left20Active = (ddPct <= -15.0) && (rsi <= 25.0);
   const twoDaysAbove5 = (closes[closes.length - 2] > ma5Prev) && (curr > ma5);
   const noNewLow3d = lows[lows.length - 1] >= Math.min(...lows.slice(-3));
   const right80Zone = `${ma5} ~ ${round1(ma5 * 1.008)}`;
   const right80Active = (ddPct <= -15.0) && twoDaysAbove5 && (ma5 >= ma5Prev) && noNewLow3d;
-
   const posOk = (pos240 <= 25) || (ddPct <= -15.0);
   const posBorderPrice = round1(lo240 + (hi240 - lo240) * 0.25);
 
   const lastIdx = closes.length - 1;
   const openEst = (opens && opens.length === closes.length) ? opens[lastIdx] : (closes[lastIdx - 1] || curr);
-  const bodyBottom = Math.min(openEst, curr);
-  const lowerShadow = Math.max(0, bodyBottom - lows[lastIdx]);
+  const lowerShadow = Math.max(0, Math.min(openEst, curr) - lows[lastIdx]);
   const candleRange = Math.max(0.01, highs[lastIdx] - lows[lastIdx]);
   const shadowRatioPct = round1((lowerShadow / candleRange) * 100);
   const hasLongLowerShadow = shadowRatioPct >= 50;
-
   const prev20Slice = lows.slice(-23, -3);
   const prev20Low = round1(prev20Slice.length ? Math.min(...prev20Slice) : lo120);
   const recent3MinLow = round1(Math.min(...lows.slice(-3)));
   const isFalseBreakout = (recent3MinLow < prev20Low) && (curr >= prev20Low);
   const inertiaOk = hasLongLowerShadow || isFalseBreakout;
-
   const standardSetupOk = posOk && inertiaOk && (curr >= ma5 || isFalseBreakout);
-
   const strikeLow = isFalseBreakout ? prev20Low : round1(Math.min(prev20Low, recent3MinLow) * 1.002);
   const strikeHigh = round1(Math.max(strikeLow, Math.min(curr, ma5 * 1.005)));
   const strikeEntryRange = `${strikeLow} ~ ${strikeHigh}`;
   const defensePrice = round1(recent3MinLow * 0.995);
-
   const pfx = isUS ? "$" : "";
   const sopSummary = standardSetupOk
     ? `✅ <strong>三問 SOP 達標！</strong>可於打擊區 <strong>${pfx}${strikeEntryRange}</strong> 分批進場觀察（防守價：跌破 <strong>${pfx}${defensePrice}</strong> 離場）。`
@@ -369,18 +541,16 @@ function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
       ? `⚠️ <strong>已到位階但尚未「跌不下去」</strong>：請等出現「下影線 ≥ 50%」或「跌破 ${pfx}${prev20Low} 後收復（破底翻）」，再於 <strong>${pfx}${strikeEntryRange}</strong> 進場。`
       : `⏳ <strong>尚未進入大格局打擊區</strong>：理想觀察邊界為 <strong>${pfx}${Math.min(left20Price, posBorderPrice)}</strong> 以下，並等待破底翻或長下影線訊號。`);
 
-  let zoneLabel = pos240 >= 80 ? "🔴 年度相對高檔區" : (pos240 >= 35 ? "🟡 年度中軸震盪區" : "🟢 年度低檔超跌區");
-  let levelAdvice = pos240 >= 80
+  const zoneLabel = pos240 >= 80 ? "🔴 年度相對高檔區" : (pos240 >= 35 ? "🟡 年度中軸震盪區" : "🟢 年度低檔超跌區");
+  const levelAdvice = pos240 >= 80
     ? "大盤處於近一年相對高檔，第二水庫嚴格執行高拋不追高，第三水庫（20% 急跌抄底金）完整保留現金等待大回檔。"
-    : (pos240 <= 35
-      ? "大盤處於近一年低檔區，密切留意左側 20% 試單、右側 80% 站穩 5MA 與三問 SOP 破底翻訊號。"
+    : (pos240 <= 35 ? "大盤處於近一年低檔區，密切留意左側 20% 試單、右側 80% 站穩 5MA 與三問 SOP 破底翻訊號。"
       : "大盤處於近一年中軸震盪區，維持『50% 第一水庫核心 ＋ 30% 第二水庫箱體波段 ＋ 20% 第三水庫預備金』標準配置。");
 
-  let verdict = "";
+  let verdict = `🟢 【正常位階（回檔 ${ddPct}%）】尚未達到 -15% 急跌抄底門檻（左側 20% 試單線：${left20Price} 點），第三水庫保留現金待命。`;
   if (right80Active) verdict = `🔥 【右側 80% 主力單觸發！】波段回檔已達 ${ddPct}% 且連續 2 日站穩 5MA（${ma5}）、均線止跌翻揚，確認落底轉強，可分批投入第三水庫 80% 主力資金！`;
   else if (left20Active) verdict = `🟢 【左側 20% 試單觸發！】波段回檔 ${ddPct}% 且 RSI 降至 ${rsi}（極端超跌），可先動用第三水庫 20% 資金試單低接，剩餘 80% 等站穩 5MA（${ma5}）再進場！`;
   else if (ddPct <= -12) verdict = `⚠️ 【進入急跌警戒區（回檔 ${ddPct}%）】距離左側 20% 試單線（${left20Price} 點，回檔 -15%）已不遠，請準備好第三水庫資金，切勿在未止跌前一次打光！`;
-  else verdict = `🟢 【正常位階（回檔 ${ddPct}%）】尚未達到 -15% 急跌抄底門檻（左側 20% 試單線：${left20Price} 點），第三水庫保留現金待命。`;
 
   const targetSyms = isUS ? ["SPY", "QQQ", "SOXX"] : ["0050.TW", "00919.TW"];
   const etfTargets = targetSyms.map(sym => {
@@ -388,17 +558,12 @@ function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
     if (!r) return null;
     const eMa5 = round2(r.closes.slice(-5).reduce((a, b) => a + b, 0) / 5);
     const eLow5 = round2(Math.min(...r.lows.slice(-5)));
-    const eSubH = r.highs.slice(-120);
-    const eSubL = r.lows.slice(-120);
-    const eHi120 = eSubH.length ? Math.max(...eSubH) : r.curr * 1.1;
-    const eLo120 = eSubL.length ? Math.min(...eSubL) : r.curr * 0.9;
-    const eSellMid = round2((eHi120 + eLo120) / 2);
-    const eSellHi  = round2(eHi120 * 0.96);
+    const eHi120 = Math.max(...r.highs.slice(-120)), eLo120 = Math.min(...r.lows.slice(-120));
     return {
       symbol: r.symbol, name: r.name, curr: r.curr, pct: r.pct,
       leftZone: `${pfx}${round2(Math.min(r.curr * 0.99, eLow5))} ~ ${pfx}${r.curr}`,
       rightZone: `${pfx}${eMa5} ~ ${pfx}${round2(eMa5 * 1.01)}`,
-      sellZone: `${pfx}${eSellMid} ~ ${pfx}${eSellHi}`
+      sellZone: `${pfx}${round2((eHi120 + eLo120) / 2)} ~ ${pfx}${round2(eHi120 * 0.96)}`
     };
   }).filter(Boolean);
 
@@ -411,8 +576,7 @@ function buildCrashDiagnosis(idxRec, stockRecords, isUS) {
     sellMid, sellHigh, sellHot, sellStatus, sellHint,
     zoneLabel, levelAdvice, verdict, etfTargets,
     sop: {
-      posOk, posBorderPrice,
-      shadowRatioPct, hasLongLowerShadow,
+      posOk, posBorderPrice, shadowRatioPct, hasLongLowerShadow,
       prev20Low, recent3MinLow, isFalseBreakout, inertiaOk,
       standardSetupOk, strikeEntryRange, defensePrice, sopSummary,
       usedExactOpen: Boolean(opens && opens.length === closes.length)
@@ -427,10 +591,7 @@ async function runStrategy(force = false) {
   const cacheKey = `strategy_cache_v2_${m}`;
 
   if (!force) {
-    if (marketStore[m] && marketStore[m].box60.allRows.length > 0) {
-      renderCurrentMode();
-      return;
-    }
+    if (marketStore[m] && marketStore[m].box60.allRows.length > 0) { renderCurrentMode(); return; }
     try {
       const saved = JSON.parse(localStorage.getItem(cacheKey) || "null");
       if (saved && saved.ts && (Date.now() - saved.ts < 10 * 60 * 1000) && saved.data?.box60?.allRows?.length > 0) {
@@ -439,21 +600,28 @@ async function runStrategy(force = false) {
         return;
       }
     } catch (e) {}
+  } else {
+    try {
+      const lastRun = Number(localStorage.getItem(F5_LAST_RUN_KEY) || 0);
+      if (Date.now() - lastRun < F5_COOLDOWN_MS && marketStore[m]?.box60?.allRows?.length > 0) {
+        renderCurrentMode();
+        return;
+      }
+      localStorage.setItem(F5_LAST_RUN_KEY, String(Date.now()));
+    } catch (e) {}
   }
 
   isLoading = true;
   const btn = document.getElementById("calcBtn");
   btn.disabled = true;
-  btn.innerText = "⏳ 同步中...";
+  btn.innerText = "⏳ F5 同步中...";
 
   const idxSpec = isUS ? { symbol: "^GSPC", name: "S&P 500 指數" } : { symbol: "^TWII", name: "台灣加權指數" };
   const pool = POOLS[m];
 
-  if (!activeMode) {
-    document.getElementById("strategyMainArea").innerHTML = `<div class="mode-placeholder">⏳ 正在同步${isUS ? "美股" : "台股"}大盤與 ${pool.length} 檔標的（0 / ${pool.length}）...</div>`;
-  } else {
-    document.getElementById("strategyMainArea").innerHTML = `<div class="card">⏳ 正在同步${isUS ? "美股" : "台股"}大盤與 ${pool.length} 檔標的（0 / ${pool.length}）...</div>`;
-  }
+  document.getElementById("strategyMainArea").innerHTML = activeMode
+    ? `<div class="card">⏳ 正在同步${isUS ? "美股" : "台股"}大盤與 ${pool.length} 檔標的（0 / ${pool.length}）...</div>`
+    : `<div class="mode-placeholder">⏳ 正在同步${isUS ? "美股" : "台股"}大盤與 ${pool.length} 檔標的（0 / ${pool.length}）...</div>`;
 
   const idxSeries = await fetchStockWithTimeout(idxSpec.symbol, 8000);
   if (idxSeries) {
@@ -470,29 +638,23 @@ async function runStrategy(force = false) {
   let doneCount = 0;
   for (let i = 0; i < pool.length; i += 4) {
     const batch = pool.slice(i, i + 4);
-    const res = await Promise.all(
-      batch.map(it =>
-        fetchStockWithTimeout(it.symbol, 8000).then(s => {
-          doneCount++;
-          btn.innerText = `⏳ 同步 ${doneCount}/${pool.length}`;
-          return s ? { symbol: it.symbol, name: it.name, ...s } : null;
-        })
-      )
-    );
+    const res = await Promise.all(batch.map(it => fetchStockWithTimeout(it.symbol, 8000).then(s => {
+      doneCount++; btn.innerText = `⏳ 同步 ${doneCount}/${pool.length}`;
+      return s ? { symbol: it.symbol, name: it.name, ...s } : null;
+    })));
     res.forEach(x => { if (x) stockRecords.push(x); });
   }
 
-  const box60 = buildBoxGroup(stockRecords, 60, isUS);
-  const box120 = buildBoxGroup(stockRecords, 120, isUS);
-  const crash = idxSeries ? buildCrashDiagnosis({ ...idxSpec, ...idxSeries }, stockRecords, isUS) : null;
-
-  const finalData = { box60, box120, crash, updatedAt: new Date().toLocaleTimeString("zh-TW") };
+  const finalData = {
+    box60: buildBoxGroup(stockRecords, 60, isUS),
+    box120: buildBoxGroup(stockRecords, 120, isUS),
+    crash: idxSeries ? buildCrashDiagnosis({ ...idxSpec, ...idxSeries }, stockRecords, isUS) : null,
+    updatedAt: new Date().toLocaleTimeString("zh-TW")
+  };
   marketStore[m] = finalData;
 
   if (stockRecords.length > 0) {
-    try {
-      localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: finalData }));
-    } catch (e) {}
+    try { localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data: finalData })); } catch (e) {}
   }
 
   isLoading = false;
@@ -507,17 +669,15 @@ function renderCurrentMode() {
   const mainEl = document.getElementById("strategyMainArea");
   const pricesEl = document.getElementById("strategyPricesArea");
 
+  renderTwMacroPanel();
+
   if (!activeMarket) {
-    levelEl.innerHTML = "";
-    noteEl.innerHTML = "";
-    pricesEl.innerHTML = "";
+    levelEl.innerHTML = ""; noteEl.innerHTML = ""; pricesEl.innerHTML = "";
     mainEl.innerHTML = `<div class="mode-placeholder">👆 點選上方「🇹🇼 台股市場」或「🇺🇸 美股市場」，即可載入大盤位階與策略分析</div>`;
     return;
   }
 
-  const m = activeMarket;
-  const data = marketStore[m];
-  const pfx = m === "US" ? "$" : "";
+  const m = activeMarket, data = marketStore[m], pfx = m === "US" ? "$" : "";
 
   if (data && data.crash) {
     const c = data.crash;
@@ -544,30 +704,20 @@ function renderCurrentMode() {
           </div>
         </div>
         <div class="level-advice">💡 <strong>三水庫配置建議：</strong>${c.levelAdvice}</div>
-      </div>
-    `;
+      </div>`;
   } else if (isLoading) {
     levelEl.innerHTML = "";
   }
 
   if (!activeMode) {
-    noteEl.innerHTML = "";
-    pricesEl.innerHTML = "";
-    if (!isLoading) {
-      mainEl.innerHTML = `<div class="mode-placeholder">👆 點選上方任一策略按鈕（60日季箱體／120日半年箱體／大盤急跌落底偵測），即可展開對應分析與清單</div>`;
-    }
+    noteEl.innerHTML = ""; pricesEl.innerHTML = "";
+    if (!isLoading) mainEl.innerHTML = `<div class="mode-placeholder">👆 點選上方任一策略按鈕（60日季箱體／120日半年箱體／大盤急跌落底偵測），即可展開對應分析與清單</div>`;
     return;
   }
 
-  if (!data) {
-    noteEl.innerHTML = "";
-    pricesEl.innerHTML = "";
-    mainEl.innerHTML = `<div class="card">⏳ 資料同步中，請稍候...</div>`;
-    return;
-  }
+  if (!data) { noteEl.innerHTML = ""; pricesEl.innerHTML = ""; mainEl.innerHTML = `<div class="card">⏳ 資料同步中，請稍候...</div>`; return; }
 
   const closeBtn = `<button class="btn" style="padding:3px 10px; font-size:0.76rem; background:#334155;" onclick="toggleMode('${activeMode}')">收合 ✕</button>`;
-
   if (activeMode === "swing60") {
     noteEl.innerHTML = `<div class="strategy-note"><span>📌 <strong>策略 1｜60日季箱體（短波段高拋低吸）：</strong>篩選均線糾結、近 3 個月橫盤震盪之標的，專供『第二水庫（30% 波段資金）』於箱底買區分兩批低吸、中軸與箱頂分批高拋。</span>${closeBtn}</div>`;
     renderBoxMode(data.box60, "60日季箱體", pfx, m);
@@ -584,304 +734,88 @@ function buildBoxRowHtml(r, label, pfx, m) {
   const chgCls = r.pct >= 0 ? (m === "TW" ? "red-text" : "green-text") : (m === "TW" ? "green-text" : "red-text");
   const sgn = r.pct > 0 ? "+" : "";
   const barColor = r.posPct <= 25 ? "#4ade80" : (r.posPct >= 75 ? "#f87171" : "#38bdf8");
-  return `
-    <tr>
-      <td>
-        <div class="cell-main">${r.name}</div>
-        <div class="cell-sub">${r.symbol} · ${r.status}</div>
-      </td>
-      <td class="num-col">
-        <span class="m-lbl">現價 / 今日漲跌</span>
-        <div class="cell-main ${chgCls}">${pfx}${r.price}</div>
-        <div class="cell-sub ${chgCls}">${sgn}${r.pct}%</div>
-      </td>
-      <td class="mobile-full">
-        <span class="m-lbl">目前操作訊號</span>
-        <span class="sig-pill ${getSigClass(r.signal)}">${r.signal}</span>
-      </td>
-      <td class="mobile-full">
-        <span class="m-lbl">${label}水位（箱體區間）</span>
-        <div style="font-size:0.88rem;"><strong>${r.posPct}%</strong> 水位 <span class="cell-sub">(${pfx}${r.box})</span></div>
-        <div class="progress-track" style="height:7px; margin-top:5px;"><div class="progress-fill" style="width:${Math.max(0,Math.min(100,r.posPct))}%; background:${barColor};"></div></div>
-      </td>
-      <td class="num-col">
-        <span class="m-lbl">🟢 低吸買區 / 停損</span>
-        <div class="green-text">${pfx}${r.buyZone}</div>
-        <div class="cell-sub">停損 <span class="red-text">${pfx}${r.stopLoss}</span></div>
-      </td>
-      <td class="num-col">
-        <span class="m-lbl">🟡 高拋賣區 / 振幅</span>
-        <div class="gold-text">${pfx}${r.sellZone}</div>
-        <div class="cell-sub">振幅 ${r.amp}%</div>
-      </td>
-      <td><a class="btn-jump" href="single.html?s=${encodeURIComponent(r.symbol)}&n=${encodeURIComponent(r.name)}">🔍 個股深度診斷</a></td>
-    </tr>
-  `;
+  return `<tr>
+    <td><div class="cell-main">${r.name}</div><div class="cell-sub">${r.symbol} · ${r.status}</div></td>
+    <td class="num-col"><span class="m-lbl">現價 / 今日漲跌</span><div class="cell-main ${chgCls}">${pfx}${r.price}</div><div class="cell-sub ${chgCls}">${sgn}${r.pct}%</div></td>
+    <td class="mobile-full"><span class="m-lbl">目前操作訊號</span><span class="sig-pill ${getSigClass(r.signal)}">${r.signal}</span></td>
+    <td class="mobile-full"><span class="m-lbl">${label}水位</span><div style="font-size:0.88rem;"><strong>${r.posPct}%</strong> 水位 <span class="cell-sub">(${pfx}${r.box})</span></div><div class="progress-track" style="height:7px; margin-top:5px;"><div class="progress-fill" style="width:${Math.max(0,Math.min(100,r.posPct))}%; background:${barColor};"></div></div></td>
+    <td class="num-col"><span class="m-lbl">🟢 低吸 / 停損</span><div class="green-text">${pfx}${r.buyZone}</div><div class="cell-sub">停損 <span class="red-text">${pfx}${r.stopLoss}</span></div></td>
+    <td class="num-col"><span class="m-lbl">🟡 高拋 / 振幅</span><div class="gold-text">${pfx}${r.sellZone}</div><div class="cell-sub">振幅 ${r.amp}%</div></td>
+    <td><a class="btn-jump" href="single.html?s=${encodeURIComponent(r.symbol)}&n=${encodeURIComponent(r.name)}">🔍 個股深度診斷</a></td>
+  </tr>`;
 }
 
 function renderBoxMode(boxObj, label, pfx, m) {
-  const buildCard = (title, list) => {
-    if (!list.length) return `<div class="card"><h2>${title}</h2><div style="color:#94a3b8; font-size:0.86rem;">目前無符合嚴格均線糾結條件之標的，可參考下方依訊號分類總表。</div></div>`;
-    return `
-      <div class="card">
-        <h2>${title}（共 ${list.length} 檔）</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>標的 / 分組</th>
-              <th class="num-col">現價 / 漲跌</th>
-              <th>目前訊號</th>
-              <th>${label}水位</th>
-              <th class="num-col">低吸買區 / 停損</th>
-              <th class="num-col">高拋賣區 / 振幅</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>${list.map(r => buildBoxRowHtml(r, label, pfx, m)).join("")}</tbody>
-        </table>
-      </div>
-    `;
-  };
+  const buildCard = (title, list) => !list.length
+    ? `<div class="card"><h2>${title}</h2><div style="color:#94a3b8; font-size:0.86rem;">目前無符合嚴格均線糾結條件之標的，可參考下方依訊號分類總表。</div></div>`
+    : `<div class="card"><h2>${title}（共 ${list.length} 檔）</h2><table><thead><tr><th>標的 / 分組</th><th class="num-col">現價 / 漲跌</th><th>目前訊號</th><th>${label}水位</th><th class="num-col">低吸買區 / 停損</th><th class="num-col">高拋賣區 / 振幅</th><th>操作</th></tr></thead><tbody>${list.map(r => buildBoxRowHtml(r, label, pfx, m)).join("")}</tbody></table></div>`;
 
   document.getElementById("strategyMainArea").innerHTML =
-    buildCard(`★ 高標準核心組 (${label})`, boxObj.strict) +
-    buildCard(`☆ 放寬優選組 (${label} Top 6)`, boxObj.relaxed);
+    buildCard(`★ 高標準核心組 (${label})`, boxObj.strict) + buildCard(`☆ 放寬優選組 (${label} Top 6)`, boxObj.relaxed);
 
   const pricesEl = document.getElementById("strategyPricesArea");
   if (!boxObj.allRows.length) {
-    pricesEl.innerHTML = `<div class="card"><h2>💹 ${m === "TW" ? "台股" : "美股"} 監控池（依操作訊號分類）</h2><div style="color:#fbbf24; font-size:0.9rem;">⚠️ 尚未取得個股 K 線資料（可能正在同步中或 API 暫時逾時），請點擊右上角「⚡ 即時重新計算」重試。</div></div>`;
+    pricesEl.innerHTML = `<div class="card"><h2>💹 ${m === "TW" ? "台股" : "美股"} 監控池</h2><div style="color:#fbbf24; font-size:0.9rem;">⚠️ 尚未取得個股 K 線資料，請按 F5 或點「⚡ 即時重新計算」重試。</div></div>`;
     return;
   }
 
-  const buckets = SIGNAL_GROUPS.map(g => ({
-    ...g,
-    items: boxObj.allRows
-      .filter(r => g.match(r.signal))
-      .sort((a, b) => a.posPct - b.posPct)
-  }));
-
+  const buckets = SIGNAL_GROUPS.map(g => ({ ...g, items: boxObj.allRows.filter(r => g.match(r.signal)).sort((a, b) => a.posPct - b.posPct) }));
   const filterBtnsHtml = [
     `<button class="sig-filter-btn ${activeSignalFilter === "ALL" ? "active" : ""}" onclick="setSignalFilter('ALL')">全部 (${boxObj.allRows.length})</button>`,
-    ...buckets.map(b =>
-      `<button class="sig-filter-btn ${activeSignalFilter === b.key ? "active" : ""}" onclick="setSignalFilter('${b.key}')">${b.label} (${b.items.length})</button>`
-    )
+    ...buckets.map(b => `<button class="sig-filter-btn ${activeSignalFilter === b.key ? "active" : ""}" onclick="setSignalFilter('${b.key}')">${b.label} (${b.items.length})</button>`)
   ].join("");
-
-  const visibleBuckets = buckets.filter(b =>
-    b.items.length > 0 && (activeSignalFilter === "ALL" || activeSignalFilter === b.key)
-  );
-
+  const visibleBuckets = buckets.filter(b => b.items.length > 0 && (activeSignalFilter === "ALL" || activeSignalFilter === b.key));
   const groupedHtml = visibleBuckets.length
-    ? visibleBuckets.map(b => `
-        <div class="card sig-group-card ${b.cls}">
-          <div class="sig-group-head">
-            <div>
-              <strong style="font-size:1rem; color:#f8fafc;">${b.label}</strong>
-              <span style="font-size:0.8rem; color:#94a3b8; margin-left:6px;">${b.desc}</span>
-            </div>
-            <span class="badge">${b.items.length} 檔</span>
-          </div>
-          <table>
-            <thead>
-              <tr>
-                <th>標的 / 分組</th>
-                <th class="num-col">現價 / 漲跌</th>
-                <th>目前訊號</th>
-                <th>${label}水位</th>
-                <th class="num-col">低吸買區 / 停損</th>
-                <th class="num-col">高拋賣區 / 振幅</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody>${b.items.map(r => buildBoxRowHtml(r, label, pfx, m)).join("")}</tbody>
-          </table>
-        </div>
-      `).join("")
+    ? visibleBuckets.map(b => `<div class="card sig-group-card ${b.cls}"><div class="sig-group-head"><div><strong style="font-size:1rem; color:#f8fafc;">${b.label}</strong><span style="font-size:0.8rem; color:#94a3b8; margin-left:6px;">${b.desc}</span></div><span class="badge">${b.items.length} 檔</span></div><table><thead><tr><th>標的 / 分組</th><th class="num-col">現價 / 漲跌</th><th>目前訊號</th><th>${label}水位</th><th class="num-col">低吸買區 / 停損</th><th class="num-col">高拋賣區 / 振幅</th><th>操作</th></tr></thead><tbody>${b.items.map(r => buildBoxRowHtml(r, label, pfx, m)).join("")}</tbody></table></div>`).join("")
     : `<div class="card" style="color:#94a3b8;">此訊號分類目前沒有符合的標的。</div>`;
 
-  pricesEl.innerHTML = `
-    <div class="card">
-      <h2>🗂️ ${m === "TW" ? "台股" : "美股"} 監控池（依目前操作訊號分類｜${label}）</h2>
-      <div class="sig-filter-bar">${filterBtnsHtml}</div>
-    </div>
-    ${groupedHtml}
-  `;
+  pricesEl.innerHTML = `<div class="card"><h2>🗂️ ${m === "TW" ? "台股" : "美股"} 監控池（依目前操作訊號分類｜${label}）</h2><div class="sig-filter-bar">${filterBtnsHtml}</div></div>${groupedHtml}`;
 }
 
 function renderCrashMode(c, pfx, m) {
   if (!c) return;
   const s = c.sop;
-  const badge = (ok, yesText, noText) => ok
-    ? `<span class="sop-tag-ok">${yesText}</span>`
-    : `<span class="sop-tag-no">${noText}</span>`;
-
+  const badge = (ok, yesText, noText) => ok ? `<span class="sop-tag-ok">${yesText}</span>` : `<span class="sop-tag-no">${noText}</span>`;
   const etfRows = c.etfTargets.map(e => {
     const chgCls = e.pct >= 0 ? (m === "TW" ? "red-text" : "green-text") : (m === "TW" ? "green-text" : "red-text");
     const sgn = e.pct > 0 ? "+" : "";
-    return `
-      <tr>
-        <td>
-          <div class="cell-main">${e.name}</div>
-          <div class="cell-sub">${e.symbol}</div>
-        </td>
-        <td class="num-col">
-          <span class="m-lbl">現價 / 今日漲跌</span>
-          <div class="cell-main ${chgCls}">${pfx}${e.curr}</div>
-          <div class="cell-sub ${chgCls}">${sgn}${e.pct}%</div>
-        </td>
-        <td class="num-col green-text">
-          <span class="m-lbl">🟢 左側 20% 試單買區</span>
-          ${e.leftZone}
-        </td>
-        <td class="num-col gold-text mobile-full">
-          <span class="m-lbl">🟡 右側 80% 站穩買區</span>
-          ${e.rightZone}
-        </td>
-        <td class="num-col" style="color:#fb923c;">
-          <span class="m-lbl">🟠 建議賣出區間</span>
-          ${e.sellZone}
-        </td>
-        <td><a class="btn-jump" href="single.html?s=${encodeURIComponent(e.symbol)}&n=${encodeURIComponent(e.name)}">🔍 個股深度診斷</a></td>
-      </tr>
-    `;
+    return `<tr><td><div class="cell-main">${e.name}</div><div class="cell-sub">${e.symbol}</div></td><td class="num-col"><div class="cell-main ${chgCls}">${pfx}${e.curr}</div><div class="cell-sub ${chgCls}">${sgn}${e.pct}%</div></td><td class="num-col green-text">${e.leftZone}</td><td class="num-col gold-text">${e.rightZone}</td><td class="num-col" style="color:#fb923c;">${e.sellZone}</td><td><a class="btn-jump" href="single.html?s=${encodeURIComponent(e.symbol)}&n=${encodeURIComponent(e.name)}">🔍 個股深度診斷</a></td></tr>`;
   }).join("");
 
   document.getElementById("strategyMainArea").innerHTML = `
     <div class="card">
       <h2>🛡️ 大盤急跌落底診斷（${c.name}｜現價 ${pfx}${c.curr}｜波段高點 ${pfx}${c.hi120}）</h2>
       <div class="verdict-box">${c.verdict}</div>
-      <div style="font-size:0.85rem; color:#94a3b8; margin-bottom:10px;">
-        技術指標即時監測：波段回檔幅度 <strong style="color:#f87171;">${c.ddPct}%</strong> ｜ 14日 RSI：<strong style="color:#38bdf8;">${c.rsi}</strong> ｜ 5日均線 (5MA)：<strong>${pfx}${c.ma5}</strong> ｜ 60日季線 (60MA)：<strong>${pfx}${c.ma60}</strong> ｜ ${c.longLen}日年線：<strong>${pfx}${c.maLong}</strong>
-      </div>
+      <div style="font-size:0.85rem; color:#94a3b8; margin-bottom:10px;">回檔 <strong style="color:#f87171;">${c.ddPct}%</strong> ｜ RSI <strong style="color:#38bdf8;">${c.rsi}</strong> ｜ 5MA <strong>${pfx}${c.ma5}</strong> ｜ 60MA <strong>${pfx}${c.ma60}</strong> ｜ ${c.longLen}MA <strong>${pfx}${c.maLong}</strong></div>
       <div class="dip-grid">
-        <div class="dip-stage-box ${c.left20Active ? 'active-left' : ''}">
-          <div style="font-weight:bold; color:#4ade80; margin-bottom:4px;">階段一：20% 左側極端超跌試單</div>
-          <div style="font-size:0.84rem; color:#cbd5e1;">
-- 觸發門檻：回檔 ≤ -15%（<strong>${pfx}${c.left20Price} 點以下</strong>）且 RSI ≤ 25<br>
-- 目前狀態：<strong>${c.left20Active ? "🟢 已觸發！可執行 20% 試單" : "⏳ 尚未觸發（保留資金）"}</strong>
-          </div>
-        </div>
-        <div class="dip-stage-box ${c.right80Active ? 'active-right' : ''}">
-          <div style="font-weight:bold; color:#fbbf24; margin-bottom:4px;">階段二：80% 右側止跌確認主力單</div>
-          <div style="font-size:0.84rem; color:#cbd5e1;">
-- 觸發門檻：回檔 ≤ -15% 後，連續 2 日站穩 5MA（<strong>${pfx}${c.right80Zone}</strong>）且均線翻揚<br>
-- 目前狀態：<strong>${c.right80Active ? "🔥 已確認站穩！可分批投入 80% 主力" : "⏳ 等待站穩 5MA 確認"}</strong>
-          </div>
-        </div>
+        <div class="dip-stage-box ${c.left20Active ? 'active-left' : ''}"><div style="font-weight:bold; color:#4ade80;">階段一：20% 左側試單</div><div style="font-size:0.84rem; color:#cbd5e1;">門檻：≤ -15%（<strong>${pfx}${c.left20Price}</strong>）且 RSI ≤ 25<br>狀態：<strong>${c.left20Active ? "🟢 已觸發" : "⏳ 保留資金"}</strong></div></div>
+        <div class="dip-stage-box ${c.right80Active ? 'active-right' : ''}"><div style="font-weight:bold; color:#fbbf24;">階段二：80% 右側主力</div><div style="font-size:0.84rem; color:#cbd5e1;">門檻：連 2 日站穩 5MA（<strong>${pfx}${c.right80Zone}</strong>）<br>狀態：<strong>${c.right80Active ? "🔥 已確認" : "⏳ 等待站穩"}</strong></div></div>
       </div>
-
-      <!-- 📤 建議賣出區間（新增） -->
       <div class="sell-zone-box">
-        <div style="font-weight:800; color:#fbbf24; margin-bottom:4px;">📤 大盤建議賣出區間（波段／急跌預備金調節參考）</div>
-        <div>• <strong>反彈中軸調節：</strong>${pfx}${c.sellMid}（急跌後反彈至此可先出一半）</div>
-        <div>• <strong>前高壓力賣區：</strong>${pfx}${c.sellHigh} ～ ${pfx}${c.hi120}（接近前高分批鎖利）</div>
-        <div>• <strong>過熱減碼警戒：</strong>${pfx}${c.sellHot} 以上（距季線正乖離 ≥ 12%，目前 ${c.bias60 > 0 ? "+" : ""}${c.bias60}%）</div>
-        <div style="margin-top:6px; color:#cbd5e1;"><strong>目前狀態：</strong>${c.sellStatus} — ${c.sellHint}</div>
+        <div style="font-weight:800; color:#fbbf24; margin-bottom:4px;">📤 大盤建議賣出區間</div>
+        <div>• <strong>反彈中軸調節：</strong>${pfx}${c.sellMid} ｜ <strong>前高壓力賣區：</strong>${pfx}${c.sellHigh} ～ ${pfx}${c.hi120} ｜ <strong>過熱警戒：</strong>${pfx}${c.sellHot} 以上</div>
+        <div style="margin-top:4px; color:#cbd5e1;"><strong>目前狀態：</strong>${c.sellStatus} — ${c.sellHint}</div>
       </div>
     </div>
-
     <div class="sop-card">
-      <h2>
-        <span>📖 《買在跌不下去的地方》三問 SOP 檢核與進場價</span>
-        <span class="badge">${s.usedExactOpen ? "精準開盤價計算" : "昨收估算下影線"}</span>
-      </h2>
-      <table>
-        <thead>
-          <tr>
-            <th>檢核項目</th>
-            <th>是否符合</th>
-            <th>目前數值 / 符合門檻</th>
-            <th class="num-col">對應進場價 / 防守價</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>
-              <div class="cell-main">1. 位置對不對？</div>
-              <div class="cell-sub">大格局下緣邊界</div>
-            </td>
-            <td class="mobile-full">
-              <span class="m-lbl">是否符合</span>
-              ${badge(s.posOk, "✅ 符合", "⏳ 未符合")}
-            </td>
-            <td class="mobile-full">
-              <span class="m-lbl">目前數值 / 符合門檻</span>
-              240日水位 <strong>${c.pos240}%</strong>（門檻 ≤25%）<br>
-              120日回檔 <strong>${c.ddPct}%</strong>（門檻 ≤-15%）
-            </td>
-            <td class="num-col mobile-full">
-              <span class="m-lbl">對應進場價 / 防守線</span>
-              <div>下緣邊界：<strong>${pfx}${s.posBorderPrice}</strong></div>
-              <div class="cell-sub">左側試單線：${pfx}${c.left20Price}</div>
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <div class="cell-main">2. 慣性對不對？</div>
-              <div class="cell-sub">下影線 / 破底翻</div>
-            </td>
-            <td class="mobile-full">
-              <span class="m-lbl">是否符合</span>
-              ${badge(s.inertiaOk, "✅ 符合", "⏳ 未符合")}
-            </td>
-            <td class="mobile-full">
-              <span class="m-lbl">目前數值 / 符合門檻</span>
-              下影線佔比：<strong>${s.shadowRatioPct}%</strong> ${s.hasLongLowerShadow ? "（≥50% 符合）" : "（未達 50%）"}<br>
-              破底翻：前20低 <strong>${pfx}${s.prev20Low}</strong> / 近3日低 <strong>${pfx}${s.recent3MinLow}</strong> ${s.isFalseBreakout ? "（已收復✅）" : "（未成立）"}
-            </td>
-            <td class="num-col mobile-full">
-              <span class="m-lbl">關鍵前低價位</span>
-              <strong>${pfx}${s.prev20Low}</strong>
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <div class="cell-main">3. 標準圖（打擊區）</div>
-              <div class="cell-sub">位置 + 慣性 + 轉強</div>
-            </td>
-            <td class="mobile-full">
-              <span class="m-lbl">是否符合</span>
-              ${badge(s.standardSetupOk, "🔥 達標可看", "⏳ 等待訊號")}
-            </td>
-            <td class="mobile-full">
-              <span class="m-lbl">檢核明細</span>
-              位置 ${s.posOk ? "✅" : "✕"} ｜ 慣性 ${s.inertiaOk ? "✅" : "✕"} ｜ 站穩5MA/破底翻 ${(c.curr >= c.ma5 || s.isFalseBreakout) ? "✅" : "✕"}
-            </td>
-            <td class="num-col mobile-full">
-              <span class="m-lbl">打擊區進場價 / 防守價</span>
-              <div class="green-text">進場：${pfx}${s.strikeEntryRange}</div>
-              <div class="cell-sub red-text">防守：${pfx}${s.defensePrice}</div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <h2><span>📖 《買在跌不下去的地方》三問 SOP</span><span class="badge">${s.usedExactOpen ? "精準開盤價" : "昨收估算"}</span></h2>
+      <table><thead><tr><th>檢核</th><th>狀態</th><th>數值 / 門檻</th><th class="num-col">進場 / 防守</th></tr></thead><tbody>
+        <tr><td>1. 位置</td><td>${badge(s.posOk, "✅ 符合", "⏳ 未符合")}</td><td>240日 <strong>${c.pos240}%</strong> / 120日回檔 <strong>${c.ddPct}%</strong></td><td class="num-col">邊界 <strong>${pfx}${s.posBorderPrice}</strong></td></tr>
+        <tr><td>2. 慣性</td><td>${badge(s.inertiaOk, "✅ 符合", "⏳ 未符合")}</td><td>下影線 <strong>${s.shadowRatioPct}%</strong> / 前20低 <strong>${pfx}${s.prev20Low}</strong></td><td class="num-col"><strong>${pfx}${s.prev20Low}</strong></td></tr>
+        <tr><td>3. 標準圖</td><td>${badge(s.standardSetupOk, "🔥 達標", "⏳ 等待")}</td><td>位置 ${s.posOk?"✅":"✕"}｜慣性 ${s.inertiaOk?"✅":"✕"}｜5MA ${(c.curr>=c.ma5||s.isFalseBreakout)?"✅":"✕"}</td><td class="num-col green-text">${pfx}${s.strikeEntryRange} / <span class="red-text">${pfx}${s.defensePrice}</span></td></tr>
+      </tbody></table>
       <div class="sop-entry-strip ${s.standardSetupOk ? "" : "wait"}">${s.sopSummary}</div>
     </div>
-
-    <div class="card">
-      <h2>🎯 第三水庫（急跌抄底預備金）核心 ETF 買入與賣出區間試算</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>ETF</th>
-            <th class="num-col">現價 / 漲跌</th>
-            <th class="num-col">🟢 左側 20% 試單買區</th>
-            <th class="num-col">🟡 右側 80% 站穩買區</th>
-            <th class="num-col">🟠 建議賣出區間</th>
-            <th>操作</th>
-          </tr>
-        </thead>
-        <tbody>${etfRows}</tbody>
-      </table>
-    </div>
-  `;
+    <div class="card"><h2>🎯 第三水庫核心 ETF 買賣區間</h2><table><thead><tr><th>ETF</th><th class="num-col">現價</th><th class="num-col">🟢 左側 20%</th><th class="num-col">🟡 右側 80%</th><th class="num-col">🟠 賣出區間</th><th>操作</th></tr></thead><tbody>${etfRows}</tbody></table></div>`;
   document.getElementById("strategyPricesArea").innerHTML = "";
 }
 
 renderTopNav("STRATEGY");
+loadTwMacro();
 updateMarketTabsUI();
 updateModeTabsUI();
-runStrategy(false);
+const shouldForceRefresh = isReloadNavigation();
+runStrategy(shouldForceRefresh);
 </script>
 </body>
 </html>
